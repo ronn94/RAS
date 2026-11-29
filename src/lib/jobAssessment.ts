@@ -39,8 +39,8 @@ export const JRA_PROBABILITY = [
 ] as const;
 
 /** JRA는 곱이 아니라 **합**이다(강도 + 빈도 + 가능성) — 매트릭스 점수와 계산 방식이 다르다 */
-export function jraScore(v: { jraI: number; jraF: number; jraP: number }): number {
-  return v.jraI + v.jraF + v.jraP;
+export function jraScore(v: { jraI: number | null; jraF: number | null; jraP: number | null }): number {
+  return (v.jraI ?? 0) + (v.jraF ?? 0) + (v.jraP ?? 0);
 }
 
 export function jraGrade(score: number): "A(고위험)" | "B(중위험)" | "C(저위험)" {
@@ -50,7 +50,8 @@ export function jraGrade(score: number): "A(고위험)" | "B(중위험)" | "C(�
 }
 
 /** 목록·인쇄물에 함께 쓰는 'B(중위험) 5점' 형태 */
-export function jraLabel(v: { jraI: number; jraF: number; jraP: number }): string {
+export function jraLabel(v: { jraI: number | null; jraF: number | null; jraP: number | null }): string {
+  if (v.jraI === null || v.jraF === null || v.jraP === null) return "미입력";
   const score = jraScore(v);
   return `${jraGrade(score)} ${score}점`;
 }
@@ -184,9 +185,12 @@ export type JobAssessment = {
   detailCategory: string; // 세분류
   content: string; // 상세 작업 내용
   evalType: JobEvalType;
-  jraI: number;
-  jraF: number;
-  jraP: number;
+  /** JRA 값 — 새 문서는 비어 있음(null, 2026-11-29). 예전 문서는 숫자 그대로 */
+  jraI: number | null;
+  jraF: number | null;
+  jraP: number | null;
+  /** 외부업체 작업자 참여(2026-11-29) — 켜면 BP에서 서명한 외부 작업자가 추가되고, 자동 잠금하지 않는다 */
+  externalJoin?: boolean;
   /* 2단계 — 참여자 */
   date: string; // 평가일자 (YYYY-MM-DD)
   team: string; // 구분(수행 부서) — 목록 화면용, 인쇄물에는 없음
@@ -249,9 +253,9 @@ export function emptyJobAssessment(defaults: {
     detailCategory: "",
     content: "",
     evalType: "작업평가",
-    jraI: 0,
-    jraF: 1,
-    jraP: -1,
+    jraI: null,
+    jraF: null,
+    jraP: null,
     date: new Date().toISOString().slice(0, 10),
     team: "",
     evaluator: "",
@@ -318,6 +322,8 @@ export function handSignaturesComplete(v: JobAssessment): boolean {
   if (!v.evaluatorSign) return false;
   // 승인자 서명까지 다 모여야 잠근다(2026-11-18 변경 — 예전엔 승인자는 빼고 잠갔다)
   if (!v.approvedBySign) return false;
+  // 외부업체 작업자 참여(2026-11-29) — BP에서 작업자가 계속 서명하러 오므로 저절로 잠그지 않는다
+  if (v.externalJoin) return false;
   // 자동 잠금 조건(2026-11-14) — '미정' 칸이 남아 있으면 아직 서명받을 사람이 있으므로 잠그지 않는다
   if (v.participants.some((p) => p.undecided)) return false;
   // 담당자(이름이 있는 세부내역 행)의 서명도 다 모여야 한다

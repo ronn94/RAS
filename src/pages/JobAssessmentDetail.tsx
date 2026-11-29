@@ -115,6 +115,11 @@ export function JobAssessmentDetail({
   const overLimit = (r: JobAssessment["rows"][number]) => { const v = riskOf(r.p, r.s); return v !== null && v >= threshold; };
   const missing = [
     !draft.mainCategory && "대분류",
+    !draft.subCategory.trim() && "중분류",
+    !draft.detailCategory.trim() && "세분류",
+    draft.jraI === null && "JRA 강도",
+    draft.jraF === null && "JRA 빈도",
+    draft.jraP === null && "JRA 가능성",
     !draft.content && "작업내용",
     !draft.date && "평가일자",
     !draft.team && "구분",
@@ -523,6 +528,7 @@ function StepBasic({
               <Label>중분류</Label>
               <Input
                 disabled={!canWrite}
+                data-req={!draft.subCategory.trim() ? "empty" : undefined}
                 value={draft.subCategory}
                 onChange={(e) => patch({ subCategory: e.target.value })}
                 placeholder="예: 침사지 조목스크린"
@@ -532,6 +538,7 @@ function StepBasic({
               <Label>세분류</Label>
               <Input
                 disabled={!canWrite}
+                data-req={!draft.detailCategory.trim() ? "empty" : undefined}
                 value={draft.detailCategory}
                 onChange={(e) => patch({ detailCategory: e.target.value })}
                 placeholder="예: 스크린 구동부"
@@ -582,9 +589,11 @@ function StepBasic({
             <Select
               className="w-full"
               disabled={!canWrite}
-              value={String(draft.jraI)}
-              onChange={(e) => patch({ jraI: Number(e.target.value) })}
+              data-req={draft.jraI === null ? "empty" : undefined}
+              value={draft.jraI === null ? "" : String(draft.jraI)}
+              onChange={(e) => patch({ jraI: e.target.value === "" ? null : Number(e.target.value) })}
             >
+              <option value="">선택하세요</option>
               {JRA_INTENSITY.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -597,9 +606,11 @@ function StepBasic({
             <Select
               className="w-full"
               disabled={!canWrite}
-              value={String(draft.jraF)}
-              onChange={(e) => patch({ jraF: Number(e.target.value) })}
+              data-req={draft.jraF === null ? "empty" : undefined}
+              value={draft.jraF === null ? "" : String(draft.jraF)}
+              onChange={(e) => patch({ jraF: e.target.value === "" ? null : Number(e.target.value) })}
             >
+              <option value="">선택하세요</option>
               {JRA_FREQUENCY.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -612,9 +623,11 @@ function StepBasic({
             <Select
               className="w-full"
               disabled={!canWrite}
-              value={String(draft.jraP)}
-              onChange={(e) => patch({ jraP: Number(e.target.value) })}
+              data-req={draft.jraP === null ? "empty" : undefined}
+              value={draft.jraP === null ? "" : String(draft.jraP)}
+              onChange={(e) => patch({ jraP: e.target.value === "" ? null : Number(e.target.value) })}
             >
+              <option value="">선택하세요</option>
               {JRA_PROBABILITY.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -859,19 +872,21 @@ function StepParticipants({
             </TableWrap>
           )}
 
-          {canWrite && (
-            <div className="flex items-center justify-center gap-2 border-t pt-3">
-              <span className="text-xs text-muted-foreground">외부 참여자(용역업체 직원)를 직접 추가</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setDraft((d) => ({ ...d, participants: [...d.participants, emptyJobParticipant(true)] }))}
-                aria-label="외부 참여자 추가"
-              >
-                <Plus />
-              </Button>
-            </div>
-          )}
+          {/* 외부업체 작업자 참여(2026-11-29) — 외부 참여자는 BP 안전포털에서 서명하면 자동으로 추가된다.
+              켜 둔 문서는 서명이 다 모여도 저절로 잠그지 않는다(작업자가 계속 서명하러 오므로) */}
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t pt-3">
+            <Button
+              variant={draft.externalJoin ? "default" : "outline"}
+              disabled={!canWrite}
+              aria-pressed={!!draft.externalJoin}
+              onClick={() => setDraft((d) => ({ ...d, externalJoin: !d.externalJoin }))}
+            >
+              {draft.externalJoin ? <Check className="size-4" /> : <Plus className="size-4" />} 외부업체 작업자 참여
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {draft.externalJoin ? "BP 안전포털에서 서명한 작업자가 자동으로 추가됩니다 · 자동 잠금 안 함" : "외부업체 작업자가 함께 작업하면 눌러 주세요"}
+            </span>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -1065,6 +1080,7 @@ function MatrixRow({
           rows={2}
           className="text-xs"
           disabled={!canWrite}
+          data-req={!row.stepName.trim() ? "empty" : undefined}
           value={row.stepName}
           onChange={(e) => patchRow(row.id, { stepName: e.target.value })}
           placeholder="예: 밸브 개폐 조작"
@@ -1098,6 +1114,7 @@ function MatrixRow({
         <WrapSelect
           className="w-full"
           disabled={!canWrite}
+          data-req={!row.hazardCode ? "empty" : undefined}
           value={row.hazardCode}
           onChange={(e) => changeCode(row.id, e.target.value)}
         >
@@ -1114,6 +1131,7 @@ function MatrixRow({
           rows={2}
           className="text-xs"
           disabled={!canWrite}
+          data-req={!row.factor.trim() ? "empty" : undefined}
           value={row.factor}
           onChange={(e) => patchRow(row.id, { factor: e.target.value })}
           placeholder="위험요인"
@@ -1121,7 +1139,7 @@ function MatrixRow({
       </TD>
       <TD>
         {candidates.length > 0 ? (
-          <div className="max-h-32 space-y-0.5 overflow-auto rounded-lg bg-muted/40 p-1.5">
+          <div data-req={row.actions.length + row.customActions.filter(Boolean).length === 0 ? "empty" : undefined} className="max-h-32 space-y-0.5 overflow-auto rounded-lg bg-muted/40 p-1.5">
             {candidates.map((item) => (
               <label key={item} className="flex cursor-pointer items-start gap-1.5 text-[11px]">
                 <Checkbox
@@ -1135,7 +1153,7 @@ function MatrixRow({
             ))}
           </div>
         ) : (
-          <p className="rounded-lg bg-muted/40 p-1.5 text-[11px] text-muted-foreground">
+          <p data-req={row.actions.length + row.customActions.filter(Boolean).length === 0 ? "empty" : undefined} className="rounded-lg bg-muted/40 p-1.5 text-[11px] text-muted-foreground">
             {row.hazardCode ? "이 분류에는 준비된 항목이 없습니다. 아래에 직접 적어 주세요." : "위험분류를 먼저 고르세요."}
           </p>
         )}
@@ -1179,6 +1197,7 @@ function MatrixRow({
       <TD>
         <ScoreSelect
           disabled={!canWrite}
+          req
           value={row.s}
           max={4}
           onChange={(v) => patchRow(row.id, { s: v })}
@@ -1188,6 +1207,7 @@ function MatrixRow({
       <TD>
         <ScoreSelect
           disabled={!canWrite}
+          req
           value={row.p}
           max={5}
           onChange={(v) => patchRow(row.id, { p: v })}
@@ -1316,7 +1336,10 @@ function ScoreSelect({
   disabled,
   hint,
   labels,
+  req,
 }: {
+  /** 필수 칸 — 비어 있으면 붉은 점선 */
+  req?: boolean;
   value: number | null;
   max: number;
   onChange: (v: number | null) => void;
@@ -1327,7 +1350,7 @@ function ScoreSelect({
   // 칸에는 점수만 보이고, 누르면 열리는 목록에는 점수별 설명(피해강도·사고빈도 추정표)이 함께 나온다
   return (
     <div className="relative" title={hint ?? (value ? labels.find((l) => l.value === value)?.label : undefined)}>
-      <div className={cn("flex h-8 items-center justify-center gap-1 rounded-2xl bg-input/50 px-1.5 text-xs tabular-nums", disabled && "opacity-50")} aria-hidden="true">
+      <div data-req={req && value === null ? "empty" : undefined} className={cn("flex h-8 items-center justify-center gap-1 rounded-2xl bg-input/50 px-1.5 text-xs tabular-nums", disabled && "opacity-50")} aria-hidden="true">
         <span>{value ?? "-"}</span>
         <span className="text-muted-foreground">▾</span>
       </div>
@@ -1392,6 +1415,9 @@ const needsOwner = (r: JobAssessment["rows"][number]) => r.kind === "finish" || 
 function findBlanks(draft: JobAssessment, threshold: number): Blank[] {
   const blanks: Blank[] = [];
   if (!draft.mainCategory) blanks.push({ label: "대분류가 비어 있습니다", step: 1 });
+  if (!draft.subCategory.trim()) blanks.push({ label: "중분류가 비어 있습니다", step: 1 });
+  if (!draft.detailCategory.trim()) blanks.push({ label: "세분류가 비어 있습니다", step: 1 });
+  if (draft.jraI === null || draft.jraF === null || draft.jraP === null) blanks.push({ label: "JRA 강도·빈도·가능성 중 비어 있는 값이 있습니다", step: 1 });
   if (!draft.content) blanks.push({ label: "작업내용이 비어 있습니다", step: 1 });
   if (!draft.date) blanks.push({ label: "평가일자가 비어 있습니다", step: 2 });
   if (!draft.team) blanks.push({ label: "구분이 비어 있습니다", step: 2 });
