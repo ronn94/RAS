@@ -1935,3 +1935,6 @@
 .ras-bp-sign [data-sign][data-sign-sec="외부 참여자"] { cursor: pointer; position: relative; }
 .ras-bp-sign [data-sign][data-sign-sec="외부 참여자"][data-signed="0"] { background: #ffe08a !important; outline: 3px solid #f59f00; outline-offset: -3px; animation: ras-sign-pulse 1.6s ease-in-out infinite; }
 .ras-bp-sign [data-sign][data-sign-sec="외부 참여자"][data-signed="1"] { background: #e6f9f3 !important; outline: 2px solid #12b886; outline-offset: -2px; }
+
+/* 필수 입력칸(2026-11-29) — 비어 있으면 붉은 점선 테두리 */
+[data-req="empty"], .req-empty { border: 1.5px dashed #e03131 !important; }

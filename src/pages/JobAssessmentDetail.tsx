@@ -120,6 +120,8 @@ export function JobAssessmentDetail({
     !draft.team && "구분",
     !draft.evaluator && "평가자",
     !draft.approvedBy.trim() && "승인자",
+    // 작업종료 행(2026-11-29) — 없으면 등록할 수 없다
+    !draft.rows.some((r) => r.kind === "finish") && "작업종료 행",
     // 필수(2026-11-14) — 담당자(작업 완료 행·조치 후 점수를 적은 행), 허용 불가능 행의 위험감소대책
     draft.rows.some((r) => !r.owner.trim() && needsOwner(r)) && `담당자(${draft.rows.filter((r) => !r.owner.trim() && needsOwner(r)).length}개 행)`,
     draft.rows.some((r) => r.kind === "normal" && overLimit(r) && !r.measure.trim()) && `위험감소대책(${draft.rows.filter((r) => r.kind === "normal" && overLimit(r) && !r.measure.trim()).length}개 행)`,
@@ -502,6 +504,7 @@ function StepBasic({
               <Select
                 className="w-full"
                 disabled={!canWrite}
+                data-req={!draft.mainCategory ? "empty" : undefined}
                 value={draft.mainCategory}
                 onChange={(e) => patch({ mainCategory: e.target.value })}
               >
@@ -540,6 +543,7 @@ function StepBasic({
               <Label>작업내용</Label>
               <Input
                 disabled={!canWrite}
+                data-req={!draft.content ? "empty" : undefined}
                 value={draft.content}
                 onChange={(e) => patch({ content: e.target.value })}
                 placeholder="상세 작업 내용"
@@ -677,6 +681,7 @@ function StepParticipants({
             <Input
               type="date"
               disabled={!canWrite}
+                data-req={!draft.date ? "empty" : undefined}
               value={draft.date}
               onChange={(e) => patch({ date: e.target.value })}
             />
@@ -686,6 +691,7 @@ function StepParticipants({
             <Select
               className="w-full"
               disabled={!canWrite}
+                data-req={!draft.team ? "empty" : undefined}
               value={draft.team}
               onChange={(e) => patch({ team: e.target.value })}
             >
@@ -701,6 +707,7 @@ function StepParticipants({
             <Label>위험성 평가자</Label>
             <Input
               disabled={!canWrite}
+                data-req={!draft.evaluator ? "empty" : undefined}
               list="ras-staff"
               value={draft.evaluator}
               onChange={(e) => patch({ evaluator: e.target.value })}
@@ -710,6 +717,7 @@ function StepParticipants({
             <Label>승인자 (사업소장)</Label>
             {/* 설정 → 직원 명단에서 '승인자'로 지정한 사람만 고른다 */}
             <ApproverSelect
+              className={`w-full${!draft.approvedBy.trim() ? " req-empty" : ""}`}
               disabled={!canWrite}
               value={draft.approvedBy}
               onChange={(approvedBy) => patch({ approvedBy })}
@@ -1026,6 +1034,7 @@ function MatrixRow({
             rows={1}
             className="min-h-8 py-1.5 text-xs"
             disabled={!canWrite}
+            data-req={!row.owner.trim() ? "empty" : undefined}
             value={row.owner}
             onChange={(e) => patchRow(row.id, { owner: e.target.value.replace(/\n/g, " ") })}
             placeholder="담당자"
@@ -1203,6 +1212,7 @@ function MatrixRow({
           rows={3}
           className="text-xs"
           disabled={!canWrite}
+          data-req={!row.measure.trim() && risk !== null && risk >= threshold ? "empty" : undefined}
           value={row.measure}
           onChange={(e) => {
             const measure = e.target.value;
@@ -1240,6 +1250,7 @@ function MatrixRow({
           rows={1}
           className="min-h-8 py-1.5 text-xs"
           disabled={!canWrite}
+          data-req={!row.owner.trim() && (row.s2 !== null || row.p2 !== null) ? "empty" : undefined}
           value={row.owner}
           onChange={(e) => patchRow(row.id, { owner: e.target.value.replace(/\n/g, " ") })}
           placeholder="담당자"
@@ -1386,6 +1397,7 @@ function findBlanks(draft: JobAssessment, threshold: number): Blank[] {
   if (!draft.team) blanks.push({ label: "구분이 비어 있습니다", step: 2 });
   if (!draft.evaluator) blanks.push({ label: "위험성 평가자가 비어 있습니다", step: 2 });
   if (!draft.approvedBy.trim()) blanks.push({ label: "승인자가 비어 있습니다", step: 2 });
+  if (!draft.rows.some((r) => r.kind === "finish")) blanks.push({ label: "작업종료 행이 없습니다 — 세부내역에서 '작업종료 행 추가'를 눌러 주세요", step: 3 });
 
   draft.rows.forEach((r, i) => {
     const no = i + 1;
