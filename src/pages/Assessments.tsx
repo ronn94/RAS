@@ -57,9 +57,7 @@ export function AssessmentsPage({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            대상시설·공정별 위험성평가표를 관리합니다. 평가표를 열어 행을 추가·수정하세요.
-          </p>
+          <div />
         </div>
         <div className="flex gap-2">
           <input

@@ -103,10 +103,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
-          작업 직전에 그날의 위험요인과 안전대책을 짚고 참석자 서명을 받습니다. 참석자는 게스트로 들어와 직접 서명할 수
-          있습니다.
-        </p>
+        <div />
         <div className="flex items-center gap-2">
           {years.length > 0 && (
             <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
@@ -192,7 +189,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                     const { signed, total } = tbmSignTally(v);
                     const done = tbmFullySigned(v);
                     return (
-                      <TR key={v.id} className="cursor-pointer" onClick={() => onOpen(v.id)}>
+                      <TR key={v.id} className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">{v.time || "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>

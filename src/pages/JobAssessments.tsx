@@ -36,6 +36,7 @@ import {
   jraScore,
   JOB_TEAMS,
   signedParticipants,
+  jobFullySigned,
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
@@ -131,10 +132,7 @@ export function JobAssessmentsPage({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
-          작업 한 건을 시작하기 전에 그 작업의 단계별 위험을 훑고 기록합니다. 참여자는 게스트로 들어와 직접 서명할 수
-          있습니다.
-        </p>
+        <div />
         <div className="flex items-center gap-2">
           {years.length > 0 && (
             <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
@@ -223,7 +221,7 @@ export function JobAssessmentsPage({
                     const grade = jraGrade(jraScore(v));
                     const signed = signedParticipants(v);
                     return (
-                      <TR key={v.id} className="cursor-pointer" onClick={() => onOpen(v.id)}>
+                      <TR key={v.id} className={cn("cursor-pointer", !jobFullySigned(v) && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>
                         <TD className="text-center text-muted-foreground">

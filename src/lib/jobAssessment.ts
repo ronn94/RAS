@@ -319,12 +319,17 @@ export function approverSignEnabled(v: JobAssessment, requireAll: boolean): bool
  * (2026-11-18부터 승인자 서명도 포함 — 승인자까지 서명해야 잠긴다)
  */
 export function handSignaturesComplete(v: JobAssessment): boolean {
-  if (!v.evaluatorSign) return false;
-  // 승인자 서명까지 다 모여야 잠근다(2026-11-18 변경 — 예전엔 승인자는 빼고 잠갔다)
-  if (!v.approvedBySign) return false;
   // 외부업체 작업자 참여(2026-11-29) — BP에서 작업자가 계속 서명하러 오므로 저절로 잠그지 않는다
   if (v.externalJoin) return false;
-  // 자동 잠금 조건(2026-11-14) — '미정' 칸이 남아 있으면 아직 서명받을 사람이 있으므로 잠그지 않는다
+  return jobFullySigned(v);
+}
+
+/** 받아야 할 서명이 모두 모였는지(잠금 여부와 별개) — 목록에서 미완료 행을 붉게 표시할 때 쓴다(2026-11-29) */
+export function jobFullySigned(v: JobAssessment): boolean {
+  if (!v.evaluatorSign) return false;
+  // 승인자 서명까지 다 모여야 한다(2026-11-18 변경 — 예전엔 승인자는 빼고 잠갔다)
+  if (!v.approvedBySign) return false;
+  // '미정' 칸이 남아 있으면 아직 서명받을 사람이 있다(2026-11-14)
   if (v.participants.some((p) => p.undecided)) return false;
   // 담당자(이름이 있는 세부내역 행)의 서명도 다 모여야 한다
   if (v.rows.some((r) => r.owner.trim() && !r.ownerSign)) return false;

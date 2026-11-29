@@ -106,9 +106,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
-          아침조회에서 그날의 안전수칙을 짚고 참석자 서명을 받습니다. 참석자는 게스트로 들어와 직접 서명할 수 있습니다.
-        </p>
+        <div />
         <div className="flex items-center gap-2">
           {years.length > 0 && (
             <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>

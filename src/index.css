@@ -1938,3 +1938,7 @@
 
 /* 필수 입력칸(2026-11-29) — 비어 있으면 붉은 점선 테두리 */
 [data-req="empty"], .req-empty { border: 1.5px dashed #e03131 !important; }
+
+/* 작업평가·TBM 목록 — 서명이 다 모이지 않은 행은 셀을 붉게(2026-11-29) */
+tr.unsigned-row > td { background-color: #fdecec; }
+tr.unsigned-row:hover > td { background-color: #fadcdc; }
