@@ -76,6 +76,11 @@ export function JobAssessmentsPage({
     b.localeCompare(a),
   );
   const [fYear, setFYear] = React.useState("");
+  /* BP 안전포털에 연결된 작업평가(2026-11-29) — 상태 열에 'BP' 칩 */
+  const [bpLinked, setBpLinked] = React.useState<Set<string>>(new Set());
+  React.useEffect(() => {
+    fetch("/api/bp-links", { cache: "no-store" }).then((r) => (r.ok ? r.json() : [])).then((ids: unknown) => setBpLinked(new Set(Array.isArray(ids) ? (ids as string[]) : []))).catch(() => undefined);
+  }, []);
   /** 행을 클릭하면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 — 서로 다른 상태다 */
   const [editId, setEditId] = React.useState<string | null>(null);
 
@@ -211,7 +216,7 @@ export function JobAssessmentsPage({
                     <TH className="w-24 text-center">JRA</TH>
                     <TH className="w-20">평가자</TH>
                     <TH className="w-20 text-center">서명</TH>
-                    <TH className="w-16 text-center">상태</TH>
+                    <TH className="w-24 text-center">상태</TH>
                     {/* 잠금 + 삭제 두 버튼이 들어간다 */}
                     <TH className="w-20" />
                   </TR>
@@ -260,6 +265,9 @@ export function JobAssessmentsPage({
                             <Badge variant="outline" className="font-normal text-muted-foreground">
                               대기
                             </Badge>
+                          )}
+                          {bpLinked.has(v.id) && (
+                            <Badge className="ml-1 bg-emerald-600 font-semibold text-white" title="BP 안전포털 작업에 연결됨">BP</Badge>
                           )}
                         </TD>
                         <TD className="whitespace-nowrap" onClick={(e) => e.stopPropagation()}>

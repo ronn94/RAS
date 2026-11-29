@@ -660,6 +660,12 @@ app.route(
 app.post("/api/ai/hazard", requirePermission("photo", "survey", "stopwork", "edit"), (c) => aiHazard(c as never));
 app.post("/api/ai/similar", requirePermission("photo", "survey", "stopwork", "edit"), (c) => aiSimilar(c as never));
 
+/** 작업평가 목록의 'BP' 칩 — BP에 연결된 작업평가 id 목록(worker/link.ts의 bp-links가 채운다) */
+app.get("/api/bp-links", async (c) => {
+  const row = await c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'bp_links'").first<{ data: string }>();
+  return c.json(row ? (JSON.parse(row.data) as string[]) : []);
+});
+
 app.get("/api/settings", async (c) => {
   const row = await c.env.ras_db
     .prepare("SELECT data FROM settings WHERE id = 'app'")

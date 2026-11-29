@@ -173,7 +173,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                     const done = educationFullySigned(v);
                     const minutes = educationMinutes(v);
                     return (
-                      <TR key={v.id} className="cursor-pointer" onClick={() => onOpen(v.id)}>
+                      <TR key={v.id} className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">
                           {v.startTime}~{v.endTime}

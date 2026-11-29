@@ -58,6 +58,14 @@ export async function linkRoutes(c: C) {
   const secret = c.env.LINK_SECRET;
   if (!secret || !same(c.req.header("x-link-key") ?? "", secret)) return c.json({ error: "연계 인증 실패" }, 401);
   const parts = c.req.path.replace(/^\/api\/link\//, "").split("/");
+  // BP에 연결된 작업평가 id 전체(2026-11-29) — 작업평가 목록의 'BP' 칩용. BP가 연결·해제 때마다 통째로 덮어쓴다
+  if (parts[0] === "bp-links" && c.req.method === "POST") {
+    const body = (await c.req.json().catch(() => null)) as { ids?: unknown } | null;
+    const ids = Array.isArray(body?.ids) ? body!.ids.filter((x): x is string => typeof x === "string").slice(0, 5000) : [];
+    await c.env.ras_db.prepare("INSERT INTO settings (id, data, updated_at) VALUES ('bp_links', ?1, ?2) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
+      .bind(JSON.stringify(ids), Date.now()).run();
+    return c.json({ ok: true, count: ids.length });
+  }
   if (parts[0] !== "jobs") return c.json({ error: "없는 주소입니다." }, 404);
   const id = parts[1];
   if (!id && c.req.method === "GET") {
