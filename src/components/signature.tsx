@@ -56,7 +56,17 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
     };
   };
 
+  // PC(마우스만 있는 기기)에서는 서명을 막는다(2026-11-29) — 휴대폰·태블릿에서만 서명
+  const [pcBlocked, setPcBlocked] = React.useState(false);
+  React.useEffect(() => {
+    const q = window.matchMedia("(any-pointer: coarse)");
+    const update = () => setPcBlocked(!q.matches);
+    update();
+    q.addEventListener?.("change", update);
+    return () => q.removeEventListener?.("change", update);
+  }, []);
   return (
+    <div className="relative">
     <canvas
       ref={ref}
       // no-callout: 꾹 누르고 그리는 동작이라 복사·붙여넣기 메뉴와 돋보기가 뜨면 획이 끊긴다
@@ -90,6 +100,13 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
         last.current = null;
       }}
     />
+    {pcBlocked && (
+      <div className="absolute inset-0 z-10 grid place-content-center gap-1 rounded-xl bg-background/95 text-center ring-1 ring-foreground/10" onPointerDown={(e) => e.preventDefault()}>
+        <strong className="text-lg">모바일에서 서명하세요</strong>
+        <span className="px-4 text-xs text-muted-foreground">PC에서는 서명할 수 없습니다. 휴대폰이나 태블릿에서 열어 서명해 주세요.</span>
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -128,7 +145,10 @@ export function trimSignature(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
+/** PC에서는 서명을 저장하지 않는다(2026-11-29) — 빈 서명이 저장되지 않게 */
+export const isPcSign = () => typeof window !== "undefined" && !window.matchMedia("(any-pointer: coarse)").matches;
 export function signatureDataUrl(canvas: HTMLCanvasElement): string {
+  if (isPcSign()) throw new Error("모바일에서 서명하세요.");
   return trimSignature(canvas).toDataURL("image/png");
 }
 
@@ -159,6 +179,7 @@ export function SignatureField({
   };
 
   const save = async () => {
+    if (isPcSign()) return alert("모바일에서 서명하세요.");
     const canvas = canvasRef.current;
     if (!canvas) return;
     setBusy(true);
