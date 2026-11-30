@@ -62,7 +62,8 @@ function EduSheet({ training: v }: { training: Training }) {
 
   // 명단 쪽 나누기 — 최소 한 쪽은 나온다(참석자가 없어도 빈 표를 찍어 손으로 받을 수 있게)
   const pageCount = Math.max(1, Math.ceil(v.attendees.length / PER_PAGE));
-  const pages = Array.from({ length: pageCount }, (_, p) => v.attendees.slice(p * PER_PAGE, (p + 1) * PER_PAGE));
+  const sortedAttendees = [...v.attendees].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko")); // 이름 오름차순(2026-11-30)
+  const pages = Array.from({ length: pageCount }, (_, p) => sortedAttendees.slice(p * PER_PAGE, (p + 1) * PER_PAGE));
 
   return (
     <div className="print-root sheet sheet-training">
@@ -293,8 +294,9 @@ function CircularSheet({ training: v }: { training: Training }) {
   const checked = v.assessKind ?? "정기평가";
   const count = headcountOf(v);
   const pageCount = Math.max(1, Math.ceil(v.attendees.length / CIRCULAR_PER_PAGE));
+  const sortedAttendees = [...v.attendees].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
   const pages = Array.from({ length: pageCount }, (_, p) =>
-    v.attendees.slice(p * CIRCULAR_PER_PAGE, (p + 1) * CIRCULAR_PER_PAGE),
+    sortedAttendees.slice(p * CIRCULAR_PER_PAGE, (p + 1) * CIRCULAR_PER_PAGE),
   );
 
   return (

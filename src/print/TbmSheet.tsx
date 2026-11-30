@@ -215,6 +215,9 @@ function Removal({ v }: { v: Tbm }) {
   );
 }
 
+/** 인쇄본 명단은 체크한 순서가 아니라 이름 오름차순(2026-11-30) */
+const byName = (list: TbmParticipant[]) => [...list].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko"));
+
 export function TbmSheet({ tbm: v }: { tbm: Tbm }) {
   const { settings } = useStore();
   const risks = settings.tbmRisks;
@@ -228,8 +231,9 @@ export function TbmSheet({ tbm: v }: { tbm: Tbm }) {
   /** 한 줄에 세 명씩 끊은 전체 명단 */
   const allRows = React.useMemo(() => {
     const rows: TbmParticipant[][] = [];
-    for (let i = 0; i < v.participants.length; i += SIGN_COLS) {
-      rows.push(v.participants.slice(i, i + SIGN_COLS));
+    const list = byName(v.participants);
+    for (let i = 0; i < list.length; i += SIGN_COLS) {
+      rows.push(list.slice(i, i + SIGN_COLS));
     }
     // 명단이 비어 있어도 수기로 적을 수 있게 한 줄은 남긴다
     return rows.length > 0 ? rows : [[]];
@@ -354,7 +358,8 @@ export function TbmSheet({ tbm: v }: { tbm: Tbm }) {
 export function TbmContinuousSheet({ tbm: v }: { tbm: Tbm }) {
   const { settings } = useStore();
   const rows: TbmParticipant[][] = [];
-  for (let i = 0; i < v.participants.length; i += SIGN_COLS) rows.push(v.participants.slice(i, i + SIGN_COLS));
+  const list = byName(v.participants);
+  for (let i = 0; i < list.length; i += SIGN_COLS) rows.push(list.slice(i, i + SIGN_COLS));
 
   return (
     <div className="sheet sheet-tbm">

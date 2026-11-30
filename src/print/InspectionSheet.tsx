@@ -25,7 +25,7 @@ export function InspectionSheet({ inspection: v }: { inspection: Inspection }) {
   while (items.length < MIN_ITEMS) items.push({ id: `pad-${items.length}`, content: "", hazardCode: "" });
 
   // 이름 없는 행(예전 빈 줄)은 건너뛴다 — 명단 중간에 공란이 생기지 않게
-  const people = v.attendees.filter((a) => a.name.trim());
+  const people = v.attendees.filter((a) => a.name.trim()).sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko")); // 이름 오름차순(2026-11-30)
   const rows = Math.max(MIN_ATTENDEE_ROWS, Math.ceil(people.length / ATTENDEE_COLS));
 
   return (
