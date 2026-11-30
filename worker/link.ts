@@ -58,6 +58,8 @@ const summary = async (d: JobAssessment) => ({
   id: d.id, title: title(d), date: d.date, team: d.team, category: [d.mainCategory, d.subCategory, d.detailCategory].filter(Boolean).join(" · "),
   evaluator: d.evaluator, evaluated: !!d.evaluatorSign, approved: !!d.approvedBySign, locked: !!d.locked && !(d.autoLocked && !handSignaturesComplete(d)), version: await version(d), render_version: await renderVersion(d),
   external: d.participants.filter((p) => p.external).map((p) => ({ name: p.undecided ? "" : p.name, signed: !!p.sign, undecided: !!p.undecided })),
+  // 지정된 내부 참여자(구성원) — BP 내 서명함에서 본인 칸에 서명할 수 있게(2026-11-30). 이름 있는 칸만
+  internal: d.participants.filter((p) => !p.external && !p.undecided && p.name.trim()).map((p) => ({ name: p.name.trim(), signed: !!p.sign })),
 });
 
 export async function linkRoutes(c: C) {
@@ -114,6 +116,23 @@ export async function linkRoutes(c: C) {
       const d = JSON.parse(raw) as JobAssessment;
       if (d.autoLocked && !handSignaturesComplete(d)) { d.locked = false; d.autoLocked = false; }
       if (d.locked) return c.json({ error: "잠긴(서명 완료된) 작업평가라 서명을 더 받을 수 없습니다." }, 409);
+      // 지정된 내부 참여자(구성원) 본인 칸이면 그 칸에 서명한다(2026-11-30, BP 내 서명함). 외부 명단에 같은 이름이 있으면 외부가 먼저
+      const mine = d.participants.find((x) => !x.external && !x.undecided && x.name.trim() === name);
+      if (mine && !d.participants.some((x) => x.external && !x.undecided && x.name.trim() === name)) {
+        const previous = mine.sign;
+        mine.sign = signId; mine.signedAt = Date.now();
+        if (handSignaturesComplete(d)) { d.locked = true; d.autoLocked = true; }
+        d.updatedAt = Date.now();
+        const res = await c.env.ras_db.prepare("UPDATE job_assessments SET data = ?1, updated_at = ?2 WHERE id = ?3 AND data = ?4").bind(JSON.stringify(d), d.updatedAt, d.id, raw).run();
+        if (res.meta.changes) {
+          if (previous) { await c.env.ras_photos.delete(previous); await c.env.ras_db.prepare("DELETE FROM photo_meta WHERE id = ?1").bind(previous).run(); }
+          return c.json({ ok: true, added: false });
+        }
+        const again = await c.env.ras_db.prepare("SELECT data FROM job_assessments WHERE id = ?1").bind(d.id).first<{ data: string }>();
+        if (!again) return c.json({ error: "작업평가를 찾지 못했습니다." }, 404);
+        raw = again.data;
+        continue;
+      }
       // 외부 참여자만 — 누른 칸(target) → 같은 이름 → 비어 있는 '미정' 칸 → 새 줄 순서로 찾는다
       const ext = d.participants.filter((x) => x.external);
       let p: JobParticipant | undefined = body.target ? ext.find((x) => x.id === body.target) : undefined;
