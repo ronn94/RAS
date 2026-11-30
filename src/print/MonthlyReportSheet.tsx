@@ -18,7 +18,7 @@
  * 케이스 — 그래도 잘리는 것보다 낫다는 합의). */
 import * as React from "react";
 import { entriesImprovedIn, monthLabel, type Entry, type Metrics } from "@/lib/metrics";
-import { riskAfter, riskBefore, riskLevel } from "@/lib/risk";
+import { riskAfter, riskBefore } from "@/lib/risk";
 import { useStore } from "@/store";
 import type { AppSettings } from "@/lib/settings";
 
@@ -37,8 +37,7 @@ const PX_PER_MM = 96 / 25.4;
 /** 반올림 오차로 마지막 행이 살짝 넘치는 것을 막는 여유 */
 const SAFETY_MM = 3;
 
-/** 인쇄용 히트맵 — 칸 색은 위험성 등급(가능성×중대성: 낮음 초록·중간 주황·높음 빨강), 건수가 많을수록 진하게(2026-11-30 컬러) */
-const HEAT_RGB = { low: "34,160,107", mid: "232,150,20", high: "214,58,58" } as const
+/** 인쇄용 히트맵 — 화면 대시보드 히트맵과 같은 색(--series-1을 건수 비율만큼 섞음, 2026-11-30) */
 function PrintHeatmap({
   counts,
   likelihoodMax,
@@ -64,7 +63,7 @@ function PrintHeatmap({
             {likelihoods.map((p) => {
               const n = counts.get(`${p}-${s}`) ?? 0;
               return (
-                <td key={p} style={{ background: `rgba(${HEAT_RGB[riskLevel(p * s).tone]},${n ? (0.25 + (n / peak) * 0.6).toFixed(3) : "0.07"})`, ...(n / peak > 0.55 ? { color: "#fff", fontWeight: 700 } : {}) }}>
+                <td key={p} style={n ? { background: `color-mix(in oklch, var(--series-1) ${Math.round(12 + (n / peak) * 58)}%, #fff)` } : { background: "#f4f4f5" }}>
                   {n || ""}
                 </td>
               );
@@ -188,12 +187,7 @@ function TopSection({
           caption="개선 후"
         />
       </div>
-      <div className="heat-axis">
-        {(["low", "mid", "high"] as const).map((t) => (
-          <span key={t} className="heat-key"><i style={{ background: `rgb(${HEAT_RGB[t]})` }} />{t === "low" ? "낮음" : t === "mid" ? "중간" : "높음"}</span>
-        ))}
-        <span className="heat-key-note">진할수록 건수 많음</span> · 세로: 중대성(강도) · 가로: 가능성(빈도)
-      </div>
+      <div className="heat-axis">세로: 중대성(강도) · 가로: 가능성(빈도)</div>
       <div className="sec">{monthLabel(month)} 개선 완료 내역</div>
       <div className="list" style={{ fontSize: `${LIST_PT}pt` }}>
         <table>
