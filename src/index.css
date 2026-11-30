@@ -647,6 +647,13 @@
 /* 히트맵 — 화면 히트맵과 같은 집계를 회색 농도로 */
 .sheet-monthly .heat {
   table-layout: fixed;
+  /* 컬러 히트맵 — 인쇄할 때 배경색이 빠지지 않게 */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet-monthly .heat td {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .sheet-monthly .heat caption {
   caption-side: top;
@@ -1942,3 +1949,6 @@
 /* 작업평가·TBM 목록 — 서명이 다 모이지 않은 행은 셀을 붉게(2026-11-29) */
 tr.unsigned-row > td { background-color: #fdecec; }
 tr.unsigned-row:hover > td { background-color: #fadcdc; }
+.sheet-monthly .heat-key { display: inline-flex; align-items: center; gap: 0.8mm; margin-right: 2mm; }
+.sheet-monthly .heat-key i { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 0.5mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet-monthly .heat-key-note { color: #666; }
