@@ -43,6 +43,12 @@ async function version(doc: JobAssessment) {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(strip))));
   return [...h.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+/** PDF 저장본 판별용(2026-11-30) — 서명까지 포함한 문서 전체. version은 서명 충돌 확인용이라 서명을 빼서,
+    BP가 그걸로 PDF를 캐시하면 나중에 들어온 승인자 서명이 PDF에 반영되지 않았다 */
+async function renderVersion(doc: JobAssessment) {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify({ ...doc, updatedAt: undefined }))));
+  return [...h.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 const loadJob = async (c: C, id: string) => {
   const row = await c.env.ras_db.prepare("SELECT data FROM job_assessments WHERE id = ?1").bind(id).first<{ data: string }>();
   return row ? (JSON.parse(row.data) as JobAssessment) : null;
@@ -50,7 +56,7 @@ const loadJob = async (c: C, id: string) => {
 const title = (d: JobAssessment) => d.content || [d.mainCategory, d.subCategory, d.detailCategory].filter(Boolean).join(" · ") || "(작업내용 없음)";
 const summary = async (d: JobAssessment) => ({
   id: d.id, title: title(d), date: d.date, team: d.team, category: [d.mainCategory, d.subCategory, d.detailCategory].filter(Boolean).join(" · "),
-  evaluator: d.evaluator, evaluated: !!d.evaluatorSign, approved: !!d.approvedBySign, locked: !!d.locked && !(d.autoLocked && !handSignaturesComplete(d)), version: await version(d),
+  evaluator: d.evaluator, evaluated: !!d.evaluatorSign, approved: !!d.approvedBySign, locked: !!d.locked && !(d.autoLocked && !handSignaturesComplete(d)), version: await version(d), render_version: await renderVersion(d),
   external: d.participants.filter((p) => p.external).map((p) => ({ name: p.undecided ? "" : p.name, signed: !!p.sign, undecided: !!p.undecided })),
 });
 
