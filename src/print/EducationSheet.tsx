@@ -257,7 +257,8 @@ function listPages(attendees: EducationAttendee[]): EducationAttendee[][] {
 
 export function EducationSheet({ education: v }: { education: Education }) {
   const { settings } = useStore();
-  const pages = listPages(v.attendees);
+  // 인쇄본 명단은 체크한 순서가 아니라 이름 오름차순(2026-11-30)
+  const pages = listPages([...v.attendees].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ko")));
   const { charge, review, approve } = settings.org.approver;
 
   return (
