@@ -37,6 +37,7 @@ import {
   type Education,
 } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 
 export function EducationsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -105,9 +106,20 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div />
-        <div className="flex items-center gap-2">
+      <TabActions>
+          <Button
+            size="icon"
+            aria-label="등록"
+            disabled={!canEducationWrite}
+            onClick={() => setDraft(createEducation())}
+            title={canEducationWrite ? "새 교육일지를 등록합니다" : "등록 권한이 없습니다 (설정 → 게스트 권한)"}
+          >
+            <Plus className="size-3.5" />
+          </Button>
+      </TabActions>
+
+      {educations.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           {years.length > 0 && (
             <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
               <option value="">연도 전체</option>
@@ -118,25 +130,13 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
               ))}
             </Select>
           )}
-          <Button
-            size="icon"
-            aria-label="등록"
-            disabled={!canEducationWrite}
-            onClick={() => setDraft(createEducation())}
-            title={canEducationWrite ? "새 교육일지를 등록합니다" : "등록 권한이 없습니다 (설정 → 게스트 권한)"}
-          >
-            <Plus className="size-3.5" />
-          </Button>
-        </div>
-      </div>
-
-      {educations.length > 0 && (
         <Input
           className="h-9 max-w-sm"
           placeholder="교육제목·실시자·장소 검색…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
+        </div>
       )}
 
       <Card className="py-0 shadow-xs">

@@ -32,6 +32,7 @@ import { TbmPreview } from "@/pages/TbmPreview";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { signedTbmParticipants, tbmFullySigned, tbmSignTally, tbmWorkLine, type Tbm } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 
 export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -102,19 +103,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div />
-        <div className="flex items-center gap-2">
-          {years.length > 0 && (
-            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
-              <option value="">연도 전체</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}년
-                </option>
-              ))}
-            </Select>
-          )}
+      <TabActions>
           <Button
             size="icon"
             aria-label="등록"
@@ -124,8 +113,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
           >
             <Plus className="size-3.5" />
           </Button>
-        </div>
-      </div>
+      </TabActions>
 
       {tbms.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -146,6 +134,16 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
               </button>
             ))}
           </div>
+          {years.length > 0 && (
+            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
+              <option value="">연도 전체</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
+            </Select>
+          )}
           <Input
             className="h-9 max-w-sm"
             placeholder="장소·작업내용·리더 검색…"

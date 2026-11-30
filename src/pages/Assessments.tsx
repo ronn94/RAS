@@ -22,6 +22,7 @@ import { AssessmentDetail } from "@/pages/AssessmentDetail";
 import { importAssessment } from "@/lib/excel";
 import { isHighRisk } from "@/lib/risk";
 import type { Assessment } from "@/lib/types";
+import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 
 /** 대상시설·공정명·평가일시·항목·고위험군·개선완료 — 폭을 균등하게 나눠 쓰는 6칸 */
@@ -55,11 +56,7 @@ export function AssessmentsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div />
-        </div>
-        <div className="flex gap-2">
+      <TabActions>
           <input
             ref={fileRef}
             type="file"
@@ -93,8 +90,7 @@ export function AssessmentsPage({
           >
             <Plus />
           </Button>
-        </div>
-      </div>
+      </TabActions>
 
       <Card className="py-0 shadow-xs">
         <CardContent className="p-0">

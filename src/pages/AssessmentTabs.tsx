@@ -15,6 +15,7 @@ import { JobAssessmentsPage } from "@/pages/JobAssessments";
 import { RoutinesPage } from "@/pages/Routines";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { TAB_ACTIONS_ID } from "@/components/TabActions";
 
 type Tab = "regular" | "job" | "routine";
 
@@ -45,7 +46,8 @@ export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOp
   return (
     <div className="space-y-4">
       {!detailOpen && (
-        <div className="no-print flex w-fit gap-1 rounded-2xl bg-muted p-1">
+        <div className="no-print flex flex-wrap items-center gap-2">
+        <div className="flex w-fit gap-1 rounded-2xl bg-muted p-1">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -63,6 +65,8 @@ export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOp
               <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{t.count}</span>
             </button>
           ))}
+        </div>
+        <div id={TAB_ACTIONS_ID} className="ml-auto flex items-center gap-2" />
         </div>
       )}
 

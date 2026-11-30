@@ -40,6 +40,7 @@ import {
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 
 /** JRA 등급별 색 — 목록에서 위험한 작업이 먼저 눈에 띄어야 한다 */
@@ -136,19 +137,7 @@ export function JobAssessmentsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div />
-        <div className="flex items-center gap-2">
-          {years.length > 0 && (
-            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
-              <option value="">연도 전체</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}년
-                </option>
-              ))}
-            </Select>
-          )}
+      <TabActions>
           <Button
             size="icon"
             aria-label="등록"
@@ -158,8 +147,7 @@ export function JobAssessmentsPage({
           >
             <Plus className="size-3.5" />
           </Button>
-        </div>
-      </div>
+      </TabActions>
 
       {jobAssessments.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -181,6 +169,16 @@ export function JobAssessmentsPage({
               </button>
             ))}
           </div>
+          {years.length > 0 && (
+            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
+              <option value="">연도 전체</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}년
+                </option>
+              ))}
+            </Select>
+          )}
           <Input
             className="h-9 max-w-sm"
             placeholder="분류·내용·평가자 검색…"
