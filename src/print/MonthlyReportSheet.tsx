@@ -63,7 +63,7 @@ function PrintHeatmap({
             {likelihoods.map((p) => {
               const n = counts.get(`${p}-${s}`) ?? 0;
               return (
-                <td key={p} style={n ? { background: `color-mix(in oklch, var(--series-1) ${Math.round(12 + (n / peak) * 58)}%, #fff)` } : { background: "#f4f4f5" }}>
+                <td key={p} style={n ? { background: `color-mix(in oklch, var(--series-1) ${Math.round(12 + (n / peak) * 58)}%, oklch(1 0 0))` } : { background: "#f4f4f5" }}>
                   {n || ""}
                 </td>
               );
