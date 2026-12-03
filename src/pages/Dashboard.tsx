@@ -57,7 +57,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
     setPrintTick((t) => t + 1);
   };
 
-  const monthUpdates = React.useMemo(() => entriesImprovedIn(m.entries, monthKey()), [m.entries]);
+  const monthUpdates = React.useMemo(() => entriesImprovedIn(m.entries, month), [m.entries, month]);
   const UPDATES_COLLAPSED_COUNT = 6;
   const visibleUpdates = updatesExpanded ? monthUpdates : monthUpdates.slice(0, UPDATES_COLLAPSED_COUNT);
 
@@ -218,9 +218,9 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
         <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <History className="size-4" /> 이번 달 업데이트 내역
+              <History className="size-4" /> {month === monthKey() ? "이번 달" : monthLabel(month)} 업데이트 내역
             </CardTitle>
-            <CardDescription>{monthLabel(monthKey())} 중 개선일자가 찍힌 항목 — 행을 누르면 평가표로 이동합니다</CardDescription>
+            <CardDescription>{monthLabel(month)} 중 개선일자가 찍힌 항목 — 행을 누르면 평가표로 이동합니다</CardDescription>
           </div>
           <Badge variant="outline" className="shrink-0 font-normal">
             {monthUpdates.length}건
@@ -228,7 +228,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
         </CardHeader>
         <CardContent>
           {monthUpdates.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">이번 달 업데이트된 항목이 없습니다</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{month === monthKey() ? "이번 달" : monthLabel(month)} 업데이트된 항목이 없습니다</p>
           ) : (
             <>
               <div className="grid grid-cols-1 @xl/main:grid-cols-2 @xl/main:gap-x-6">
