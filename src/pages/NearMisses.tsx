@@ -4,7 +4,7 @@
  * 관리자는 처리 상태(접수/검토중/조치완료)를 바꾸고 삭제할 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, FileText, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
 import {
   Badge,
   Button,
@@ -398,8 +398,8 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
         </Button>
         <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{mobile ? value.no : `아차사고/개선 제보 ${value.no}`}</h2>
         <div className="flex-1" />
-        <Button variant="outline" size="sm" className="shrink-0" disabled={pdfBusy} title="PDF 파일로 받기" onClick={() => void makePdf()}>
-          <FileText className="size-4" /> {pdfBusy ? "만드는 중…" : "PDF"}
+        <Button variant="outline" size="icon" className="shrink-0" disabled={pdfBusy} title={pdfBusy ? "PDF 만드는 중…" : "PDF 파일로 받기"} aria-label="PDF" onClick={() => void makePdf()}>
+          {pdfBusy ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
         </Button>
         {canEdit && <Button size="sm" className="shrink-0" onClick={onEdit}>편집</Button>}
       </div>
