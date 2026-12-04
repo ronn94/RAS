@@ -46,6 +46,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
   const [error, setError] = React.useState("");
   const [draft, setDraft] = React.useState<NearMiss | null>(null);
   const [q, setQ] = React.useState("");
+  const [editId, setEditId] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
     listNearMisses()
@@ -56,8 +57,11 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
 
   const current = list?.find((v) => v.id === openId) ?? null;
   if (draft) return <NearMissForm value={draft} isNew canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { setDraft(null); if (saved) load(); }} />;
+  // 등록된 건은 먼저 완성본(인쇄 서식)으로 보여 준다(2026-12-04) — [편집]을 눌러야 입력 화면
+  if (openId && current && editId !== current.id)
+    return <NearMissView value={current} canEdit={canStopWork} onBack={() => onOpen(null)} onEdit={() => setEditId(current.id)} />;
   if (openId && current)
-    return <NearMissForm value={current} canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { onOpen(null); if (saved) load(); }} onDelete={async () => { await deleteNearMiss(current.id); onOpen(null); load(); }} />;
+    return <NearMissForm value={current} canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { setEditId(null); if (saved) load(); }} onDelete={async () => { await deleteNearMiss(current.id); onOpen(null); load(); }} />;
 
   const query = q.trim().toLowerCase();
   const rows = [...(list ?? [])]
@@ -169,8 +173,6 @@ function NearMissForm({
     const next = on ? [...f, `${a}개선`] : f;
     set({ fields: improveAreasOf({ fields: next }).length ? next : [...next, "개선"] });
   };
-  const [printing, setPrinting] = React.useState(0);
-  React.useEffect(() => { if (printing) window.print(); }, [printing]);
 
   const missing = [
     !v.date && "요청일자",
@@ -203,11 +205,7 @@ function NearMissForm({
         </Button>
         <h2 className="text-lg font-semibold">{isNew ? "아차사고/개선 제보" : `아차사고/개선 제보 ${v.no}`}</h2>
         <div className="flex-1" />
-        {!isNew && (
-          <Button variant="outline" size="sm" title="PDF로 보기 · 저장(인쇄 창에서 'PDF로 저장')" onClick={() => setPrinting((n) => n + 1)}>
-            <FileText className="size-4" /> PDF
-          </Button>
-        )}
+
         {!isNew && isAdmin && onDelete && (
           <Button variant="destructive" size="sm" onClick={async () => { if (confirm("이 제보를 삭제합니다. 되돌릴 수 없습니다.")) await onDelete(); }}>
             <Trash2 className="size-4" /> 삭제
@@ -315,7 +313,28 @@ function NearMissForm({
           )}
         </CardContent>
       </Card>
-      {!isNew && <NearMissSheet value={v} />}
+    </div>
+  );
+}
+
+/** 완성본 보기 — 인쇄 서식을 화면에 그대로. PDF는 인쇄 창에서 'PDF로 저장' */
+function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; canEdit: boolean; onBack: () => void; onEdit: () => void }) {
+  return (
+    <div className="space-y-3">
+      <div className="no-print flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="size-4" /> 목록
+        </Button>
+        <h2 className="text-lg font-semibold">아차사고/개선 제보 {value.no}</h2>
+        <div className="flex-1" />
+        <Button variant="outline" size="sm" title="인쇄 창에서 대상을 'PDF로 저장'으로 고르세요" onClick={() => window.print()}>
+          <FileText className="size-4" /> PDF
+        </Button>
+        {canEdit && <Button size="sm" onClick={onEdit}>편집</Button>}
+      </div>
+      <div className="screen-preview rounded-2xl">
+        <NearMissSheet value={value} />
+      </div>
     </div>
   );
 }

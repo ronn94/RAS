@@ -26,6 +26,8 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
   return (
     <div className="print-root sheet sheet-nearmiss">
       <style>{`@page{size:A4 portrait;margin:15mm}
+.sheet-nearmiss .print-page{width:180mm;box-sizing:border-box;padding:0}
+@media screen{.sheet-nearmiss .print-page{padding:12mm 15mm;width:210mm}}
 .sheet-nearmiss{font-family:"Noto Sans KR","Malgun Gothic",sans-serif;color:#000;font-size:10.5pt}
 .sheet-nearmiss h1{text-align:center;font-size:20pt;font-weight:800;margin:0 0 6mm;letter-spacing:.1em}
 .sheet-nearmiss table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -42,6 +44,7 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
       <div className="print-page">
         <h1>{near && !improve ? "아차사고 제보서" : improve && !near ? "개선 요청서" : "아차사고 · 개선 제보서"}</h1>
         <table>
+          <colgroup><col style={{ width: "26mm" }} /><col /><col style={{ width: "26mm" }} /><col /></colgroup>
           <tbody>
             <tr>
               <th>구분</th>
