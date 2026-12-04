@@ -26,6 +26,7 @@ import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { REVIEW_STATUSES, reviewOf, type Survey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { FilterButton } from "@/components/filterToggle";
 
 /** 검토 상태별 색 — 반영은 확정, 반려는 경고로 읽히게 */
 const REVIEW_TONE: Record<string, string> = {
@@ -42,6 +43,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
   /** 잠금은 관리자만 걸고 푼다 */
   const isAdmin = identity.role === "admin";
   const [q, setQ] = React.useState("");
+  const [showFilter, setShowFilter] = React.useState(false);
   const [fClass, setFClass] = React.useState("");
   const [fReview, setFReview] = React.useState("");
   const [fLocked, setFLocked] = React.useState(false);
@@ -84,6 +86,8 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
         <p className="mt-1 text-sm text-muted-foreground">
           현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다.
         </p>
+        <div className="flex items-center gap-2">
+        {surveys.length > 0 && <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fClass || fReview || fLocked)} />}
         <Button
           size="icon-lg"
           disabled={!canSurvey}
@@ -93,10 +97,11 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
         >
           <Plus />
         </Button>
+        </div>
       </div>
 
       {/* 툴바 — 건수가 쌓였을 때 찾기 위한 것. 다른 목록 화면과 같은 구성이다 */}
-      {surveys.length > 0 && (
+      {surveys.length > 0 && showFilter && (
         <div className="flex flex-wrap items-center gap-2">
           <Input
             className="h-9 max-w-sm"

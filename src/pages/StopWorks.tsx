@@ -39,6 +39,7 @@ import {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { FilterButton } from "@/components/filterToggle";
 
 /** 상태별 색 — '중지'는 지금 멈춰 있다는 뜻이라 가장 강하게 */
 const STOP_TONE: Record<string, string> = {
@@ -73,6 +74,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
   const isAdmin = identity.role === "admin";
   const [tab, setTab] = React.useState<Tab>("stop");
   const [q, setQ] = React.useState("");
+  const [showFilter, setShowFilter] = React.useState(false);
   const [fStatus, setFStatus] = React.useState("");
   const [deleteStop, setDeleteStop] = React.useState<StopWork | null>(null);
   const [deletePriority, setDeletePriority] = React.useState<PriorityAction | null>(null);
@@ -150,7 +152,8 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             : "점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리)."}
         </p>
         <div className="flex items-center gap-2">
-          {isStop && (
+          <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fStatus)} />
+          {isStop && showFilter && (
             <>
               <Select
                 className="h-9"
@@ -220,7 +223,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             </button>
           ))}
         </div>
-        {!empty && (
+        {!empty && showFilter && (
           <>
             <Input
               className="h-9 max-w-sm"
@@ -475,7 +478,7 @@ function StopWorkTicker() {
 .sw-ticker .sw-track span{white-space:pre}
 @keyframes sw-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.sw-ticker .sw-track{animation-duration:240s}}`}</style>
-      <div className="sw-track" aria-hidden="true" style={{ animationDuration: `${Math.round(TICKER.length * 0.22)}s` }}>
+      <div className="sw-track" aria-hidden="true" style={{ animationDuration: `${Math.round(TICKER.length * 0.14)}s` }}>
         <span>{TICKER}</span>
         <span>{TICKER}</span>
       </div>

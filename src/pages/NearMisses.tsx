@@ -32,6 +32,7 @@ import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { FilterButton } from "@/components/filterToggle";
 
 const STATUS_TONE: Record<string, string> = {
   접수: "text-muted-foreground",
@@ -47,6 +48,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
   const [draft, setDraft] = React.useState<NearMiss | null>(null);
   const [q, setQ] = React.useState("");
   const [editId, setEditId] = React.useState<string | null>(null);
+  const [showFilter, setShowFilter] = React.useState(false);
 
   const load = React.useCallback(() => {
     listNearMisses()
@@ -71,8 +73,9 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Input className="max-w-xs" placeholder="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />
+        {showFilter && <Input className="max-w-xs" placeholder="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
         <div className="flex-1" />
+        <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />
         {canStopWork && (
           <Button size="icon" title="아차사고/개선 제보" aria-label="아차사고/개선 제보" onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>
             <Plus className="size-4" />
