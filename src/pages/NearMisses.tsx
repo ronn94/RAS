@@ -363,9 +363,9 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
         {canEdit && <Button size="sm" className="shrink-0" onClick={onEdit}>편집</Button>}
       </div>
       {mobile && (
-        <div className="no-print space-y-3">
-          {/* 머리 카드 — 구분 · 위치 · 상태 */}
-          <div className={cn("relative overflow-hidden rounded-2xl p-4 text-white", near ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-sky-600 to-emerald-500")}>
+        // 하나짜리 카드(2026-12-04) — 머리(색 띠) 아래로 상황 · 사진 · 요청인을 구분선으로 잇는다
+        <article className="no-print overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/5">
+          <header className={cn("p-4 text-white", near ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-sky-600 to-emerald-500")}>
             <div className="flex flex-wrap items-center gap-1.5">
               {near && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">아차사고</span>}
               {isImprove(value) && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">개선{areas.length ? ` · ${areas.join(", ")}` : ""}</span>}
@@ -374,36 +374,35 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
             <div className="mt-3 text-xs opacity-80">위치</div>
             <div className="text-xl font-bold leading-tight">{value.location || "-"}</div>
             <div className="mt-2 text-xs opacity-90">{value.date} · 접수 {value.no}</div>
-          </div>
-          {/* 현재상황 */}
-          <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
-            <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">{near ? "사고가 날 뻔한 상황" : "현재상황"}</h3>
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{value.situation || "-"}</p>
-          </section>
-          {/* 현장사진 */}
-          {(value.beforePhoto || value.afterPhoto) && (
-            <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
-              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">현장사진</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {[[value.beforePhoto, near ? "" : "개선 전"], [value.afterPhoto, near ? "" : "개선 후"]].filter(([id]) => id).map(([id, cap]) => (
-                  <figure key={id} className="overflow-hidden rounded-xl bg-muted">
-                    <PhotoThumb id={id} className="aspect-square size-full rounded-none" />
-                    {cap && <figcaption className="py-1 text-center text-xs text-muted-foreground">{cap}</figcaption>}
-                  </figure>
-                ))}
-              </div>
+          </header>
+          <div className="divide-y divide-foreground/5">
+            <section className="p-4">
+              <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">{near ? "사고가 날 뻔한 상황" : "현재상황"}</h3>
+              <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{value.situation || "-"}</p>
             </section>
-          )}
-          {/* 요청인 */}
-          <section className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{(value.name || "?").slice(0, 1)}</div>
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">{value.name || "-"}{value.rank ? <span className="ml-1 text-sm text-muted-foreground">{value.rank}</span> : null}</div>
-              <div className="truncate text-xs text-muted-foreground">{value.dept || "-"}</div>
-            </div>
-            {value.sign && <PhotoThumb id={value.sign} className="h-10 w-20 rounded-md bg-white object-contain" />}
-          </section>
-        </div>
+            {(value.beforePhoto || value.afterPhoto) && (
+              <section className="p-4">
+                <h3 className="mb-2 text-xs font-semibold text-muted-foreground">현장사진</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  {[[value.beforePhoto, near ? "" : "개선 전"], [value.afterPhoto, near ? "" : "개선 후"]].filter(([id]) => id).map(([id, cap]) => (
+                    <figure key={id} className="overflow-hidden rounded-xl bg-muted">
+                      <PhotoThumb id={id} className="aspect-square size-full rounded-none" />
+                      {cap && <figcaption className="py-1 text-center text-xs text-muted-foreground">{cap}</figcaption>}
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )}
+            <section className="flex items-center gap-3 p-4">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{(value.name || "?").slice(0, 1)}</div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs text-muted-foreground">요청인</div>
+                <div className="font-medium">{value.name || "-"}{value.rank ? <span className="ml-1 text-sm text-muted-foreground">{value.rank}</span> : null}<span className="ml-1.5 text-xs text-muted-foreground">{value.dept}</span></div>
+              </div>
+              {value.sign && <PhotoThumb id={value.sign} className="h-10 w-20 rounded-md bg-white object-contain" />}
+            </section>
+          </div>
+        </article>
       )}
       {/* PC는 인쇄 서식을 화면에 그대로. 휴대폰에선 화면엔 숨기고 PDF(인쇄)로만 나간다 */}
       <div className={mobile ? "" : "screen-preview rounded-2xl"}>
