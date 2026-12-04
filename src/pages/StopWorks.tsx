@@ -146,13 +146,11 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
   return (
     <div className="space-y-4">
       <StopWorkTicker />
-      <div className="no-print flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          {isStop
-            ? "급박한 위험이 있을 때 근로자가 작업을 멈추고 요청서를 냅니다. 현장에는 작업중지명령서를 인쇄해 붙입니다."
-            : "점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리)."}
+      {!isStop && (
+        <p className="no-print mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
+          점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리).
         </p>
-      </div>
+      )}
 
       {/* 탭 + 필터·새로 쓰기 — 한 줄(2026-12-04) */}
       <div className="no-print flex flex-nowrap items-center gap-2">
