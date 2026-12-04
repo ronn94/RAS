@@ -42,6 +42,7 @@ import {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** 구분별 색 — 세 서식을 목록에서 한눈에 가르기 위한 것 */
 const KIND_TONE: Record<TrainingKind, string> = {
@@ -144,6 +145,9 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
               조건에 맞는 문서가 없습니다.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => { const signed = signedCount(v); const total = v.attendees.length; return { key: v.id, group: monthGroup(v.date), chips: [{ label: v.kind.split(" ")[0], tone: "violet" as const }], title: (isCircular(v) ? v.facility : v.place) || v.instructor || "(장소 없음)", sub: [v.instructor, headcountOf(v) ? `${headcountOf(v)}명` : "", total ? `서명 ${signed}/${total}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: total > 0 && signed < total, onClick: () => onOpen(v.id) } })} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">
                 <THead>
@@ -226,6 +230,8 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

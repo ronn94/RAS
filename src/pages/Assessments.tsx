@@ -24,6 +24,7 @@ import { isHighRisk } from "@/lib/risk";
 import type { Assessment } from "@/lib/types";
 import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
+import { MobileList, shortDate } from "@/components/mobileList";
 
 /** 대상시설·공정명·평가일시·항목·고위험군·개선완료 — 폭을 균등하게 나눠 쓰는 6칸 */
 const EVEN_COL = "w-[calc((100%-9rem)/6)]";
@@ -101,6 +102,9 @@ export function AssessmentsPage({
               등록된 평가표가 없습니다. &lsquo;새 평가표&rsquo;를 만들거나 기존 엑셀을 가져오세요.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((a) => { const high = a.rows.filter(isHighRisk).length; const done = a.rows.filter((r) => !!r.improveDate).length; return { key: a.id, chips: high ? [{ label: `고위험 ${high}`, tone: "red" as const }] : [], title: a.process || a.facility || "(공정명 없음)", sub: [a.facility, `항목 ${a.rows.length}`, `개선 ${a.rows.length ? Math.round((done / a.rows.length) * 100) : 0}%`].filter(Boolean).join(" · "), right: shortDate(a.date), urgent: high > 0 && done < a.rows.length, onClick: () => onOpen(a.id) } })} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               {/* 대상시설~개선완료 6칸은 같은 너비로 나눈다(양끝 공정순번 5rem·삭제 4rem을 뺀 나머지를 6등분) */}
               <Table className="table-fixed min-w-[56rem] [&_:is(th,td)]:px-4">
@@ -157,6 +161,8 @@ export function AssessmentsPage({
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

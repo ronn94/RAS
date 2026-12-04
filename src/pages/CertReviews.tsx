@@ -36,6 +36,7 @@ import {
   type CertReview,
 } from "@/lib/certReview";
 import { useStore } from "@/store";
+import { MobileList, shortDate } from "@/components/mobileList";
 
 const RESULT_TONE: Record<string, string> = {
   인정: "bg-series-1/10 text-series-1",
@@ -91,6 +92,9 @@ export function CertReviewsPage() {
               등록된 심사 이력이 없습니다. &lsquo;+&rsquo;로 시작하세요.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, chips: v.result ? [{ label: v.result, tone: "blue" as const }] : [], title: v.category || "(항목 없음)", sub: [v.score != null ? `${v.score}점` : "", v.organizer, v.examiners].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => canEdit && startEdit(v) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-3">
                 <THead>
@@ -161,6 +165,8 @@ export function CertReviewsPage() {
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

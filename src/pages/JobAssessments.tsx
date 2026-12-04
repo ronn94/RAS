@@ -42,6 +42,7 @@ import {
 import { cn, formatDateWithDow } from "@/lib/utils";
 import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
+import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** JRA 등급별 색 — 목록에서 위험한 작업이 먼저 눈에 띄어야 한다 */
 const JRA_TONE: Record<string, string> = {
@@ -201,6 +202,9 @@ export function JobAssessmentsPage({
               조건에 맞는 작업평가가 없습니다.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => { const signed = signedParticipants(v); const full = jobFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator, v.participants.length ? `서명 ${signed}/${v.participants.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: !full, onClick: () => onOpen(v.id) } })} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
                 <THead>
@@ -321,6 +325,8 @@ export function JobAssessmentsPage({
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

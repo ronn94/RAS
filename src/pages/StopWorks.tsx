@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
+import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
 
 /** 상태별 색 — '중지'는 지금 멈춰 있다는 뜻이라 가장 강하게 */
 const STOP_TONE: Record<string, string> = {
@@ -239,6 +240,13 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
         </div>
       )}
 
+      {!empty && (
+        <SummaryChips
+          value={fStatus}
+          onChange={setFStatus}
+          items={[{ key: "", label: "전체", count: isStop ? stopWorks.length : priorityActions.length }, ...(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => ({ key: st, label: st, count: (isStop ? stopWorks : priorityActions).filter((x) => x.status === st).length, tone: ({ 중지: "red", 발행: "red", 조치중: "amber", 재개: "green", 완료: "green", 중단: "gray" } as const)[st as "중지"] ?? "gray" }))]}
+        />
+      )}
       <Card className="no-print py-0 shadow-xs">
         <CardContent className="p-0">
           {loading ? (
@@ -260,6 +268,9 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           ) : rowsShown === 0 ? (
             <EmptyState>조건에 맞는 문서가 없습니다.</EmptyState>
           ) : isStop ? (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={stopRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 중지: "red", 조치중: "amber", 재개: "green", 중단: "gray" } as const)[v.status as "중지"] ?? "gray" }], title: [v.process, v.workName].filter(Boolean).join(" · ") || "(작업명 없음)", sub: [v.dept, v.requesterName, v.reason].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status === "중지", onClick: () => onOpen(v.id) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               {/* 최소 폭(64rem)을 푸는 기준은 **뷰포트가 아니라 본문 영역 너비**다(@5xl/main = 64rem).
                   md(768px)로 풀었더니 아이패드에서 사이드바를 뺀 자리가 64rem이 안 되는데도 표가
@@ -343,7 +354,12 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={priorityRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 발행: "red", 조치중: "amber", 완료: "green" } as const)[v.status as "발행"] ?? "gray" }], title: v.finding || "(확인내용 없음)", sub: [v.site, v.dueDate ? `기한 ${shortDate(v.dueDate)}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status !== "완료" && !!v.dueDate && v.dueDate < new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), onClick: () => onOpen(v.id) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[64rem] table-fixed @5xl/main:min-w-0 [&_:is(th,td)]:px-4">
                 <THead>
@@ -397,6 +413,8 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

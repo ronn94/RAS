@@ -22,6 +22,7 @@ import { InspectionDetail } from "@/pages/InspectionDetail";
 import { inspectionMoved } from "@/lib/settings";
 import type { Inspection } from "@/lib/types";
 import { useStore } from "@/store";
+import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 export function InspectionsPage({
   openId,
@@ -68,6 +69,9 @@ export function InspectionsPage({
               등록된 순회점검이 없습니다. &lsquo;새 순회점검&rsquo;을 만드세요.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, group: monthGroup(v.date), title: v.facility || "(시설명 없음)", sub: [v.process, v.inspector, `발굴 ${v.items.filter((it) => it.content.trim()).length}건`].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">
                 <THead>
@@ -124,6 +128,8 @@ export function InspectionsPage({
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

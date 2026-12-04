@@ -20,6 +20,7 @@ import {
 import { HazardInfoDetail } from "@/pages/HazardInfoDetail";
 import type { HazardInfo } from "@/lib/types";
 import { useStore } from "@/store";
+import { MobileList, shortDate } from "@/components/mobileList";
 
 export function HazardInfoPage({
   openId,
@@ -65,6 +66,9 @@ export function HazardInfoPage({
               등록된 유해위험정보가 없습니다. &lsquo;새 유해위험정보&rsquo;로 시작하세요.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={hazardInfos.map((h) => ({ key: h.id, title: h.workName || h.process || "(작업명 없음)", sub: [h.facility, h.process, `단계 ${h.steps.length}`, h.assessmentId ? "평가표 연동" : ""].filter(Boolean).join(" · "), right: shortDate(h.date), onClick: () => onOpen(h.id) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">
                 <THead>
@@ -104,6 +108,8 @@ export function HazardInfoPage({
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

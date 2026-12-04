@@ -33,6 +33,7 @@ import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
+import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
 
 const STATUS_TONE: Record<string, string> = {
   접수: "text-muted-foreground",
@@ -49,6 +50,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
   const [q, setQ] = React.useState("");
   const [editId, setEditId] = React.useState<string | null>(null);
   const [showFilter, setShowFilter] = React.useState(false);
+  const [fSt, setFSt] = React.useState("");
 
   const load = React.useCallback(() => {
     listNearMisses()
@@ -68,6 +70,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
   const query = q.trim().toLowerCase();
   const rows = [...(list ?? [])]
     .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || "", "ko", { numeric: true }))
+    .filter((v) => !fSt || (v.status ?? "접수") === fSt)
     .filter((v) => !query || [v.no, v.dept, v.name, v.location, v.situation, ...(v.fields ?? [])].some((t) => (t || "").toLowerCase().includes(query)));
 
   return (
@@ -82,6 +85,13 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
         )}
       </div>
       {error && <p className="text-sm text-destructive">불러오지 못했습니다: {error}</p>}
+      {(list?.length ?? 0) > 0 && (
+        <SummaryChips
+          value={fSt}
+          onChange={setFSt}
+          items={[{ key: "", label: "전체", count: list!.length }, ...(["접수", "검토중", "조치완료"] as const).map((st) => ({ key: st, label: st, count: list!.filter((x) => (x.status ?? "접수") === st).length, tone: ({ 접수: "gray", 검토중: "amber", 조치완료: "green" } as const)[st] }))]}
+        />
+      )}
       <Card>
         <CardContent className="p-0">
           {list === null ? (
@@ -91,6 +101,9 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
               {list.length ? "검색 결과가 없습니다." : "아직 제보된 아차사고가 없습니다. 위험했던 순간이나 개선이 필요한 곳을 알려 주세요."}
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={rows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [...(isNearMiss(v) ? [{ label: "아차사고", tone: "red" as const }] : []), ...(isImprove(v) ? [{ label: "개선", tone: "blue" as const }] : [])], title: v.location || "(위치 없음)", sub: [v.situation, v.name].filter(Boolean).join(" · "), right: <><div>{shortDate(v.date)}</div><div className={cn("mt-0.5 rounded px-1", { 접수: "bg-muted", 검토중: "bg-amber-500/15 text-amber-700", 조치완료: "bg-series-1/10 text-series-1" }[v.status ?? "접수"])}>{v.status ?? "접수"}</div></>, urgent: (v.status ?? "접수") === "접수", onClick: () => onOpen(v.id) }))} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table>
                 <THead>
@@ -134,6 +147,8 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -27,6 +27,7 @@ import { REVIEW_STATUSES, reviewOf, type Survey } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
+import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
 
 /** 검토 상태별 색 — 반영은 확정, 반려는 경고로 읽히게 */
 const REVIEW_TONE: Record<string, string> = {
@@ -132,6 +133,13 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
         </div>
       )}
 
+      {surveys.length > 0 && (
+        <SummaryChips
+          value={fReview}
+          onChange={setFReview}
+          items={[{ key: "", label: "전체", count: surveys.length }, ...REVIEW_STATUSES.map((st) => ({ key: st, label: st, count: surveys.filter((x) => reviewOf(x) === st).length, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[st] }))]}
+        />
+      )}
       <Card className="py-0 shadow-xs">
         <CardContent className="p-0">
           {loading ? (
@@ -145,6 +153,9 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
               조건에 맞는 의견이 없습니다.
             </EmptyState>
           ) : (
+            <>
+            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => { const risk = riskOf(v.p, v.s); const rv = reviewOf(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: rv, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[rv] ?? "gray" }, ...(risk ? [{ label: `위험 ${risk}`, tone: (risk >= 8 ? "red" : "gray") as "red" | "gray" }] : [])], title: v.hazard || "(유해위험요인 없음)", sub: [v.process, v.subProcess, v.author].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: rv === "접수", onClick: () => onOpen(v.id) } })} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">
                 <THead>
@@ -230,6 +241,8 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>
