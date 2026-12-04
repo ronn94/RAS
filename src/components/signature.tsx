@@ -250,7 +250,7 @@ export function SignatureField({
         )}
       >
         {url ? (
-          <img src={url} alt={`${label} 서명`} className="h-full w-full object-contain p-1" />
+          <img src={url} alt={`${label} 서명`} className="h-full max-h-full w-full min-h-0 object-contain p-1" />
         ) : (
           <span className="text-xs text-muted-foreground">
             {disabled ? "보기 전용 계정입니다" : "눌러서 서명 (없으면 인쇄 후 수기)"}

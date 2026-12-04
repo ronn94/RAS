@@ -286,7 +286,10 @@ function NearMissForm({
                 <Input value={v.name} disabled={disabled} placeholder="이름" onChange={(e) => set({ name: e.target.value })} />
               </div>
             </div>
-            <SignatureField label="요청인 서명" signId={v.sign} disabled={disabled} onChange={(id) => set({ sign: id })} />
+            {/* 서명 칸은 작게(2026-12-04) — 높이를 정해 두지 않으면 서명 그림 크기만큼 늘어난다 */}
+            <div className="h-28 w-full max-w-xs">
+              <SignatureField label="요청인 서명" signId={v.sign} disabled={disabled} onChange={(id) => set({ sign: id })} />
+            </div>
           </section>
 
           <div className="grid gap-1.5">
