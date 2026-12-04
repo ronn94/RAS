@@ -151,7 +151,34 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             ? "급박한 위험이 있을 때 근로자가 작업을 멈추고 요청서를 냅니다. 현장에는 작업중지명령서를 인쇄해 붙입니다."
             : "점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리)."}
         </p>
-        <div className="flex items-center gap-2">
+      </div>
+
+      {/* 탭 + 필터·새로 쓰기 — 한 줄(2026-12-04) */}
+      <div className="no-print flex flex-nowrap items-center gap-2">
+        <div className="flex rounded-xl bg-muted p-0.5">
+          {(
+            [
+              ["stop", `작업중지`, stopWorks.length],
+              ["priority", `우선조치`, priorityActions.length],
+            ] as const
+          ).map(([key, label, n]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                setTab(key);
+                setFStatus("");
+              }}
+              className={cn(
+                "rounded-[0.6rem] px-3 py-1.5 text-sm transition-colors",
+                tab === key ? "bg-card font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}<span className="hidden sm:inline"> 요청서</span> ({n})
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fStatus)} />
           <Button
             size="icon-lg"
@@ -211,33 +238,6 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           )}
         </div>
       )}
-
-      {/* 탭 — 두 서식은 성격이 달라 목록을 나눈다 */}
-      <div className="no-print flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl bg-muted p-0.5">
-          {(
-            [
-              ["stop", `작업중지 요청서 (${stopWorks.length})`],
-              ["priority", `우선조치 요청서 (${priorityActions.length})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setTab(key);
-                setFStatus("");
-              }}
-              className={cn(
-                "rounded-[0.6rem] px-3 py-1.5 text-sm transition-colors",
-                tab === key ? "bg-card font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <Card className="no-print py-0 shadow-xs">
         <CardContent className="p-0">
