@@ -63,7 +63,7 @@ const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
       // 설문지와 같은 '의견청취' 묶음에 둔다(둘 다 근로자가 직접 쓰는 서식이다)
       { key: "stopworks", title: "작업중지권", icon: <OctagonAlert /> },
       // 아차사고·개선요청 제보(2026-11-21) — 근로자가 게스트로 직접 제보
-      { key: "nearmiss", title: "아차사고", icon: <TriangleAlert /> },
+      { key: "nearmiss", title: "아차사고/개선", icon: <TriangleAlert /> },
     ],
   },
   {

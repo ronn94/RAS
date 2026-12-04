@@ -4,6 +4,13 @@
  * 사진·서명은 다른 서식처럼 R2 사진 id로 담는다(고아 사진 정리에서 반드시 센다 — src/lib/db.ts).
  */
 export const NEAR_MISS_FIELDS = ["현장설비개선", "안전시설개선", "작업환경개선", "기타개선", "아차사고"] as const;
+/** 2026-12-04 개편 — 구분은 '아차사고'·'개선' 둘, 개선이면 분야(현장설비·안전시설·작업환경·기타)를 고른다.
+ *  fields에는 '아차사고'와 '현장설비개선' 같은 기존 값을 그대로 넣어 예전 제보와 같은 모양으로 둔다 */
+export const IMPROVE_AREAS = ["현장설비", "안전시설", "작업환경", "기타"] as const;
+export const RANKS = ["사원", "주임", "대리", "과장", "차장", "부장"] as const;
+export const isNearMiss = (v: { fields?: string[] }) => (v.fields ?? []).includes("아차사고");
+export const improveAreasOf = (v: { fields?: string[] }) => IMPROVE_AREAS.filter((a) => (v.fields ?? []).includes(`${a}개선`));
+export const isImprove = (v: { fields?: string[] }) => improveAreasOf(v).length > 0 || (v.fields ?? []).includes("개선");
 
 export type NearMiss = {
   id: string;
@@ -39,5 +46,5 @@ const today = () => {
 };
 
 export function emptyNearMiss(no: string): NearMiss {
-  return { id: crypto.randomUUID(), no, date: today(), dept: "", rank: "", name: "", location: "", fields: [], situation: "", status: "접수", updatedAt: Date.now() };
+  return { id: crypto.randomUUID(), no, date: today(), dept: "용인사업소", rank: "", name: "", location: "", fields: [], situation: "", status: "접수", updatedAt: Date.now() };
 }

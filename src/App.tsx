@@ -30,7 +30,7 @@ const TITLES: Record<ViewKey, string> = {
   inspections: "순회점검",
   surveys: "설문지",
   stopworks: "작업중지권",
-  nearmiss: "아차사고",
+  nearmiss: "아차사고/개선",
   annualplan: "연간계획",
   trainings: "실시서·공람표",
   certreviews: "정기·사후심사",

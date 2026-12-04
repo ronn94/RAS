@@ -4,7 +4,7 @@
  * 관리자는 처리 상태(접수/검토중/조치완료)를 바꾸고 삭제할 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileText, Plus, Trash2, TriangleAlert } from "lucide-react";
 import {
   Badge,
   Button,
@@ -27,7 +27,8 @@ import {
 import { PhotoSlot, PhotoThumb } from "@/components/photo";
 import { SignatureField } from "@/components/signature";
 import { deleteNearMiss, listNearMisses, putNearMiss } from "@/lib/db";
-import { NEAR_MISS_FIELDS, emptyNearMiss, type NearMiss } from "@/lib/nearMiss";
+import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearMiss, type NearMiss } from "@/lib/nearMiss";
+import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
@@ -69,8 +70,8 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
         <Input className="max-w-xs" placeholder="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="flex-1" />
         {canStopWork && (
-          <Button onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>
-            <Plus className="size-4" /> 아차사고 제보
+          <Button size="icon" title="아차사고/개선 제보" aria-label="아차사고/개선 제보" onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>
+            <Plus className="size-4" />
           </Button>
         )}
       </div>
@@ -91,8 +92,8 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
                     <TH className="w-24">접수번호</TH>
                     <TH className="w-28">요청일자</TH>
                     <TH>요청인</TH>
-                    <TH>개선요청 위치</TH>
-                    <TH>개선분야</TH>
+                    <TH>위치</TH>
+                    <TH>분야</TH>
                     <TH className="w-28">사진</TH>
                     <TH className="w-24">상태</TH>
                   </TR>
@@ -109,9 +110,8 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
                       <TD className="max-w-56 truncate">{v.location || "-"}</TD>
                       <TD>
                         <div className="flex flex-wrap gap-1">
-                          {(v.fields ?? []).map((f) => (
-                            <Badge key={f} variant="secondary" className={cn("font-normal", f === "아차사고" && "bg-destructive/10 text-destructive")}>{f}</Badge>
-                          ))}
+                          {isNearMiss(v) && <Badge variant="secondary" className="bg-destructive/10 font-normal text-destructive">아차사고</Badge>}
+                          {isImprove(v) && <Badge variant="secondary" className="font-normal">개선{improveAreasOf(v).length ? ` · ${improveAreasOf(v).join(", ")}` : ""}</Badge>}
                         </div>
                       </TD>
                       <TD>
@@ -155,13 +155,29 @@ function NearMissForm({
   const [err, setErr] = React.useState("");
   const set = (patch: Partial<NearMiss>) => setV((x) => ({ ...x, ...patch }));
   const disabled = !canEdit;
+  const { settings, assessments } = useStore();
+  // 위치 — 위험성평가 공정명(설정 목록 + 평가표에 쓰인 공정명)
+  const places = React.useMemo(() => [...new Set([...(settings.processes ?? []), ...assessments.map((a) => a.process)].map((x) => (x || "").trim()).filter(Boolean))], [settings.processes, assessments]);
+  const near = isNearMiss(v), improve = isImprove(v);
+  const setKind = (k: "아차사고" | "개선", on: boolean) => {
+    const rest = v.fields.filter((f) => f !== k && (k === "개선" ? !f.endsWith("개선") : true));
+    if (k === "아차사고") return set({ fields: on ? ["아차사고", ...rest] : rest });
+    set({ fields: on ? [...rest, "개선"] : rest });
+  };
+  const toggleArea = (a: string, on: boolean) => {
+    const f = v.fields.filter((x) => x !== `${a}개선` && x !== "개선");
+    const next = on ? [...f, `${a}개선`] : f;
+    set({ fields: improveAreasOf({ fields: next }).length ? next : [...next, "개선"] });
+  };
+  const [printing, setPrinting] = React.useState(0);
+  React.useEffect(() => { if (printing) window.print(); }, [printing]);
 
   const missing = [
     !v.date && "요청일자",
     !v.dept.trim() && "소속",
     !v.name.trim() && "성명",
-    !v.location.trim() && "개선요청 위치",
-    !v.fields.length && "개선분야",
+    !v.location.trim() && "위치",
+    !near && !improve && "아차사고/개선 구분",
     !v.situation.trim() && "현재상황",
   ].filter(Boolean) as string[];
 
@@ -185,8 +201,13 @@ function NearMissForm({
         <Button variant="ghost" size="sm" onClick={() => onDone(false)}>
           <ArrowLeft className="size-4" /> 목록
         </Button>
-        <h2 className="text-lg font-semibold">{isNew ? "아차사고 제보" : `아차사고 제보 ${v.no}`}</h2>
+        <h2 className="text-lg font-semibold">{isNew ? "아차사고/개선 제보" : `아차사고/개선 제보 ${v.no}`}</h2>
         <div className="flex-1" />
+        {!isNew && (
+          <Button variant="outline" size="sm" title="PDF로 보기 · 저장(인쇄 창에서 'PDF로 저장')" onClick={() => setPrinting((n) => n + 1)}>
+            <FileText className="size-4" /> PDF
+          </Button>
+        )}
         {!isNew && isAdmin && onDelete && (
           <Button variant="destructive" size="sm" onClick={async () => { if (confirm("이 제보를 삭제합니다. 되돌릴 수 없습니다.")) await onDelete(); }}>
             <Trash2 className="size-4" /> 삭제
@@ -196,6 +217,30 @@ function NearMissForm({
 
       <Card>
         <CardContent className="space-y-5 p-5">
+          {/* 구분 — 맨 위(2026-12-04): 아차사고 / 개선(분야 선택) */}
+          <div className="grid gap-1.5">
+            <Label>구분 * <span className="font-normal text-muted-foreground">(둘 다 고를 수 있습니다)</span></Label>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {(["아차사고", "개선"] as const).map((k) => (
+                <label key={k} className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={k === "아차사고" ? near : improve} disabled={disabled} onChange={(e) => setKind(k, e.target.checked)} />
+                  {k}
+                </label>
+              ))}
+            </div>
+            {improve && (
+              <div className="ml-6 flex flex-wrap gap-x-4 gap-y-2 rounded-xl bg-muted/50 px-3 py-2">
+                <span className="text-xs text-muted-foreground">개선 분야</span>
+                {IMPROVE_AREAS.map((a) => (
+                  <label key={a} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox checked={v.fields.includes(`${a}개선`)} disabled={disabled} onChange={(e) => toggleArea(a, e.target.checked)} />
+                    {a}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label>요청일자 *</Label>
@@ -212,11 +257,14 @@ function NearMissForm({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="grid gap-1.5">
                 <Label>소속 *</Label>
-                <Input value={v.dept} disabled={disabled} placeholder="예: (주)한빛 / 운영팀" onChange={(e) => set({ dept: e.target.value })} />
+                <Input value={v.dept} disabled={disabled} placeholder="용인사업소" onChange={(e) => set({ dept: e.target.value })} />
               </div>
               <div className="grid gap-1.5">
                 <Label>직급</Label>
-                <Input value={v.rank} disabled={disabled} placeholder="예: 반장" onChange={(e) => set({ rank: e.target.value })} />
+                <Select value={v.rank} disabled={disabled} onChange={(e) => set({ rank: e.target.value })}>
+                  <option value="">선택</option>
+                  {[...RANKS, ...(v.rank && !(RANKS as readonly string[]).includes(v.rank) ? [v.rank] : [])].map((r) => <option key={r} value={r}>{r}</option>)}
+                </Select>
               </div>
               <div className="grid gap-1.5">
                 <Label>성명 *</Label>
@@ -227,36 +275,23 @@ function NearMissForm({
           </section>
 
           <div className="grid gap-1.5">
-            <Label>개선요청 위치 *</Label>
-            <Input value={v.location} disabled={disabled} placeholder="예: 2공장 펌프실 계단 입구" onChange={(e) => set({ location: e.target.value })} />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label>개선분야 * <span className="font-normal text-muted-foreground">(여러 개 선택 가능)</span></Label>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {NEAR_MISS_FIELDS.map((f) => (
-                <label key={f} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={v.fields.includes(f)}
-                    disabled={disabled}
-                    onChange={(e) => set({ fields: e.target.checked ? NEAR_MISS_FIELDS.filter((x) => x === f || v.fields.includes(x)) : v.fields.filter((x) => x !== f) })}
-                  />
-                  {f}
-                </label>
-              ))}
-            </div>
+            <Label>위치 *</Label>
+            <Select value={v.location} disabled={disabled} onChange={(e) => set({ location: e.target.value })}>
+              <option value="">공정 선택</option>
+              {[...places, ...(v.location && !places.includes(v.location) ? [v.location] : [])].map((x) => <option key={x} value={x}>{x}</option>)}
+            </Select>
           </div>
 
           <div className="grid gap-1.5">
             <Label>현재상황 *</Label>
-            <Textarea rows={5} value={v.situation} disabled={disabled} placeholder="어떤 위험이 있었는지, 무엇을 개선해야 하는지 적어 주세요." onChange={(e) => set({ situation: e.target.value })} />
+            <Textarea rows={5} value={v.situation} disabled={disabled} placeholder={near ? "어떤 위험이 있었고 사고가 날 뻔한 상황을 적어 주세요." : "어떤 위험이 있었는지, 무엇을 개선해야 하는지 적어 주세요."} onChange={(e) => set({ situation: e.target.value })} />
           </div>
 
           <div className="grid gap-1.5">
             <Label>현장사진</Label>
             <div className="grid gap-3 sm:grid-cols-2">
-              <PhotoSlot label="개선 전" photoId={v.beforePhoto} disabled={disabled} onChange={(id) => set({ beforePhoto: id })} />
-              <PhotoSlot label="개선 후" photoId={v.afterPhoto} disabled={disabled} onChange={(id) => set({ afterPhoto: id })} />
+              <PhotoSlot label={near ? "" : "개선 전"} photoId={v.beforePhoto} disabled={disabled} onChange={(id) => set({ beforePhoto: id })} />
+              <PhotoSlot label={near ? "" : "개선 후"} photoId={v.afterPhoto} disabled={disabled} onChange={(id) => set({ afterPhoto: id })} />
             </div>
           </div>
 
@@ -280,6 +315,7 @@ function NearMissForm({
           )}
         </CardContent>
       </Card>
+      {!isNew && <NearMissSheet value={v} />}
     </div>
   );
 }
