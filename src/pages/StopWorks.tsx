@@ -30,7 +30,7 @@ import {
 import { StopWorkDetail } from "@/pages/StopWorkDetail";
 import { PriorityActionDetail } from "@/pages/PriorityActionDetail";
 import { StopWorkReportSheet, availableHalves, halfLabel } from "@/print/StopWorkReportSheet";
-import { inspectionMoved } from "@/lib/settings";
+import { inspectionMoved, DEFAULT_STOPWORK_TICKER } from "@/lib/settings";
 import {
   PRIORITY_STATUSES,
   STOP_STATUSES,
@@ -460,22 +460,22 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
 }
 
 /** 작업중지권 전광판(2026-12-04) — 검정 바탕에 주황 글씨가 왼쪽으로 흐른다. 산업안전보건법 제51·52조 요지 */
-const TICKER =
-  "산업안전보건법 제52조(근로자의 작업중지) ① 근로자는 산업재해가 발생할 급박한 위험이 있는 경우에는 작업을 중지하고 대피할 수 있습니다." +
-  "   ■   ② 작업을 중지하고 대피한 근로자는 지체 없이 그 사실을 관리감독자 등에게 보고해야 하며, 보고를 받은 사람은 안전 및 보건에 관한 조치를 해야 합니다." +
-  "   ■   ④ 사업주는 산업재해가 발생할 급박한 위험이 있다고 믿을 만한 합리적인 이유가 있을 때 작업을 중지하고 대피한 근로자에게 해고나 그 밖의 불리한 처우를 해서는 안 됩니다." +
-  "   ■   제51조(사업주의 작업중지) 사업주는 산업재해가 발생할 급박한 위험이 있을 때에는 즉시 작업을 중지시키고 근로자를 작업장소에서 대피시키는 등 필요한 조치를 해야 합니다." +
-  "   ■   위험하면 멈추세요 — 작업중지는 근로자의 권리입니다.   ■   ";
 function StopWorkTicker() {
+  // 설정 › 작업중지권 전광판 문구(비우면 기본 문구)
+  const { settings } = useStore();
+  const raw = (settings.stopWorkTicker || "").trim() || DEFAULT_STOPWORK_TICKER;
+  const unit = raw.split(/\n+/).map((x) => x.trim()).filter(Boolean).join("   ■   ") + "   ■   ";
+  // 짧은 문구도 화면 폭을 채우도록 반복한다(끊김 없이 흐르게)
+  const TICKER = unit.repeat(Math.max(1, Math.ceil(240 / unit.length)));
   return (
     <div className="sw-ticker no-print" role="marquee" aria-label={TICKER}>
       <style>{`.sw-ticker{background:#000;color:#FF8A00;border-radius:12px;overflow:hidden;white-space:nowrap;font-weight:700;font-size:14px;line-height:1;padding:11px 0;box-shadow:inset 0 0 0 1px #222}
 .sw-ticker .sw-track{display:inline-flex;animation:sw-scroll 70s linear infinite;text-shadow:0 0 6px rgba(255,138,0,.55)}
 .sw-ticker:hover .sw-track{animation-play-state:paused}
-.sw-ticker .sw-track span{padding-right:0}
+.sw-ticker .sw-track span{white-space:pre}
 @keyframes sw-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.sw-ticker .sw-track{animation-duration:240s}}`}</style>
-      <div className="sw-track" aria-hidden="true">
+      <div className="sw-track" aria-hidden="true" style={{ animationDuration: `${Math.round(TICKER.length * 0.22)}s` }}>
         <span>{TICKER}</span>
         <span>{TICKER}</span>
       </div>

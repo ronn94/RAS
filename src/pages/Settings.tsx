@@ -1,4 +1,4 @@
-import { teamTone } from "@/lib/settings";
+import { teamTone, DEFAULT_STOPWORK_TICKER } from "@/lib/settings";
 import * as React from "react";
 import { Bell, BellOff, ListPlus, Plus, RotateCcw, Save, X } from "lucide-react";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Input, Label, Textarea } from "@/components/ui";
@@ -524,7 +524,8 @@ type SectionKey =
   | "tbmRisks"
   | "educationTopics"
   | "educationDefaults"
-  | "loginNotice";
+  | "loginNotice"
+  | "stopWorkTicker";
 
 export function SettingsPage() {
   const { settings, updateSettings } = useStore();
@@ -540,7 +541,7 @@ export function SettingsPage() {
   React.useEffect(() => {
     setDraft((d) => {
       const next = { ...settings };
-      for (const k of ["profile", "org", "hazardFactors", "risk", "tbmRisks", "educationTopics", "educationDefaults", "loginNotice"] as SectionKey[]) {
+      for (const k of ["profile", "org", "hazardFactors", "risk", "tbmRisks", "educationTopics", "educationDefaults", "loginNotice", "stopWorkTicker"] as SectionKey[]) {
         if (JSON.stringify(d[k]) !== JSON.stringify(settings[k])) (next as Record<string, unknown>)[k] = d[k];
       }
       return next;
@@ -564,7 +565,7 @@ export function SettingsPage() {
 
   const dirty = (k: SectionKey) => JSON.stringify(draft[k]) !== JSON.stringify(settings[k]);
   const anyDirty = (
-    ["profile", "org", "hazardFactors", "risk", "tbmRisks", "educationTopics", "educationDefaults", "loginNotice"] as SectionKey[]
+    ["profile", "org", "hazardFactors", "risk", "tbmRisks", "educationTopics", "educationDefaults", "loginNotice", "stopWorkTicker"] as SectionKey[]
   ).some(dirty);
 
   const save = async (k: SectionKey, label: string) => {
@@ -649,6 +650,23 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent>
           <Textarea rows={4} maxLength={2000} value={draft.loginNotice} onChange={(e) => edit({ loginNotice: e.target.value })} placeholder="예: 11월 20일 18시~20시 시스템 점검이 있습니다." />
+        </CardContent>
+      </Card>
+
+      {/* 작업중지권 전광판 문구(2026-12-04) */}
+      <Card className="shadow-xs">
+        <CardHeader className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle>작업중지권 전광판 문구</CardTitle>
+            <CardDescription>작업중지권 화면 맨 위 전광판에 흐르는 글입니다. 한 줄에 한 문장씩 적으면 사이에 ■ 표시를 넣어 이어 흘립니다. 비우면 기본 문구(산업안전보건법 제51·52조)가 나옵니다.</CardDescription>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="outline" size="sm" onClick={() => edit({ stopWorkTicker: DEFAULT_STOPWORK_TICKER })}>기본 문구 넣기</Button>
+            <SaveButton section="stopWorkTicker" label="전광판 문구" />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <Textarea rows={6} maxLength={3000} value={draft.stopWorkTicker} onChange={(e) => edit({ stopWorkTicker: e.target.value })} placeholder={DEFAULT_STOPWORK_TICKER} />
         </CardContent>
       </Card>
 

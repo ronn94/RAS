@@ -64,6 +64,8 @@ export type AppSettings = {
   staffTeams: Record<string, string>;
   /** 로그인 화면 공지사항(비우면 숨김) */
   loginNotice: string;
+  /** 작업중지권 화면 전광판 문구(2026-12-04) — 줄마다 한 문장, 비우면 기본 문구 */
+  stopWorkTicker: string;
   /**
    * 팀별로 되풀이하는 작업 이름 — TBM 등록 화면에서 토글 버튼으로 뜬다.
    * 키는 구분(기계팀·전기팀·공정팀·실험실)이고, 없는 팀은 빈 목록으로 본다.
@@ -121,6 +123,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   roles: { supervisors: [], approvers: [] },
   staffTeams: {},
   loginNotice: "",
+  stopWorkTicker: "",
   workNames: {},
   risk: {
     threshold: 8,
@@ -182,6 +185,7 @@ export function withDefaults(saved: Partial<AppSettings> | undefined | null): Ap
     statuses: saved.statuses?.length ? saved.statuses : DEFAULT_SETTINGS.statuses,
     owners: saved.owners ?? [],
     loginNotice: typeof saved.loginNotice === "string" ? saved.loginNotice : "",
+    stopWorkTicker: typeof saved.stopWorkTicker === "string" ? saved.stopWorkTicker : "",
     staff: saved.staff ?? [],
     // 직원 명단에서 빠진 이름은 역할에서도 뺀다 — 명단이 정본이라 유령 이름이 남으면 안 된다
     staffTeams: Object.fromEntries(Object.entries(saved.staffTeams ?? {}).filter(([n, t]) => (saved.staff ?? []).includes(n) && typeof t === "string" && t)),
@@ -297,3 +301,6 @@ export const TEAM_TONE: Record<string, string> = {
   실험실: "bg-violet-100 text-violet-700 ring-violet-200",
 };
 export const teamTone = (team: string) => TEAM_TONE[team] ?? "bg-muted text-muted-foreground ring-border";
+
+/** 작업중지권 전광판 기본 문구 — 산업안전보건법 제51·52조 요지(줄마다 한 문장) */
+export const DEFAULT_STOPWORK_TICKER = "산업안전보건법 제52조(근로자의 작업중지) ① 근로자는 산업재해가 발생할 급박한 위험이 있는 경우에는 작업을 중지하고 대피할 수 있습니다.\n② 작업을 중지하고 대피한 근로자는 지체 없이 그 사실을 관리감독자 등에게 보고해야 하며, 보고를 받은 사람은 안전 및 보건에 관한 조치를 해야 합니다.\n④ 사업주는 산업재해가 발생할 급박한 위험이 있다고 믿을 만한 합리적인 이유가 있을 때 작업을 중지하고 대피한 근로자에게 해고나 그 밖의 불리한 처우를 해서는 안 됩니다.\n제51조(사업주의 작업중지) 사업주는 산업재해가 발생할 급박한 위험이 있을 때에는 즉시 작업을 중지시키고 근로자를 작업장소에서 대피시키는 등 필요한 조치를 해야 합니다.\n위험하면 멈추세요 — 작업중지는 근로자의 권리입니다.";
