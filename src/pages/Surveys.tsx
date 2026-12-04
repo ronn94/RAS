@@ -102,31 +102,32 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
 
       {/* 툴바 — 건수가 쌓였을 때 찾기 위한 것. 다른 목록 화면과 같은 구성이다 */}
       {surveys.length > 0 && showFilter && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
           <Input
-            className="h-9 max-w-sm"
-            placeholder="작성자·공정·유해위험요인·개선대책 검색…"
+            className="h-9 min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
+            placeholder="검색…"
+            title="작성자·공정·유해위험요인·개선대책 검색"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <Select className="h-9" value={fClass} onChange={(e) => setFClass(e.target.value)}>
-            <option value="">위험분류 전체</option>
+          <Select className="h-9 w-auto min-w-0 max-w-[6.5rem] shrink px-2 text-sm sm:max-w-none" value={fClass} onChange={(e) => setFClass(e.target.value)} aria-label="위험분류">
+            <option value="">위험분류</option>
             {classNames(settings).map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </Select>
-          <Select className="h-9" value={fReview} onChange={(e) => setFReview(e.target.value)}>
-            <option value="">검토상태 전체</option>
+          <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={fReview} onChange={(e) => setFReview(e.target.value)} aria-label="검토상태">
+            <option value="">검토상태</option>
             {REVIEW_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st}
               </option>
             ))}
           </Select>
-          <Button variant={fLocked ? "default" : "outline"} className="h-9 py-2" onClick={() => setFLocked((v) => !v)}>
-            잠긴 것만 ({lockedCount})
+          <Button variant={fLocked ? "default" : "outline"} className="h-9 shrink-0 gap-1 px-2.5 py-2" onClick={() => setFLocked((v) => !v)} title={`잠긴 것만 보기 (${lockedCount})`} aria-label="잠긴 것만 보기">
+            <Lock className="size-3.5" />{lockedCount}
           </Button>
         </div>
       )}

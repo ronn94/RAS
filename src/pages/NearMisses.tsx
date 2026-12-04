@@ -72,9 +72,8 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {showFilter && <Input className="max-w-xs" placeholder="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
-        <div className="flex-1" />
+      <div className="flex flex-nowrap items-center gap-2">
+        {showFilter ? <Input className="h-9 min-w-0 flex-1 sm:max-w-xs" placeholder="검색…" title="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} /> : <div className="flex-1" />}
         <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />
         {canStopWork && (
           <Button size="icon" title="아차사고/개선 제보" aria-label="아차사고/개선 제보" onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>

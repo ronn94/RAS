@@ -153,31 +153,6 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
         </p>
         <div className="flex items-center gap-2">
           <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fStatus)} />
-          {isStop && showFilter && (
-            <>
-              <Select
-                className="h-9"
-                value={half}
-                onChange={(e) => setHalf(e.target.value)}
-                aria-label="실적표 대상 반기"
-              >
-                {halves.map((h) => (
-                  <option key={h} value={h}>
-                    {halfLabel(h)}
-                  </option>
-                ))}
-              </Select>
-              <Button
-                variant="outline"
-                size="icon-lg"
-                onClick={() => setPrintTick((t) => t + 1)}
-                aria-label="반기 운영 현황 인쇄"
-                title="작업중지권 운영 현황 (반기 실적표 · 본사 보고용)"
-              >
-                <Printer />
-              </Button>
-            </>
-          )}
           <Button
             size="icon-lg"
             disabled={isStop ? !canStopWork : !canEdit}
@@ -197,6 +172,45 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           </Button>
         </div>
       </div>
+
+      {/* 필터 — 모바일에서도 한 줄(2026-12-04): 검색이 남는 폭을 쓰고 나머지는 줄어든다 */}
+      {showFilter && (
+        <div className="no-print flex flex-nowrap items-center gap-1.5 sm:gap-2">
+          {!empty && (
+            <>
+              <Input
+                className="h-9 min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
+                placeholder={isStop ? "검색…" : "검색…"}
+                title={isStop ? "접수번호·소속·작업명·요청자·사유 검색" : "발행번호·사업장·확인내용 검색"}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="상태">
+                <option value="">상태</option>
+                {(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </Select>
+            </>
+          )}
+          {isStop && (
+            <>
+              <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={half} onChange={(e) => setHalf(e.target.value)} aria-label="실적표 대상 반기">
+                {halves.map((h) => (
+                  <option key={h} value={h}>
+                    {halfLabel(h).slice(2)}
+                  </option>
+                ))}
+              </Select>
+              <Button variant="outline" size="icon-lg" className="shrink-0" onClick={() => setPrintTick((t) => t + 1)} aria-label="반기 운영 현황 인쇄" title="작업중지권 운영 현황 (반기 실적표 · 본사 보고용)">
+                <Printer />
+              </Button>
+            </>
+          )}
+        </div>
+      )}
 
       {/* 탭 — 두 서식은 성격이 달라 목록을 나눈다 */}
       <div className="no-print flex flex-wrap items-center gap-2">
@@ -223,24 +237,6 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             </button>
           ))}
         </div>
-        {!empty && showFilter && (
-          <>
-            <Input
-              className="h-9 max-w-sm"
-              placeholder={isStop ? "접수번호·소속·작업명·요청자·사유 검색…" : "발행번호·사업장·확인내용 검색…"}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-            <Select className="h-9" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
-              <option value="">상태 전체</option>
-              {(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </Select>
-          </>
-        )}
       </div>
 
       <Card className="no-print py-0 shadow-xs">
