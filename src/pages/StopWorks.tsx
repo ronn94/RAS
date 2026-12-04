@@ -142,6 +142,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
 
   return (
     <div className="space-y-4">
+      <StopWorkTicker />
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <p className="mt-1 text-sm text-muted-foreground">
           {isStop
@@ -454,6 +455,30 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
 
       {/* 반기 실적표 — 목록에서 인쇄 버튼을 눌렀을 때만 찍힌다 */}
       {printTick > 0 && <StopWorkReportSheet stopWorks={stopWorks} half={half} />}
+    </div>
+  );
+}
+
+/** 작업중지권 전광판(2026-12-04) — 검정 바탕에 주황 글씨가 왼쪽으로 흐른다. 산업안전보건법 제51·52조 요지 */
+const TICKER =
+  "산업안전보건법 제52조(근로자의 작업중지) ① 근로자는 산업재해가 발생할 급박한 위험이 있는 경우에는 작업을 중지하고 대피할 수 있습니다." +
+  "   ■   ② 작업을 중지하고 대피한 근로자는 지체 없이 그 사실을 관리감독자 등에게 보고해야 하며, 보고를 받은 사람은 안전 및 보건에 관한 조치를 해야 합니다." +
+  "   ■   ④ 사업주는 산업재해가 발생할 급박한 위험이 있다고 믿을 만한 합리적인 이유가 있을 때 작업을 중지하고 대피한 근로자에게 해고나 그 밖의 불리한 처우를 해서는 안 됩니다." +
+  "   ■   제51조(사업주의 작업중지) 사업주는 산업재해가 발생할 급박한 위험이 있을 때에는 즉시 작업을 중지시키고 근로자를 작업장소에서 대피시키는 등 필요한 조치를 해야 합니다." +
+  "   ■   위험하면 멈추세요 — 작업중지는 근로자의 권리입니다.   ■   ";
+function StopWorkTicker() {
+  return (
+    <div className="sw-ticker no-print" role="marquee" aria-label={TICKER}>
+      <style>{`.sw-ticker{background:#000;color:#FF8A00;border-radius:12px;overflow:hidden;white-space:nowrap;font-weight:700;font-size:14px;line-height:1;padding:11px 0;box-shadow:inset 0 0 0 1px #222}
+.sw-ticker .sw-track{display:inline-flex;animation:sw-scroll 70s linear infinite;text-shadow:0 0 6px rgba(255,138,0,.55)}
+.sw-ticker:hover .sw-track{animation-play-state:paused}
+.sw-ticker .sw-track span{padding-right:0}
+@keyframes sw-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.sw-ticker .sw-track{animation-duration:240s}}`}</style>
+      <div className="sw-track" aria-hidden="true">
+        <span>{TICKER}</span>
+        <span>{TICKER}</span>
+      </div>
     </div>
   );
 }
