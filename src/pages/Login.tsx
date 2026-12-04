@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Ticker } from "@/components/ticker";
 import { Eye, LogIn, TriangleAlert } from "lucide-react";
 import { Button, Card, CardContent, Input, Label } from "@/components/ui";
 import { login, loginGuest } from "@/lib/auth";
@@ -53,12 +54,8 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
           </div>
         </div>
 
-        {notice && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-950">
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-700">📢 공지사항</div>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed">{notice}</p>
-          </div>
-        )}
+        {/* 공지 — 작업중지권과 같은 전광판(2026-12-04) */}
+        {notice && <Ticker text={`📢 공지  ${notice}`} label="공지사항" />}
 
         <Card className="shadow-xs">
           <CardContent>

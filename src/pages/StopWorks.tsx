@@ -40,6 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
+import { Ticker } from "@/components/ticker";
 import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
 
 /** 상태별 색 — '중지'는 지금 멈춰 있다는 뜻이라 가장 강하게 */
@@ -478,22 +479,5 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
 function StopWorkTicker() {
   // 설정 › 작업중지권 전광판 문구(비우면 기본 문구)
   const { settings } = useStore();
-  const raw = (settings.stopWorkTicker || "").trim() || DEFAULT_STOPWORK_TICKER;
-  const unit = raw.split(/\n+/).map((x) => x.trim()).filter(Boolean).join("   ■   ") + "   ■   ";
-  // 짧은 문구도 화면 폭을 채우도록 반복한다(끊김 없이 흐르게)
-  const TICKER = unit.repeat(Math.max(1, Math.ceil(240 / unit.length)));
-  return (
-    <div className="sw-ticker no-print" role="marquee" aria-label={TICKER}>
-      <style>{`.sw-ticker{background:#000;color:#FF8A00;border-radius:12px;overflow:hidden;white-space:nowrap;font-weight:700;font-size:14px;line-height:1;padding:11px 0;box-shadow:inset 0 0 0 1px #222}
-.sw-ticker .sw-track{display:inline-flex;animation:sw-scroll 70s linear infinite;text-shadow:0 0 6px rgba(255,138,0,.55)}
-.sw-ticker:hover .sw-track{animation-play-state:paused}
-.sw-ticker .sw-track span{white-space:pre}
-@keyframes sw-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.sw-ticker .sw-track{animation-duration:240s}}`}</style>
-      <div className="sw-track" aria-hidden="true" style={{ animationDuration: `${Math.round(TICKER.length * 0.14)}s` }}>
-        <span>{TICKER}</span>
-        <span>{TICKER}</span>
-      </div>
-    </div>
-  );
+  return <Ticker text={(settings.stopWorkTicker || "").trim() || DEFAULT_STOPWORK_TICKER} />;
 }
