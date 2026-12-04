@@ -335,21 +335,78 @@ function NearMissForm({
 }
 
 /** 완성본 보기 — 인쇄 서식을 화면에 그대로. PDF는 인쇄 창에서 'PDF로 저장' */
+/** 휴대폰인가(768px 미만) — 완성본을 휴대폰에서는 카드로, PC에서는 인쇄 서식으로 보여 준다 */
+function useIsMobile() {
+  const q = "(max-width: 767.98px)";
+  const [m, setM] = React.useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  React.useEffect(() => { const mq = window.matchMedia(q); const on = () => setM(mq.matches); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
+  return m;
+}
+
+/** 완성본 보기 — PC는 인쇄 서식 그대로, 휴대폰은 카드(2026-12-04). PDF는 어느 쪽이든 인쇄 서식으로 나간다 */
 function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; canEdit: boolean; onBack: () => void; onEdit: () => void }) {
+  const mobile = useIsMobile();
+  const near = isNearMiss(value), areas = improveAreasOf(value);
+  const st = value.status ?? "접수";
+  const stTone = { 접수: "bg-muted text-foreground", 검토중: "bg-amber-500/15 text-amber-700", 조치완료: "bg-series-1/10 text-series-1" }[st];
   return (
     <div className="space-y-3">
-      <div className="no-print flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={onBack}>
+      <div className="no-print flex flex-nowrap items-center gap-2">
+        <Button variant="ghost" size="sm" className="shrink-0 px-2" onClick={onBack}>
           <ArrowLeft className="size-4" /> 목록
         </Button>
-        <h2 className="text-lg font-semibold">아차사고/개선 제보 {value.no}</h2>
+        <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{mobile ? value.no : `아차사고/개선 제보 ${value.no}`}</h2>
         <div className="flex-1" />
-        <Button variant="outline" size="sm" title="인쇄 창에서 대상을 'PDF로 저장'으로 고르세요" onClick={() => window.print()}>
+        <Button variant="outline" size="sm" className="shrink-0" title="인쇄 창에서 대상을 'PDF로 저장'으로 고르세요" onClick={() => window.print()}>
           <FileText className="size-4" /> PDF
         </Button>
-        {canEdit && <Button size="sm" onClick={onEdit}>편집</Button>}
+        {canEdit && <Button size="sm" className="shrink-0" onClick={onEdit}>편집</Button>}
       </div>
-      <div className="screen-preview rounded-2xl">
+      {mobile && (
+        <div className="no-print space-y-3">
+          {/* 머리 카드 — 구분 · 위치 · 상태 */}
+          <div className={cn("relative overflow-hidden rounded-2xl p-4 text-white", near ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-sky-600 to-emerald-500")}>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {near && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">아차사고</span>}
+              {isImprove(value) && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">개선{areas.length ? ` · ${areas.join(", ")}` : ""}</span>}
+              <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-semibold", stTone)}>{st}</span>
+            </div>
+            <div className="mt-3 text-xs opacity-80">위치</div>
+            <div className="text-xl font-bold leading-tight">{value.location || "-"}</div>
+            <div className="mt-2 text-xs opacity-90">{value.date} · 접수 {value.no}</div>
+          </div>
+          {/* 현재상황 */}
+          <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
+            <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">{near ? "사고가 날 뻔한 상황" : "현재상황"}</h3>
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{value.situation || "-"}</p>
+          </section>
+          {/* 현장사진 */}
+          {(value.beforePhoto || value.afterPhoto) && (
+            <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">현장사진</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {[[value.beforePhoto, near ? "" : "개선 전"], [value.afterPhoto, near ? "" : "개선 후"]].filter(([id]) => id).map(([id, cap]) => (
+                  <figure key={id} className="overflow-hidden rounded-xl bg-muted">
+                    <PhotoThumb id={id} className="aspect-square size-full rounded-none" />
+                    {cap && <figcaption className="py-1 text-center text-xs text-muted-foreground">{cap}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
+          {/* 요청인 */}
+          <section className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{(value.name || "?").slice(0, 1)}</div>
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{value.name || "-"}{value.rank ? <span className="ml-1 text-sm text-muted-foreground">{value.rank}</span> : null}</div>
+              <div className="truncate text-xs text-muted-foreground">{value.dept || "-"}</div>
+            </div>
+            {value.sign && <PhotoThumb id={value.sign} className="h-10 w-20 rounded-md bg-white object-contain" />}
+          </section>
+        </div>
+      )}
+      {/* PC는 인쇄 서식을 화면에 그대로. 휴대폰에선 화면엔 숨기고 PDF(인쇄)로만 나간다 */}
+      <div className={mobile ? "" : "screen-preview rounded-2xl"}>
         <NearMissSheet value={value} />
       </div>
     </div>
