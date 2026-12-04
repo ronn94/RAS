@@ -92,7 +92,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
           items={[{ key: "", label: "전체", count: list!.length }, ...(["접수", "검토중", "조치완료"] as const).map((st) => ({ key: st, label: st, count: list!.filter((x) => (x.status ?? "접수") === st).length, tone: ({ 접수: "gray", 검토중: "amber", 조치완료: "green" } as const)[st] }))]}
         />
       )}
-      <Card>
+      <Card className="py-0 shadow-xs">
         <CardContent className="p-0">
           {list === null ? (
             <p className="p-6 text-center text-sm text-muted-foreground">불러오는 중…</p>
@@ -102,7 +102,7 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
             </EmptyState>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={rows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [...(isNearMiss(v) ? [{ label: "아차사고", tone: "red" as const }] : []), ...(isImprove(v) ? [{ label: "개선", tone: "blue" as const }] : [])], title: v.location || "(위치 없음)", sub: [v.situation, v.name].filter(Boolean).join(" · "), right: <><div>{shortDate(v.date)}</div><div className={cn("mt-0.5 rounded px-1", { 접수: "bg-muted", 검토중: "bg-amber-500/15 text-amber-700", 조치완료: "bg-series-1/10 text-series-1" }[v.status ?? "접수"])}>{v.status ?? "접수"}</div></>, urgent: (v.status ?? "접수") === "접수", onClick: () => onOpen(v.id) }))} /></div>
+            <div className="p-2 md:hidden"><MobileList items={rows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [...(isNearMiss(v) ? [{ label: "아차사고", tone: "red" as const }] : []), ...(isImprove(v) ? [{ label: "개선", tone: "blue" as const }] : []), ...((v.status ?? "접수") !== "접수" ? [{ label: v.status!, tone: (v.status === "조치완료" ? "green" : "amber") as "green" | "amber" }] : [])], title: v.location || "(위치 없음)", sub: [v.situation, v.name].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: (v.status ?? "접수") === "접수", onClick: () => onOpen(v.id) }))} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table>
