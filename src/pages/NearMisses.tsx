@@ -348,6 +348,44 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
   const mobile = useIsMobile();
   const near = isNearMiss(value), areas = improveAreasOf(value);
   const st = value.status ?? "접수";
+  /* PDF(2026-12-04) — 인쇄 창(window.print)은 휴대폰 앱 화면·일부 브라우저에서 열리지 않는다.
+     인쇄 서식을 그림으로 떠서 PDF 파일을 직접 만들어, 휴대폰은 공유 창(저장·카톡 전송), 그 밖에는 내려받기 */
+  const [pdfBusy, setPdfBusy] = React.useState(false);
+  const makePdf = async () => {
+    const page = document.querySelector<HTMLElement>(".sheet-nearmiss .print-page");
+    if (!page) return;
+    setPdfBusy(true);
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+      await Promise.all([...page.querySelectorAll("img")].map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
+      const canvas = await html2canvas(page, {
+        scale: 2, useCORS: true, backgroundColor: "#ffffff",
+        onclone: (doc) => {
+          // 화면에서는 인쇄 서식이 화면 밖에 투명하게 숨어 있다 — 복제본에서만 보이게
+          doc.querySelectorAll<HTMLElement>(".print-root").forEach((el) => { el.style.position = "static"; el.style.left = "0"; el.style.opacity = "1"; });
+        },
+      });
+      const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      const w = 210, h = Math.min(297, (canvas.height / canvas.width) * w);
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+      const name = `아차사고개선_${value.no || value.date}.pdf`;
+      const blob = pdf.output("blob");
+      const file = new File([blob], name, { type: "application/pdf" });
+      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+      if (mobile && nav.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: name }).catch(() => {});
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
+    } catch (e) {
+      alert(`PDF를 만들지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
   const stTone = { 접수: "bg-muted text-foreground", 검토중: "bg-amber-500/15 text-amber-700", 조치완료: "bg-series-1/10 text-series-1" }[st];
   return (
     <div className="space-y-3">
@@ -357,8 +395,8 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
         </Button>
         <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{mobile ? value.no : `아차사고/개선 제보 ${value.no}`}</h2>
         <div className="flex-1" />
-        <Button variant="outline" size="sm" className="shrink-0" title="인쇄 창에서 대상을 'PDF로 저장'으로 고르세요" onClick={() => window.print()}>
-          <FileText className="size-4" /> PDF
+        <Button variant="outline" size="sm" className="shrink-0" disabled={pdfBusy} title="PDF 파일로 받기" onClick={() => void makePdf()}>
+          <FileText className="size-4" /> {pdfBusy ? "만드는 중…" : "PDF"}
         </Button>
         {canEdit && <Button size="sm" className="shrink-0" onClick={onEdit}>편집</Button>}
       </div>
