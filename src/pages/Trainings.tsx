@@ -85,13 +85,13 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 hidden min-w-0 flex-1 text-sm text-muted-foreground sm:block">
           실시한 교육·회의와 위험성평가 결과 공람을 서식 그대로 남깁니다. 참석자는 게스트로 들어와
           자기 이름 옆에 직접 서명할 수 있습니다.
         </p>
         {/* 발행 버튼 세 개 — 서식마다 들어가는 칸이 달라 처음부터 종류를 고르게 한다 */}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-1 flex-nowrap justify-end gap-1.5 sm:flex-none sm:gap-2">
           {TRAINING_KINDS.map((kind) => (
             <Button
               key={kind}
@@ -104,22 +104,24 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
                   : "발행은 관리자만 할 수 있습니다"
               }
             >
-              {kind} 발행
+              <span className="sm:hidden">+ {kind.split(" ")[0]}</span>
+              <span className="hidden sm:inline">{kind} 발행</span>
             </Button>
           ))}
         </div>
       </div>
 
       {trainings.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-2">
           <Input
-            className="h-9 max-w-sm"
-            placeholder="강사·평가자·장소·내용 검색…"
+            className="h-9 min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
+            placeholder="검색…"
+            title="강사·평가자·장소·내용 검색"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <Select className="h-9" value={fKind} onChange={(e) => setFKind(e.target.value)}>
-            <option value="">구분 전체</option>
+          <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={fKind} onChange={(e) => setFKind(e.target.value)}>
+            <option value="">구분</option>
             {TRAINING_KINDS.map((k) => (
               <option key={k} value={k}>
                 {k}

@@ -67,8 +67,8 @@ export function CertReviewsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
           안전보건공단 등 외부 기관의 위험성평가 인정심사(최초·재인정·사후) 결과를 기록합니다.
         </p>
         <Button

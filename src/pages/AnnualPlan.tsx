@@ -159,8 +159,8 @@ export function AnnualPlanPage() {
     <div>
       {/* 화면 전용 — 인쇄할 때는 통째로 숨기고 아래 인쇄 서식만 찍는다 */}
       <div className="no-print space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="mt-1 text-sm text-muted-foreground">
+        <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+          <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
             한 해의 위험성평가 추진 일정과 실적입니다. 순회점검·설문지·평가표·실시서에 쌓인 기록은 실적에 자동으로
             반영됩니다.
           </p>

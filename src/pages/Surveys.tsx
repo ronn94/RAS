@@ -82,8 +82,8 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
           현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다.
         </p>
         <div className="flex items-center gap-2">

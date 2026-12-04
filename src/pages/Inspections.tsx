@@ -41,8 +41,8 @@ export function InspectionsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
           순회점검으로 발굴한 유해·위험요인을 기록합니다. 발굴 항목은 위험성평가표로 옮길 수 있습니다.
         </p>
         <Button

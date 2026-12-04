@@ -46,8 +46,8 @@ export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOp
   return (
     <div className="space-y-4">
       {!detailOpen && (
-        <div className="no-print flex flex-wrap items-center gap-2">
-        <div className="flex w-fit gap-1 rounded-2xl bg-muted p-1">
+        <div className="no-print flex flex-nowrap items-center gap-2">
+        <div className="flex w-fit min-w-0 shrink gap-0.5 rounded-2xl bg-muted p-1 sm:gap-1">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -57,16 +57,16 @@ export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOp
                 onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
               }}
               className={cn(
-                "rounded-xl px-4 py-1.5 text-sm transition-colors",
+                "whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm transition-colors sm:px-4",
                 tab === t.key ? "bg-background font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
-              <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{t.count}</span>
+              <span className="ml-1 text-xs text-muted-foreground tabular-nums sm:ml-1.5">{t.count}</span>
             </button>
           ))}
         </div>
-        <div id={TAB_ACTIONS_ID} className="ml-auto flex items-center gap-2" />
+        <div id={TAB_ACTIONS_ID} className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2" />
         </div>
       )}
 

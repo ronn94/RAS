@@ -602,8 +602,8 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
           기관 기본값·목록·위험성 기준을 여기서 바꿉니다. 글자를 고친 항목은 각 카드의{" "}
           <strong>저장</strong>을 눌러야 반영됩니다.
         </p>

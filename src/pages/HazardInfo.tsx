@@ -36,9 +36,9 @@ export function HazardInfoPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="mt-1 text-sm text-muted-foreground">
+      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <div className="min-w-0 flex-1">
+          <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
             공정별 유해·위험 정보를 등록하고 원본 서식(A4 가로)으로 출력합니다.
           </p>
         </div>

@@ -106,8 +106,8 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="no-print flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
           기한이 지난 고위험군과 미완성 항목을 먼저 확인하세요. 숫자를 누르면 해당 목록으로 이동합니다.
         </p>
         <div className="flex items-center gap-2">

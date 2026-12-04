@@ -93,9 +93,9 @@ export function HighRiskPage() {
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="mt-1 text-sm text-muted-foreground">
+      <div className="no-print flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
+        <div className="min-w-0 flex-1">
+          <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
             위험성 8점 이상 항목을 모든 평가표에서 자동으로 불러옵니다. 개선 전·후 사진을 첨부하고 선택 항목을
             사진대지로 출력하세요.
           </p>
@@ -113,31 +113,32 @@ export function HighRiskPage() {
       </div>
 
       {/* 필터 */}
-      <div className="no-print flex flex-wrap items-center gap-2">
+      <div className="no-print flex flex-nowrap items-center gap-1.5 sm:gap-2">
         <Input
-          className="h-9 max-w-sm"
-          placeholder="평가코드·위험내용·개선대책 검색…"
+          className="h-9 w-0 min-w-0 flex-1 sm:w-80 sm:flex-none"
+          placeholder="검색…"
+          title="평가코드·위험내용·개선대책 검색"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <Select className="h-9" value={fSubProcess} onChange={(e) => setFSubProcess(e.target.value)}>
-          <option value="">세부공정 전체</option>
+        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fSubProcess} onChange={(e) => setFSubProcess(e.target.value)}>
+          <option value="">공정</option>
           {subProcesses.map((sp) => (
             <option key={sp} value={sp}>
               {sp}
             </option>
           ))}
         </Select>
-        <Select className="h-9" value={fClass} onChange={(e) => setFClass(e.target.value)}>
-          <option value="">위험분류 전체</option>
+        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fClass} onChange={(e) => setFClass(e.target.value)}>
+          <option value="">분류</option>
           {classNames(settings).map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
         </Select>
-        <Select className="h-9" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
-          <option value="">조치상태 전체</option>
+        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
+          <option value="">상태</option>
           {settings.statuses.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -147,12 +148,13 @@ export function HighRiskPage() {
         <Button
           variant={fNoPhoto ? "default" : "outline"}
           size="icon-lg"
+          className="shrink-0"
           onClick={() => setFNoPhoto((v) => !v)}
           aria-label="사진 미첨부만 보기"
         >
           <ImageOff />
         </Button>
-        <span className="text-sm text-muted-foreground">총 {sorted.length}건</span>
+        <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">총 {sorted.length}건</span>
       </div>
 
       {/* 데스크톱 표 */}
