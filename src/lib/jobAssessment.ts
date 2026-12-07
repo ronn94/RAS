@@ -303,14 +303,10 @@ export function sectionAnySigned(list: JobParticipant[]): boolean {
   return s.length === 0 || s.some((p) => !!p.sign);
 }
 
-/** 승인자 서명을 열어도 되는가 — 평가자·내부·외부 참여자가 설정된 규칙만큼 서명했는지 본다 */
-export function approverSignEnabled(v: JobAssessment, requireAll: boolean): boolean {
-  if (!v.evaluatorSign) return false;
-  const internal = v.participants.filter((p) => !p.external);
-  const external = v.participants.filter((p) => p.external);
-  return requireAll
-    ? sectionAllSigned(internal) && sectionAllSigned(external)
-    : sectionAnySigned(internal) && sectionAnySigned(external);
+/** 승인자 서명을 열어도 되는가 — 평가자 서명만 들어가면 된다(2026-12-07 변경, 참여자 서명은 기다리지 않는다).
+ *  requireAll은 예전 설정값으로, 더 이상 쓰지 않는다 */
+export function approverSignEnabled(v: JobAssessment, _requireAll?: boolean): boolean {
+  return !!v.evaluatorSign;
 }
 
 /**

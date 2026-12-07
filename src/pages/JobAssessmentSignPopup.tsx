@@ -128,7 +128,7 @@ export function JobAssessmentSignPopup({
             name={job.approvedBy}
             emptyHint="2단계에서 승인자 이름부터 채워 주세요"
             disabled={!approverOk}
-            disabledHint="평가자·내부·외부 참여자 서명이 아직 다 갖춰지지 않았습니다"
+            disabledHint="평가자 서명 후에 승인자가 서명할 수 있습니다"
             sign={job.approvedBySign}
             expanded={expanded === "approver"}
             onToggle={() => setExpanded((k) => (k === "approver" ? null : "approver"))}
