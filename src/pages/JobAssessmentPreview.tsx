@@ -108,7 +108,7 @@ export function JobAssessmentPreview({
           if (name) await saveJobAssessment({ ...job, participants: job.participants.map((p) => (p.id === target ? { ...p, name, undecided: false } : p)) });
           await signJobAssessment(job.id, target, image);
         }}
-        blocked={(t) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자·내부·외부 참여자 서명이 아직 다 갖춰지지 않았습니다." : null)}
+        blocked={(t) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자 서명 후에 승인자가 서명할 수 있습니다." : null)}
       >
         <JobAssessmentContinuousSheet job={job} />
       </SignablePreview>
