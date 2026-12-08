@@ -166,7 +166,7 @@ export function JobAssessmentsPage({
                     : "border-border text-muted-foreground hover:bg-muted",
                 )}
               >
-                {t}
+                {t} <span className="tabular-nums opacity-70">{jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}</span>
               </button>
             ))}
           </div>

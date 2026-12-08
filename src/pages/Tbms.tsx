@@ -130,7 +130,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                     : "border-border text-muted-foreground hover:bg-muted",
                 )}
               >
-                {t}
+                {t} <span className="tabular-nums opacity-70">{tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}</span>
               </button>
             ))}
           </div>
