@@ -60,6 +60,11 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
   const monthUpdates = React.useMemo(() => entriesImprovedIn(m.entries, month), [m.entries, month]);
   const UPDATES_COLLAPSED_COUNT = 6;
   const visibleUpdates = updatesExpanded ? monthUpdates : monthUpdates.slice(0, UPDATES_COLLAPSED_COUNT);
+  /** 개선 미완료 항목(2026-12-11) — 개선완료가 아닌 항목 전체, 위험도 높은 순 */
+  const [openExpanded, setOpenExpanded] = React.useState(false);
+  const notDone = React.useMemo(() => m.entries.filter((e) => e.row.status !== "개선완료")
+    .sort((a, b) => (riskBefore(b.row) ?? 0) - (riskBefore(a.row) ?? 0)), [m.entries]);
+  const visibleNotDone = openExpanded ? notDone : notDone.slice(0, UPDATES_COLLAPSED_COUNT);
 
   const cellEntries = cell ? m.entries.filter((e) => `${e.row.p}-${e.row.s}` === cell) : [];
   const cellAfterEntries = cellAfter ? m.entries.filter((e) => `${e.row.p2}-${e.row.s2}` === cellAfter) : [];
@@ -263,6 +268,61 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
                 >
                   {updatesExpanded ? "접기" : `더보기 (${monthUpdates.length - UPDATES_COLLAPSED_COUNT}건 더)`}
                   <ChevronDown className={`size-3.5 transition-transform ${updatesExpanded ? "rotate-180" : ""}`} />
+                </button>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 개선 미완료 항목 — 개선 완료율에서 빠진 항목을 바로 확인(2026-12-11) */}
+      <Card className="no-print shadow-xs">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className={`size-4 ${notDone.length ? "text-destructive" : ""}`} /> 개선 미완료 항목
+            </CardTitle>
+            <CardDescription>아직 개선완료가 아닌 항목 — 위험도 높은 순 · 행을 누르면 평가표로 이동합니다</CardDescription>
+          </div>
+          <Badge variant="outline" className="shrink-0 font-normal">
+            {notDone.length}건
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          {notDone.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">모든 항목이 개선 완료되었습니다</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 @xl/main:grid-cols-2 @xl/main:gap-x-6">
+                {visibleNotDone.map((e) => (
+                  <button
+                    key={e.row.id}
+                    type="button"
+                    onClick={() => onNavigate("assessments", e.assessment.id)}
+                    className="flex w-full items-center gap-2 border-b border-border py-1.5 text-left transition-colors last:border-b-0 hover:bg-muted/50"
+                  >
+                    <Badge className={riskBadgeClass(riskBefore(e.row))}>{riskBefore(e.row) ?? "-"}</Badge>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{e.row.hazard || "내용 미입력"}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {e.row.hazardCode || "위험코드 미부여"} · {e.assessment.process || "공정 미입력"}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {e.row.dueDate ? `기한 ${e.row.dueDate.slice(5)}` : (e.row.status || "미지정")}
+                    </span>
+                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
+              </div>
+              {notDone.length > UPDATES_COLLAPSED_COUNT && (
+                <button
+                  type="button"
+                  onClick={() => setOpenExpanded((v) => !v)}
+                  className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
+                >
+                  {openExpanded ? "접기" : `더보기 (${notDone.length - UPDATES_COLLAPSED_COUNT}건 더)`}
+                  <ChevronDown className={`size-3.5 transition-transform ${openExpanded ? "rotate-180" : ""}`} />
                 </button>
               )}
             </>
