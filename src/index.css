@@ -1952,3 +1952,17 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 .sheet-monthly .heat-key { display: inline-flex; align-items: center; gap: 0.8mm; margin-right: 2mm; }
 .sheet-monthly .heat-key i { display: inline-block; width: 2.6mm; height: 2.6mm; border-radius: 0.5mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sheet-monthly .heat-key-note { color: #666; }
+/* 작업평가 인쇄물 서류 확인 QR(2026-12-12) — 제목 줄 오른쪽 위, 제목 높이에 영향 없게 띄운다 */
+.sheet-job .sheet-title { position: relative; }
+.sheet-job .p-qr { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; background: #fff; line-height: 0; }
+.sheet-job .p-qr .qr-svg { display: block; width: 14mm; height: 14mm; }
+/* 서류 확인 화면(/c) */
+.check-page { min-height: 100vh; display: grid; place-items: start center; padding: 40px 16px; background: #f4f6f5; }
+.check-card { width: min(480px, 100%); background: #fff; border: 1px solid #e6e9e8; border-radius: 24px; padding: 28px 22px; }
+.check-brand { font-size: 13px; font-weight: 800; color: #19bc7c; text-align: center; }
+.check-verdict { margin: 14px 0 18px; padding: 14px; border-radius: 18px; text-align: center; font-weight: 800; font-size: 17px; }
+.check-verdict.ok { background: #e3f6ee; color: #0f9c66; } .check-verdict.wait { background: #fff4e5; color: #c76a00; }
+.check-dl { display: grid; gap: 10px; margin: 0; } .check-dl div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; font-size: 15px; }
+.check-dl dt { color: #61707c; font-weight: 700; } .check-dl dd { margin: 0; color: #111; }
+.check-open { display: grid; place-items: center; height: 56px; margin-top: 20px; border-radius: 28px; background: #19bc7c; color: #fff; font-weight: 800; text-decoration: none; }
+.check-note, .check-error { margin-top: 14px; font-size: 13px; color: #8a949a; text-align: center; }

@@ -164,6 +164,34 @@ export async function linkRoutes(c: C) {
   return c.json({ error: "지원하지 않는 요청입니다." }, 405);
 }
 
+/** 서류 확인 QR(2026-12-12) — 인쇄물 오른쪽 위 QR에 넣는 주소용. work-permit 허가서와 같은 방식:
+    문서 번호에 서명을 붙여 번호만 바꿔 다른 문서를 볼 수 없게 하고, 종이가 남아 있는 동안 찍히므로 만료는 없다 */
+export async function checkToken(id: string, secret: string) {
+  return `${id}.${(await hmac(`check:job:${id}`, secret)).slice(0, 22)}`;
+}
+async function verifyCheck(t: string | null | undefined, secret?: string) {
+  const s = String(t ?? ""); const i = s.lastIndexOf(".");
+  const id = s.slice(0, i), sig = s.slice(i + 1);
+  if (i < 1 || !sig || !secret) return null;
+  return same(sig, (await hmac(`check:job:${id}`, secret)).slice(0, 22)) ? id : null;
+}
+/** GET /api/check?t= — 로그인 없이 최소 정보(작업명·날짜·부서·서명 상태)와 짧은 보기 주소만 준다(사람 이름·서명 그림 없음) */
+export async function checkRoutes(c: C) {
+  const secret = c.env.LINK_SECRET;
+  const id = await verifyCheck(c.req.query("t"), secret);
+  if (!id || !secret) return c.json({ error: "확인할 수 없는 QR코드입니다." }, 404);
+  const doc = await loadJob(c, id);
+  if (!doc) return c.json({ error: "삭제된 작업평가입니다." }, 404);
+  return c.json({ id: doc.id, title: title(doc), date: doc.date, team: doc.team, evalType: doc.evalType, category: [doc.mainCategory, doc.subCategory, doc.detailCategory].filter(Boolean).join(" · "),
+    evaluated: !!doc.evaluatorSign, approved: !!doc.approvedBySign, locked: !!doc.locked, view_path: `/view/job?vt=${encodeURIComponent(await viewToken(doc.id, secret))}` }, 200, { "cache-control": "no-store" });
+}
+/** 로그인한 화면에서 인쇄물 QR용 토큰을 받는다 */
+export async function checkTokenFor(c: C, id: string) {
+  const secret = c.env.LINK_SECRET;
+  if (!secret) return c.json({ token: null });
+  return c.json({ token: await checkToken(id, secret) });
+}
+
 export async function viewRoutes(c: C) {
   const id = await verifyView(c.req.query("vt") ?? c.req.header("x-view-token"), c.env.LINK_SECRET);
   if (!id) return c.json({ error: "보기 주소가 만료되었습니다. 다시 열어 주세요." }, 401);
@@ -174,7 +202,7 @@ export async function viewRoutes(c: C) {
     const row = await c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>();
     let settings;
     try { settings = withDefaults(row ? JSON.parse(row.data) : DEFAULT_SETTINGS); } catch { settings = withDefaults(DEFAULT_SETTINGS); }
-    return c.json({ job: doc, settings, version: await version(doc) });
+    return c.json({ job: doc, settings, version: await version(doc), check_token: await checkToken(doc.id, c.env.LINK_SECRET!) });
   }
   const m = /^\/api\/view\/photo\/([\w-]+)$/.exec(path);
   if (m) {

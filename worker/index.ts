@@ -22,7 +22,7 @@ import { runDailyDigest } from "./digest";
 import { sendPush } from "./push";
 import { backfillSurveysFromNotes } from "./backfillSurveys";
 import { aiHazard, aiSimilar } from "./ai";
-import { linkRoutes, viewRoutes } from "./link";
+import { checkRoutes, checkTokenFor, linkRoutes, viewRoutes } from "./link";
 
 type Variables = { role: "admin" | "guest" };
 
@@ -35,7 +35,7 @@ app.post("/api/auth/login", login);
 app.post("/api/auth/login-guest", loginGuest);
 app.post("/api/auth/logout", logout);
 
-const PUBLIC_PATHS = new Set(["/api/auth/login", "/api/auth/login-guest", "/api/auth/logout", "/api/auth/notice"]);
+const PUBLIC_PATHS = new Set(["/api/check", "/api/auth/login", "/api/auth/login-guest", "/api/auth/logout", "/api/auth/notice"]);
 /* 로그인 화면 공지사항 — 로그인 전에 보여야 하므로 공개, 공지 문구만 내려준다 */
 app.get("/api/auth/notice", async (c) => {
   const row = await c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>();
@@ -47,6 +47,7 @@ app.get("/api/auth/notice", async (c) => {
 /* BP 안전포털 연계(worker/link.ts) — 로그인 대신 연계 비밀키·보기 토큰으로 스스로 확인한다 */
 app.all("/api/link/*", (c) => linkRoutes(c as never));
 app.get("/api/view/*", (c) => viewRoutes(c as never));
+app.get("/api/check", (c) => checkRoutes(c as never));
 
 /** 로그인·로그아웃을 제외한 모든 /api/*는 유효한 세션이 있어야 통과한다 */
 app.use("/api/*", async (c, next) => {
@@ -202,6 +203,8 @@ function collection<T extends { id: string } = Record<string, unknown> & { id: s
   return r;
 }
 
+/** 작업평가 인쇄물 QR 토큰(2026-12-12) */
+app.get("/api/check-token/:id", (c) => checkTokenFor(c as never, c.req.param("id")));
 app.route("/api/assessments", collection("assessments"));
 app.route("/api/hazardinfos", collection("hazard_infos"));
 app.route("/api/inspections", collection("inspections"));

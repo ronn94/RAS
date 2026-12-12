@@ -1,3 +1,4 @@
+import { CheckJobPage } from "@/pages/CheckJob";
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -155,6 +156,7 @@ type AuthState = { status: "checking" } | { status: "out" } | { status: "in"; id
 export default function App() {
   // BP 안전포털에서 여는 작업평가 보기·서명 화면 — 로그인 없이 보기 토큰으로 연다
   if (typeof window !== "undefined" && window.location.pathname === "/view/job") return <ViewJobPage />;
+  if (typeof window !== "undefined" && window.location.pathname === "/c") return <CheckJobPage />;
   return <MainApp />;
 }
 
