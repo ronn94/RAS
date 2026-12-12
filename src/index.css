@@ -1966,3 +1966,6 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 .check-dl dt { color: #61707c; font-weight: 700; } .check-dl dd { margin: 0; color: #111; }
 .check-open { display: grid; place-items: center; height: 56px; margin-top: 20px; border-radius: 28px; background: #19bc7c; color: #fff; font-weight: 800; text-decoration: none; }
 .check-note, .check-error { margin-top: 14px; font-size: 13px; color: #8a949a; text-align: center; }
+/* QR이 제목 줄 위로 삐져나오지 않게 — 제목 줄 높이를 QR 크기로 맞춘다(측정·인쇄 모두 같은 높이) */
+.sheet-job .sheet-title { min-height: 14mm; display: flex; align-items: center; justify-content: center; gap: 0; }
+.sheet-job .p-qr { top: 0; transform: none; }
