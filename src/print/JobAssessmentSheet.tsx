@@ -348,7 +348,7 @@ export function JobAssessmentSheet({ job: v }: { job: JobAssessment }) {
             <div className="sheet-title">
               작업 위험성평가
               <span className="eval-type">{v.evalType}</span>
-              <JobQr id={v.id} registered={!!v.evaluatorSign} />
+              <JobQr id={v.id} registered={!!v.updatedAt} />
               {pages.length > 1 ? (
                 <span className="page-no">
                   {" "}
@@ -383,7 +383,7 @@ export function JobAssessmentContinuousSheet({ job: v }: { job: JobAssessment })
         <div className="sheet-title">
           작업 위험성평가
           <span className="eval-type">{v.evalType}</span>
-          <JobQr id={v.id} registered={!!v.evaluatorSign} />
+          <JobQr id={v.id} registered={!!v.updatedAt} />
         </div>
         <OverviewSections v={v} />
         <MatrixTable rows={v.rows} startNo={1} threshold={threshold} settings={settings} />

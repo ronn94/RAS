@@ -25,7 +25,7 @@ function loadToken(id: string) {
   return cache.get(id)!;
 }
 
-/** 작업평가 인쇄물 제목 오른쪽 위 QR — 평가자 서명으로 등록된 문서에만(작성 중에는 없음) */
+/** 작업평가 인쇄물 제목 오른쪽 위 QR — 저장(등록)된 문서에만(새로 작성 중에는 없음) */
 export function JobQr({ id, registered }: { id: string; registered: boolean }) {
   const [token, setToken] = React.useState<string | null>(null);
   React.useEffect(() => { if (registered && id) void loadToken(id).then(setToken); }, [id, registered]);
