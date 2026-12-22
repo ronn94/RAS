@@ -29,7 +29,8 @@ import { SummaryChips } from "@/components/mobileList";
 
 
 export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
-  const { identity, canStopWork } = useStore();
+  const { identity, canStopWork, settings } = useStore();
+  processOrder = (settings.processes ?? []).map((x) => (x || "").trim()).filter(Boolean);
   const isAdmin = identity.role === "admin";
   const [list, setList] = React.useState<NearMiss[] | null>(null);
   const [error, setError] = React.useState("");
@@ -342,7 +343,7 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
       {mobile && (
         // 하나짜리 카드(2026-12-04) — 머리(색 띠) 아래로 상황 · 사진 · 요청인을 구분선으로 잇는다
         <article className="no-print overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-foreground/5">
-          <header className={cn("p-4 text-white", near ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-sky-600 to-emerald-500")}>
+          <header className={cn("p-4 text-white", headTone(value))}>
             <div className="flex flex-wrap items-center gap-1.5">
               {near && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">아차사고</span>}
               {isImprove(value) && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">개선{areas.length ? ` · ${areas.join(", ")}` : ""}</span>}
@@ -392,7 +393,20 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
 /* 아차사고 목록 — 지갑 카드 방식(2026-12-22)
    기본: 색 머리만 보이는 카드를 세로로 겹쳐 쌓는다(휴대폰 1열, PC 여러 열).
    카드를 누르면 그 카드가 맨 위로 올라와 아래로 펼쳐지고(상황·사진·요청인), 나머지는 아래에 겹쳐 모인다 */
-const headTone = (v: NearMiss) => isNearMiss(v) && isImprove(v) ? "bg-gradient-to-br from-rose-500 via-orange-500 to-sky-500" : isNearMiss(v) ? "bg-gradient-to-br from-rose-500 to-orange-500" : "bg-gradient-to-br from-sky-600 to-emerald-500";
+/* 머리 색은 공정(위치)별로(2026-12-22) — 설정의 공정 목록 순서대로 색을 정해 늘 같은 공정은 같은 색. 목록에 없으면 이름으로 정한다 */
+const PROCESS_TONES = [
+  "from-rose-500 to-orange-500", "from-sky-600 to-cyan-500", "from-emerald-600 to-lime-500", "from-violet-600 to-fuchsia-500",
+  "from-amber-500 to-yellow-400", "from-indigo-600 to-blue-500", "from-teal-600 to-emerald-400", "from-pink-600 to-rose-400",
+  "from-slate-700 to-slate-500", "from-orange-600 to-amber-400", "from-blue-700 to-sky-400", "from-green-700 to-teal-500",
+];
+let processOrder: string[] = [];
+const toneIndex = (name: string) => {
+  const i = processOrder.indexOf(name.trim());
+  if (i >= 0) return i % PROCESS_TONES.length;
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % PROCESS_TONES.length;
+};
+const headTone = (v: NearMiss) => `bg-gradient-to-br ${PROCESS_TONES[toneIndex(v.location || "")]}`;
 const stToneOf = (st: string) => ({ 접수: "bg-white text-foreground", 검토중: "bg-amber-100 text-amber-800", 조치완료: "bg-emerald-100 text-emerald-800" } as Record<string, string>)[st] ?? "bg-white text-foreground";
 
 function NearMissHead({ v, compact }: { v: NearMiss; compact?: boolean }) {
