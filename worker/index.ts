@@ -815,6 +815,9 @@ function toBase64(buf: ArrayBuffer): string {
 
 /* ── 전체 백업 · 복원 ───────────────────────────────────────── */
 app.get("/api/backup", adminOnly, async (c) => {
+  // 아차사고 제보도 백업에 넣는다(2026-12-22 — 예전엔 빠져 있었다). 표가 아직 없으면 만든다
+  await c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
+  const nearMisses = await c.env.ras_db.prepare("SELECT data FROM near_misses").all<{ data: string }>();
   const [assessments, hazardInfos, inspections, surveys, stopWorks, priorityActions, trainings, annualPlans, jobAssessments, settingsRow] =
     await Promise.all([
       c.env.ras_db.prepare("SELECT data FROM assessments").all<{ data: string }>(),
@@ -869,6 +872,12 @@ app.get("/api/backup", adminOnly, async (c) => {
     for (const a of v.attendees ?? []) if (a.sign) usedPhotoIds.add(a.sign);
   }
 
+  // 아차사고 — 현장사진(전·후·추가)과 요청인 서명
+  for (const row of nearMisses.results) {
+    const v = JSON.parse(row.data) as { beforePhoto?: string; afterPhoto?: string; morePhotos?: string[]; sign?: string };
+    for (const id of [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.sign]) if (id) usedPhotoIds.add(id);
+  }
+
   const photos: Record<string, string> = {};
   for (const id of usedPhotoIds) {
     const obj = await c.env.ras_photos.get(id);
@@ -888,6 +897,7 @@ app.get("/api/backup", adminOnly, async (c) => {
     trainings: trainings.results.map((r) => JSON.parse(r.data)),
     annualPlans: annualPlans.results.map((r) => JSON.parse(r.data)),
     jobAssessments: jobAssessments.results.map((r) => JSON.parse(r.data)),
+    nearMisses: nearMisses.results.map((r) => JSON.parse(r.data)),
     settings: settingsRow ? JSON.parse(settingsRow.data) : undefined,
     photos,
   });
@@ -904,11 +914,25 @@ app.post("/api/backup/restore", adminOnly, async (c) => {
     trainings?: { id: string; kind?: string; place?: string }[];
     annualPlans?: { id: string; year?: number }[];
     jobAssessments?: { id: string; mainCategory?: string }[];
+    nearMisses?: { id: string; dept?: string; location?: string }[];
     settings?: Record<string, unknown>;
     photos?: Record<string, string>;
   }>();
 
   const now = Date.now();
+
+  if (data.nearMisses?.length) {
+    await c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
+    for (const v of data.nearMisses) {
+      await c.env.ras_db
+        .prepare(
+          `INSERT INTO near_misses (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+           ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
+        )
+        .bind(v.id, JSON.stringify(v), v.dept ?? "", v.location ?? "", now)
+        .run();
+    }
+  }
 
   for (const v of data.jobAssessments ?? []) {
     await c.env.ras_db
