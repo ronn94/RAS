@@ -491,12 +491,13 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
         </article>
         {peek.length > 0 && (
           // 나머지 카드 — 아래에 얇게 겹쳐 모은다(누르면 그 카드로 바뀐다)
-          <div className="mx-auto max-w-2xl px-3 pt-2">
-            {peek.map((v, i) => (
+          <div className="mx-auto max-w-2xl">
+            {peek.map((v) => (
+              // 접힌 카드 — 잘린 띠 대신 둥근 작은 카드로(위치·날짜가 보이게)
               <button key={v.id} type="button" onClick={() => setSel(v.id)} title={v.location}
-                className={cn("block w-full overflow-hidden rounded-t-[18px] text-left shadow-[0_-3px_10px_rgba(0,0,0,.10)]", i > 0 && "-mt-3")}
-                style={{ zIndex: i + 1, position: "relative", marginLeft: `${(peek.length - 1 - i) * 6}px`, width: `calc(100% - ${(peek.length - 1 - i) * 12}px)` }}>
-                <div className={cn("h-7", headTone(v))} />
+                className={cn("mt-2 flex w-full items-center justify-between gap-3 overflow-hidden rounded-2xl px-4 py-3 text-left text-white shadow-sm ring-1 ring-black/5 transition-transform active:scale-[.99]", headTone(v))}>
+                <span className="min-w-0 truncate text-[15px] font-bold">{v.location || "위치 미기재"}</span>
+                <span className="shrink-0 text-xs opacity-90">{v.date}</span>
               </button>
             ))}
             <button type="button" onClick={() => setSel(null)} className="mt-2 w-full text-center text-sm text-muted-foreground">전체 목록 {rows.length}건 보기</button>
