@@ -35,7 +35,7 @@ export function ViewJobPage() {
   }, [signMode]);
   React.useEffect(() => {
     if (!embed || !data) return;
-    const send = () => window.parent.postMessage({ type: "wp-height", h: Math.ceil(document.documentElement.scrollHeight), w: Math.ceil(document.documentElement.scrollWidth) }, "*");
+    const send = () => window.parent.postMessage({ type: "wp-height", h: Math.ceil(document.documentElement.scrollHeight), w: Math.ceil(Math.max(document.documentElement.scrollWidth, ...Array.from(document.querySelectorAll<HTMLElement>("body *")).slice(0, 600).map((el) => (getComputedStyle(el).overflowX === "visible" ? 0 : el.scrollWidth)))) }, "*");
     const t = setInterval(send, 700); send();
     return () => clearInterval(t);
   }, [embed, data]);
