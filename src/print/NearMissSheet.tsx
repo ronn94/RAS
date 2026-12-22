@@ -42,7 +42,7 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
 .sheet-nearmiss .nm-sign{max-height:12mm;max-width:100%}
 .sheet-nearmiss .nm-kind span{margin-right:6mm}`}</style>
       <div className="print-page">
-        <h1>{near && !improve ? "아차사고 제보서" : improve && !near ? "개선 요청서" : "아차사고 · 개선 제보서"}</h1>
+        <h1>{near && !improve ? "아차사고 제보" : improve && !near ? "개선 요청서" : "아차사고 · 개선 제보서"}</h1>
         <table>
           <colgroup><col style={{ width: "26mm" }} /><col /><col style={{ width: "26mm" }} /><col /></colgroup>
           <tbody>

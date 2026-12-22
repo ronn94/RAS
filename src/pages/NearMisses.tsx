@@ -287,7 +287,7 @@ function NearMissForm({
               </div>
             </div>
             {/* 서명 칸은 작게(2026-12-04) — 높이를 정해 두지 않으면 서명 그림 크기만큼 늘어난다 */}
-            <div className="h-28 w-full max-w-xs">
+            <div className="h-28 w-full">
               <SignatureField label="요청인 서명" signId={v.sign} disabled={disabled} onChange={(id) => set({ sign: id })} />
             </div>
           </section>
