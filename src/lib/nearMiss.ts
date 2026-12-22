@@ -32,6 +32,8 @@ export type NearMiss = {
   /** 현장사진 — 개선 전·후 */
   beforePhoto?: string;
   afterPhoto?: string;
+  /** 추가 현장사진(2026-12-22) — 전·후 2장에 더해 최대 2장, 합쳐 4장 */
+  morePhotos?: string[];
   /** 처리 상태(관리자) */
   status?: "접수" | "검토중" | "조치완료";
   /** 목록·검색용(collection 공통 칼럼) */
@@ -47,4 +49,11 @@ const today = () => {
 
 export function emptyNearMiss(no: string): NearMiss {
   return { id: crypto.randomUUID(), no, date: today(), dept: "용인사업소", rank: "", name: "", location: "", fields: [], situation: "", status: "접수", updatedAt: Date.now() };
+}
+
+/** 현장사진 목록(최대 4장) — [사진 id, 설명]. 개선 제보면 1·2번은 개선 전·후 */
+export function nearMissPhotos(v: Pick<NearMiss, "beforePhoto" | "afterPhoto" | "morePhotos" | "fields">): [string, string][] {
+  const near = isNearMiss(v);
+  const all: [string | undefined, string][] = [[v.beforePhoto, near ? "" : "개선 전"], [v.afterPhoto, near ? "" : "개선 후"], ...(v.morePhotos ?? []).slice(0, 2).map((id) => [id, ""] as [string, string])];
+  return all.filter((x): x is [string, string] => !!x[0]);
 }

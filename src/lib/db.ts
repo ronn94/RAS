@@ -227,7 +227,7 @@ export async function cleanupOrphanPhotos(): Promise<number> {
     // 아차사고 제보의 사진·서명도 반드시 센다 — 빠뜨리면 정리 때 지워진다
     listNearMisses(), // 실패하면 정리를 통째로 멈춘다(빈 목록으로 보면 사진이 지워진다)
   ]);
-  const usedNearMiss = nearMisses.flatMap((v) => [v.beforePhoto, v.afterPhoto, v.sign].filter((x): x is string => !!x));
+  const usedNearMiss = nearMisses.flatMap((v) => [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.sign].filter((x): x is string => !!x));
   const used: string[] = [...usedNearMiss];
   for (const a of assessments) {
     for (const r of a.rows) {

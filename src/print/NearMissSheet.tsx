@@ -3,7 +3,7 @@
  * 칸: 구분 · 요청일자 · 접수번호 · 요청인(소속·직급·성명·서명) · 위치 · 현재상황 · 현장사진 · 처리 상태
  */
 import { usePhotoUrl } from "@/components/photo";
-import { improveAreasOf, isImprove, isNearMiss, type NearMiss } from "@/lib/nearMiss";
+import { improveAreasOf, isImprove, isNearMiss, nearMissPhotos, type NearMiss } from "@/lib/nearMiss";
 
 function Img({ id, cap }: { id?: string; cap: string }) {
   const url = usePhotoUrl(id);
@@ -22,7 +22,8 @@ const box = (on: boolean) => (on ? "☑" : "☐");
 
 export function NearMissSheet({ value: v }: { value: NearMiss }) {
   const near = isNearMiss(v), improve = isImprove(v), areas = improveAreasOf(v);
-  const hasPhoto = !!(v.beforePhoto || v.afterPhoto);
+  const phs = nearMissPhotos(v);
+  const hasPhoto = phs.length > 0;
   return (
     <div className="print-root sheet sheet-nearmiss">
       <style>{`@page{size:A4 portrait;margin:15mm}
@@ -37,6 +38,7 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
 .sheet-nearmiss .nm-phs{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
 .sheet-nearmiss .nm-cap{text-align:center;font-weight:700;margin-bottom:1.5mm}
 .sheet-nearmiss .nm-frame{height:62mm;border:1px solid #999;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sheet-nearmiss .nm-phs4 .nm-frame{height:42mm}
 .sheet-nearmiss .nm-frame img{max-width:100%;max-height:100%;object-fit:contain}
 .sheet-nearmiss .nm-frame span,.sheet-nearmiss .nm-muted{color:#999;font-size:9pt}
 .sheet-nearmiss .nm-sign{max-height:12mm;max-width:100%}
@@ -62,9 +64,8 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
               <th>현장사진</th>
               <td colSpan={3}>
                 {hasPhoto ? (
-                  <div className="nm-phs">
-                    <Img id={v.beforePhoto} cap={near ? "" : "개선 전"} />
-                    <Img id={v.afterPhoto} cap={near ? "" : "개선 후"} />
+                  <div className={phs.length > 2 ? "nm-phs nm-phs4" : "nm-phs"}>
+                    {phs.map(([id, cap]) => <Img key={id} id={id} cap={cap} />)}
                   </div>
                 ) : <span className="nm-muted">첨부된 사진이 없습니다</span>}
               </td>

@@ -19,7 +19,7 @@ import {
 import { PhotoSlot, PhotoThumb } from "@/components/photo";
 import { SignatureField } from "@/components/signature";
 import { deleteNearMiss, listNearMisses, putNearMiss } from "@/lib/db";
-import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearMiss, type NearMiss } from "@/lib/nearMiss";
+import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearMiss, nearMissPhotos, type NearMiss } from "@/lib/nearMiss";
 import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -244,9 +244,14 @@ function NearMissForm({
 
           <div className="grid gap-1.5">
             <Label>현장사진</Label>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* 최대 4장(2026-12-22) — 휴대폰 2열, PC 4열 */}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <PhotoSlot label={near ? "" : "개선 전"} photoId={v.beforePhoto} disabled={disabled} onChange={(id) => set({ beforePhoto: id })} />
               <PhotoSlot label={near ? "" : "개선 후"} photoId={v.afterPhoto} disabled={disabled} onChange={(id) => set({ afterPhoto: id })} />
+              {[0, 1].map((k) => (
+                <PhotoSlot key={k} label={near ? "" : "추가 사진"} photoId={v.morePhotos?.[k]} disabled={disabled}
+                  onChange={(id) => { const m = [v.morePhotos?.[0] ?? "", v.morePhotos?.[1] ?? ""]; m[k] = id ?? ""; set({ morePhotos: m.filter(Boolean) }); }} />
+              ))}
             </div>
           </div>
 
@@ -358,11 +363,11 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
               <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">{near ? "사고가 날 뻔한 상황" : "현재상황"}</h3>
               <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{value.situation || "-"}</p>
             </section>
-            {(value.beforePhoto || value.afterPhoto) && (
+            {nearMissPhotos(value).length > 0 && (
               <section className="p-4">
                 <h3 className="mb-2 text-xs font-semibold text-muted-foreground">현장사진</h3>
                 <div className="grid grid-cols-2 gap-2">
-                  {[[value.beforePhoto, near ? "" : "개선 전"], [value.afterPhoto, near ? "" : "개선 후"]].filter(([id]) => id).map(([id, cap]) => (
+                  {nearMissPhotos(value).map(([id, cap]) => (
                     <figure key={id} className="overflow-hidden rounded-xl bg-muted">
                       <PhotoThumb id={id} className="aspect-square size-full rounded-none" />
                       {cap && <figcaption className="py-1 text-center text-xs text-muted-foreground">{cap}</figcaption>}
@@ -433,11 +438,11 @@ function NearMissBody({ v, onOpen }: { v: NearMiss; onOpen: () => void }) {
         <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">{near ? "사고가 날 뻔한 상황" : "현재상황"}</h3>
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{v.situation || "-"}</p>
       </section>
-      {(v.beforePhoto || v.afterPhoto) && (
+      {nearMissPhotos(v).length > 0 && (
         <section className="p-4">
           <h3 className="mb-2 text-xs font-semibold text-muted-foreground">현장사진</h3>
           <div className="grid grid-cols-2 gap-2">
-            {[[v.beforePhoto, near ? "" : "개선 전"], [v.afterPhoto, near ? "" : "개선 후"]].filter(([id]) => id).map(([id, cap]) => (
+            {nearMissPhotos(v).map(([id, cap]) => (
               <figure key={id} className="overflow-hidden rounded-xl bg-muted">
                 <PhotoThumb id={id} className="aspect-square size-full rounded-none" />
                 {cap && <figcaption className="py-1 text-center text-xs text-muted-foreground">{cap}</figcaption>}
