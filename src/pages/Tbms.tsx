@@ -154,7 +154,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
 
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !routines.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : tbms.length === 0 ? (
             <EmptyState icon={<ClipboardList className="size-6 text-muted-foreground" />}>

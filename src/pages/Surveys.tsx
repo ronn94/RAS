@@ -138,7 +138,7 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
       )}
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !surveys.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : surveys.length === 0 ? (
             <EmptyState icon={<MessageSquarePlus className="size-6 text-muted-foreground" />}>

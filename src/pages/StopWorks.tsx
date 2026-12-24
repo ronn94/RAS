@@ -228,7 +228,7 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
       )}
       <Card className="no-print py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && empty ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : empty ? (
             <EmptyState

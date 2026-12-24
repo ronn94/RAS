@@ -42,7 +42,7 @@ function More({ open, rest, onToggle }: { open: boolean; rest: number; onToggle:
 }
 
 export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, o?: Go) => void }) {
-  const { assessments, hazardInfos, surveys, stopWorks, settings, loading } = useStore();
+  const { assessments, hazardInfos, surveys, stopWorks, settings, coreLoading } = useStore();
   const m = React.useMemo(() => buildMetrics(assessments, hazardInfos), [assessments, hazardInfos]);
   const [cell, setCell] = React.useState<string | null>(null);
   const [cellAfter, setCellAfter] = React.useState<string | null>(null);
@@ -109,7 +109,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, o?: Go)
 
       {/* 먼저 할 일 — 남은 것이 있는 항목만 */}
       <h2 className="no-print text-lg font-extrabold md:sr-only">먼저 할 일</h2>
-      {loading ? (
+      {coreLoading ? (
         <p className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">불러오는 중…</p>
       ) : todos.length === 0 ? (
         <p className="no-print flex items-center justify-center gap-2 rounded-2xl bg-card p-6 text-[15px] font-bold text-accent-foreground ring-1 ring-border"><CheckCircle2 className="size-5" />지금 할 일이 없습니다</p>

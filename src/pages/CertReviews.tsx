@@ -81,7 +81,7 @@ export function CertReviewsPage() {
 
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !certReviews.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : sorted.length === 0 ? (
             <EmptyState icon={<BadgeCheck className="size-6 text-muted-foreground" />}>

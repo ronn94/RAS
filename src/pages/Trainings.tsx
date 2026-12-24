@@ -130,7 +130,7 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
 
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !trainings.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : trainings.length === 0 ? (
             <EmptyState icon={<GraduationCap className="size-6 text-muted-foreground" />}>

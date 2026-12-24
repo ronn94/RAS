@@ -120,9 +120,11 @@ export function SurveyDetail({
   const setPhoto = (i: number, id: string | undefined) =>
     setDraft((d) => {
       const photos = [...d.photos];
-      if (id) photos[i] = id;
-      else photos.splice(i, 1);
-      return { ...d, photos: photos.filter(Boolean) };
+      // 0=개선 전, 1=개선 후 — 한 칸을 비워도 다른 칸이 자리를 옮기지 않게 뒤쪽 빈 칸만 뺀다
+      photos[i] = id ?? "";
+      if (!photos[0]) photos[0] = "";
+      while (photos.length && !photos[photos.length - 1]) photos.pop();
+      return { ...d, photos };
     });
 
   const risk = riskOf(draft.p, draft.s);

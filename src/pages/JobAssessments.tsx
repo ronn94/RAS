@@ -189,7 +189,7 @@ export function JobAssessmentsPage({
 
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !jobAssessments.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : jobAssessments.length === 0 ? (
             <EmptyState icon={<ClipboardPen className="size-6 text-muted-foreground" />}>

@@ -142,7 +142,7 @@ function Router({ identity }: { identity: Identity }) {
         <div className="no-print fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-50 md:bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl bg-[#fbe3e3] px-4 py-2 text-sm text-[#a91f1f] shadow-lg ring-1 ring-destructive/20">
           <AlertTriangle className="size-3.5 shrink-0" />
           <span className="truncate">
-            {unauthorized ? "로그인이 만료되었습니다." : `서버에 연결하지 못했습니다: ${error}`}
+            {unauthorized ? "로그인이 만료되었습니다." : error?.startsWith("고친 내용을") ? error : `서버에 연결하지 못했습니다: ${error}`}
           </span>
           <Button
             variant="destructive"

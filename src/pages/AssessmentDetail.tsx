@@ -23,6 +23,7 @@ import { ProcessSelect } from "@/components/fields";
 import { FilterPills, ProgressBar, useDetailHead, useMedia } from "@/components/pageHead";
 import { RiskChange, RowBadge, RowEditor } from "@/components/rowEditor";
 import { Popup } from "@/components/shell";
+import { usePrintSettled } from "@/components/printSettled";
 import { exportAssessment, importRows } from "@/lib/excel";
 import { AssessmentSheet } from "@/print/AssessmentSheet";
 import { isHighRisk, reassignCodes } from "@/lib/risk";
@@ -30,11 +31,15 @@ import { emptyRow, type Assessment, type RiskItem } from "@/lib/types";
 import { classNames } from "@/lib/settings";
 import { useStore } from "@/store";
 
+/** 인쇄할 내용이 바뀔 때만 다시 그린다 */
+const PrintSheet = React.memo(AssessmentSheet);
+
 type Show = "all" | "left" | "high";
 
 export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment: Assessment; focusRow?: string | null; onBack: () => void }) {
   const { assessments, saveAssessment, settings, stopWorks, surveys, canEdit, canDelete } = useStore();
   const [draft, setDraft] = React.useState<Assessment>(assessment);
+  const printed = usePrintSettled(draft);
   /** 문서 정보(대상시설·공정명 등)는 헤더에 이미 요약이 보여 기본은 접어 둔다 */
   const [infoOpen, setInfoOpen] = React.useState(false);
   const [q, setQ] = React.useState("");
@@ -450,7 +455,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
       </Dialog>
 
       {/* 인쇄용 위험성 평가표 (화면에서는 숨김) */}
-      <AssessmentSheet assessment={draft} />
+      <PrintSheet assessment={printed} />
     </div>
   );
 }

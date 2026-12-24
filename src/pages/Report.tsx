@@ -11,7 +11,7 @@ import { useStore } from "@/store";
 const DONE = "bg-[#ddf5ea] text-[#0a6b4b]", WAIT = "bg-[#fbe3e3] text-[#a91f1f]", MID = "bg-[#fff0c7] text-[#7a4b00]", GRAY = "bg-secondary text-foreground";
 
 export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string) => void; onNew: (v: ViewKey) => void }) {
-  const { surveys, stopWorks, loading, canSurvey, canStopWork } = useStore();
+  const { surveys, stopWorks, coreLoading: loading, canSurvey, canStopWork } = useStore();
   const [near, setNear] = React.useState<NearMiss[]>([]);
   React.useEffect(() => {
     listNearMisses().then(setNear).catch(() => undefined); // 목록을 못 받아도 제보는 할 수 있다

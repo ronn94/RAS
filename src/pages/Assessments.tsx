@@ -106,9 +106,9 @@ export function AssessmentsPage({
           </Button>
       </TabActions>
 
-      {loading || list.length === 0 ? (
+      {list.length === 0 ? (
         <Card className="py-0">
-          {loading ? (
+          {loading && !assessments.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : (
             <EmptyState icon={<FileSpreadsheet className="size-6 text-muted-foreground" />}>

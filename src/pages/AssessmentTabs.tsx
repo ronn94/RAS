@@ -20,7 +20,7 @@ import { PageHead, Segment, useMedia } from "@/components/pageHead";
 type Tab = "regular" | "job" | "routine";
 
 export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | null; focusRow?: string | null; onOpen: (id: string | null) => void }) {
-  const { assessments, jobAssessments, routines, settings } = useStore();
+  const { assessments, jobAssessments, routines, settings, loading } = useStore();
   const [tab, setTab] = React.useState<Tab>("regular");
   const wide = useMedia("(min-width: 768px)");
 
@@ -37,6 +37,8 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
     (assessments.some((v) => v.id === openId) ||
       jobAssessments.some((v) => v.id === openId) ||
       routines.some((v) => v.id === openId));
+  /** 아직 받는 중이면 0이라고 적지 않는다 */
+  const n = (xs: unknown[]) => (loading && !xs.length ? undefined : xs.length);
   const suffix = wide ? "평가" : "";
   const slot = <div id={TAB_ACTIONS_ID} className="flex w-full min-w-0 items-center justify-end gap-2" />;
 
@@ -53,9 +55,9 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
               onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
             }}
             items={[
-              { key: "regular", label: `정기${suffix}`, count: assessments.length },
-              { key: "job", label: `작업${suffix}`, count: jobAssessments.length },
-              { key: "routine", label: `상시${suffix}`, count: routines.length },
+              { key: "regular", label: `정기${suffix}`, count: n(assessments) },
+              { key: "job", label: `작업${suffix}`, count: n(jobAssessments) },
+              { key: "routine", label: `상시${suffix}`, count: n(routines) },
             ]}
           />
         </div>

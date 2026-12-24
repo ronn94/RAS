@@ -42,8 +42,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 /* ── 평가표 ─────────────────────────────────────────────── */
 export const listAssessments = () => api<Assessment[]>("/assessments");
-export const putAssessment = (a: Assessment) =>
-  api<Assessment>(`/assessments/${a.id}`, { method: "PUT", body: JSON.stringify(a) });
+export const putAssessment = (a: Assessment) => {
+  const body = JSON.stringify(a);
+  // 창을 닫는 순간의 저장도 끝까지 가게 한다(브라우저가 64KB까지만 허용 — 한글은 글자당 3바이트)
+  return api<Assessment>(`/assessments/${a.id}`, { method: "PUT", body, keepalive: body.length < 20000 });
+};
 export const deleteAssessment = (id: string) => api(`/assessments/${id}`, { method: "DELETE" });
 
 /* ── 유해·위험 정보 ─────────────────────────────────────── */

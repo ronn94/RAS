@@ -58,7 +58,7 @@ export function InspectionsPage({
 
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
-          {loading ? (
+          {loading && !inspections.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : inspections.length === 0 ? (
             <EmptyState icon={<ClipboardCheck className="size-6 text-muted-foreground" />}>

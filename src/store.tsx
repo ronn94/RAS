@@ -29,7 +29,10 @@ import type { Identity } from "@/lib/auth";
 
 
 type Ctx = {
+  /** 자료 전체를 받는 중 */
   loading: boolean;
+  /** 대시보드·제보에 필요한 자료(설정·평가표·유해위험정보·설문지·작업중지)를 받는 중 */
+  coreLoading: boolean;
   error: string | null;
   unauthorized: boolean;
   identity: Identity;
@@ -152,8 +155,8 @@ function rowFromStopWork(row: RiskItem, v: StopWork): RiskItem | null {
     next.hazard === row.hazard &&
     next.measure === row.measure &&
     next.owner === row.owner &&
-    next.beforePhoto === row.beforePhoto &&
-    next.afterPhoto === row.afterPhoto;
+    next.beforePhoto === (row.beforePhoto || undefined) &&
+    next.afterPhoto === (row.afterPhoto || undefined);
   return same ? null : next;
 }
 
@@ -169,7 +172,8 @@ function surveyFromRow(v: Survey, row: RiskItem): Survey | null {
     s: row.s,
     measure: row.measure,
     dueDate: row.dueDate,
-    photos: [row.beforePhoto ?? "", row.afterPhoto ?? ""].filter(Boolean),
+    // 자리(0=개선 전, 1=개선 후)를 지킨다 — 빈 칸을 빼면 개선 후 사진이 개선 전 자리로 밀린다. 뒤쪽 빈 칸만 뺀다
+    photos: row.afterPhoto ? [row.beforePhoto ?? "", row.afterPhoto] : row.beforePhoto ? [row.beforePhoto] : [],
   };
   const same =
     next.subProcess === v.subProcess &&
@@ -180,8 +184,8 @@ function surveyFromRow(v: Survey, row: RiskItem): Survey | null {
     next.s === v.s &&
     next.measure === v.measure &&
     next.dueDate === v.dueDate &&
-    next.photos[0] === (v.photos[0] ?? "") &&
-    next.photos[1] === (v.photos[1] ?? "");
+    (next.photos[0] ?? "") === (v.photos[0] ?? "") &&
+    (next.photos[1] ?? "") === (v.photos[1] ?? "");
   return same ? null : next;
 }
 
@@ -209,8 +213,8 @@ function rowFromSurvey(row: RiskItem, v: Survey): RiskItem | null {
     next.s === row.s &&
     next.measure === row.measure &&
     next.dueDate === row.dueDate &&
-    next.beforePhoto === row.beforePhoto &&
-    next.afterPhoto === row.afterPhoto;
+    next.beforePhoto === (row.beforePhoto || undefined) &&
+    next.afterPhoto === (row.afterPhoto || undefined);
   return same ? null : next;
 }
 
@@ -231,6 +235,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
   const [settings, setSettings] = React.useState<AppSettings>(DEFAULT_SETTINGS);
   const [lastBackup, setLastBackup] = React.useState<number | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [coreLoading, setCoreLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [unauthorized, setUnauthorized] = React.useState(false);
   /** 저장 콜백 안에서 최신 목록을 보기 위한 참조 — 의존성 배열이 늘어나 콜백이 매번 새로 만들어지는 것을 막는다 */
@@ -241,19 +246,62 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
   const assessmentsRef = React.useRef<Assessment[]>([]);
   assessmentsRef.current = assessments;
 
+  /** 평가표 저장은 한 줄로 세운다 — 앞 저장이 늦어져 나중 저장을 덮어쓰는 일이 없게 */
+  const saveQueue = React.useRef<Promise<unknown>>(Promise.resolve());
+  const putInOrder = React.useCallback((a: Assessment) => {
+    const run = saveQueue.current.then(() => db.putAssessment(a));
+    saveQueue.current = run.catch(() => undefined);
+    return run;
+  }, []);
+  /** 고위험군 화면에서 고친 평가표 — 화면에는 바로 반영하고, 서버에는 입력을 멈추면 한 번만 보낸다(평가표 id → 예약) */
+  const pendingRows = React.useRef(new Map<string, number>());
+  const rowFailed = React.useRef(false);
+  const syncRef = React.useRef<(a: Assessment) => Promise<void>>(async () => undefined);
+  const flushRow = React.useCallback(async (id: string) => {
+    window.clearTimeout(pendingRows.current.get(id));
+    if (!pendingRows.current.delete(id)) return;
+    const a = assessmentsRef.current.find((x) => x.id === id);
+    if (!a) return;
+    try {
+      await putInOrder(a);
+      await syncRef.current(a);
+      if (rowFailed.current) {
+        rowFailed.current = false;
+        setError(null);
+      }
+    } catch (e) {
+      rowFailed.current = true;
+      // 못 보낸 것은 남겨 둔다 — '다시 시도'나 다음 입력 때 다시 보낸다
+      if (!pendingRows.current.has(id)) pendingRows.current.set(id, 0);
+      throw e;
+    }
+  }, [putInOrder]);
+  const flushRows = React.useCallback(() => Promise.all([...pendingRows.current.keys()].map(flushRow)), [flushRow]);
+  /** 창을 닫거나 다른 앱으로 넘어갈 때 — 아직 보내지 않은 것을 바로 보낸다 */
+  React.useEffect(() => {
+    const leave = () => {
+      if (document.visibilityState === "hidden") flushRows().catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", leave);
+    return () => document.removeEventListener("visibilitychange", leave);
+  }, [flushRows]);
+
   const reload = React.useCallback(async () => {
     try {
+      await flushRows(); // 아직 보내지 않은 입력을 옛 자료로 덮지 않게 먼저 보낸다
       // 한꺼번에 받는다(2026-12-24) — 하나씩 차례로 받으면 목록이 5초쯤 늦게 떴다
-      await Promise.all([
+      const core = [
         db.loadSettings().then((s) => {
           setRiskThreshold(s.risk.threshold);
           setSettings(s);
         }),
         db.listAssessments().then(setAssessments),
         db.listHazardInfos().then(setHazardInfos),
-        db.listInspections().then(setInspections),
         db.listSurveys().then(setSurveys),
         db.listStopWorks().then(setStopWorks),
+      ];
+      const rest = [
+        db.listInspections().then(setInspections),
         db.listPriorityActions().then(setPriorityActions),
         db.listTrainings().then(setTrainings),
         db.listAnnualPlans().then(setAnnualPlans),
@@ -261,14 +309,18 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
         db.listRoutines().then(setRoutines),
         db.listCertReviews().then(setCertReviews),
         db.getLastBackup().then((v) => setLastBackup(v ?? null)),
-      ]);
+      ];
+      // 대시보드·제보에 필요한 다섯 가지가 오면 나머지(작업평가 등 큰 자료)를 기다리지 않고 보여 준다
+      const coreDone = Promise.all(core).then(() => setCoreLoading(false));
+      await Promise.all([coreDone, ...rest]);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "서버에 연결하지 못했습니다");
     } finally {
       setLoading(false);
+      setCoreLoading(false);
     }
-  }, []);
+  }, [flushRows]);
 
   React.useEffect(() => {
     void reload();
@@ -309,7 +361,10 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
   const saveAssessment = React.useCallback(
     async (a: Assessment) => {
       const withCodes = reassignCodes(a);
-      await db.putAssessment(withCodes);
+      // 같은 평가표를 통째로 저장하므로 예약해 둔 저장은 필요 없다
+      window.clearTimeout(pendingRows.current.get(a.id));
+      pendingRows.current.delete(a.id);
+      await putInOrder(withCodes);
       setAssessments((prev) => {
         const next = prev.some((x) => x.id === withCodes.id)
           ? prev.map((x) => (x.id === withCodes.id ? { ...withCodes, updatedAt: Date.now() } : x))
@@ -319,8 +374,12 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
       await syncStopWorksFrom(withCodes);
       await syncSurveysFrom(withCodes);
     },
-    [syncStopWorksFrom, syncSurveysFrom],
+    [syncStopWorksFrom, syncSurveysFrom, putInOrder],
   );
+  syncRef.current = async (a) => {
+    await syncStopWorksFrom(a);
+    await syncSurveysFrom(a);
+  };
 
   const createAssessment = React.useCallback(async () => {
     const base = emptyAssessment();
@@ -340,21 +399,22 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
 
   const updateRow = React.useCallback(
     async (assessmentId: string, rowId: string, patch: Partial<RiskItem>) => {
-      setAssessments((prev) => {
-        const target = prev.find((a) => a.id === assessmentId);
-        if (!target) return prev;
-        const updated = reassignCodes({
-          ...target,
-          rows: target.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)),
-        });
-        void db.putAssessment(updated);
-        // 고위험군 화면의 사진·개선내용 수정도 이 경로를 타므로 여기서도 함께 맞춘다
-        void syncStopWorksFrom(updated);
-        void syncSurveysFrom(updated);
-        return prev.map((a) => (a.id === assessmentId ? { ...updated, updatedAt: Date.now() } : a));
-      });
+      const next = assessmentsRef.current.map((a) =>
+        a.id === assessmentId
+          ? { ...reassignCodes({ ...a, rows: a.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) }), updatedAt: Date.now() }
+          : a,
+      );
+      assessmentsRef.current = next; // 다음 입력이 화면 갱신보다 먼저 와도 앞 입력이 빠지지 않게
+      setAssessments(next);
+      window.clearTimeout(pendingRows.current.get(assessmentId));
+      pendingRows.current.set(
+        assessmentId,
+        window.setTimeout(() => {
+          flushRow(assessmentId).catch((e) => setError(`고친 내용을 저장하지 못했습니다. ${e instanceof Error ? e.message : ""}`));
+        }, 500),
+      );
     },
-    [syncStopWorksFrom, syncSurveysFrom],
+    [flushRow],
   );
 
   const saveHazardInfo = React.useCallback(async (h: HazardInfo) => {
@@ -417,7 +477,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     const nextRow = rowFromSurvey(row, v);
     if (!nextRow) return;
     const updated = reassignCodes({ ...a, rows: a.rows.map((r) => (r.id === nextRow.id ? nextRow : r)) });
-    await db.putAssessment(updated);
+    await putInOrder(updated);
     setAssessments((prev) => prev.map((x) => (x.id === updated.id ? { ...updated, updatedAt: Date.now() } : x)));
   }, []);
 
@@ -447,7 +507,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     const nextRow = rowFromStopWork(row, v);
     if (!nextRow) return;
     const updated = reassignCodes({ ...a, rows: a.rows.map((r) => (r.id === nextRow.id ? nextRow : r)) });
-    await db.putAssessment(updated);
+    await putInOrder(updated);
     setAssessments((prev) => prev.map((x) => (x.id === updated.id ? { ...updated, updatedAt: Date.now() } : x)));
   }, []);
 
@@ -639,6 +699,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
   const value = React.useMemo(
     () => ({
       loading,
+      coreLoading,
       error,
       unauthorized,
       identity,
@@ -706,6 +767,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     }),
     [
       loading,
+      coreLoading,
       error,
       unauthorized,
       identity,
