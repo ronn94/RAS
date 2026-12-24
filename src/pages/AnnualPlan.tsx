@@ -162,7 +162,7 @@ export function AnnualPlanPage() {
     <div>
       {/* 화면 전용 — 인쇄할 때는 통째로 숨기고 아래 인쇄 서식만 찍는다 */}
       <div className="no-print space-y-4">
-        <PageHead desc="순회점검·설문지·평가표·실시서에 쌓인 기록은 실적에 자동으로 반영됩니다.">
+        <PageHead desc="순회점검·설문지·평가표·실시서에 쌓인 기록은 실적에 자동으로 반영됩니다." className="max-md:[&_button]:px-3 max-md:[&_svg]:hidden">
             {years.length > 0 && !editing && (
               <Select  value={String(year ?? years[0])} onChange={(e) => setYear(Number(e.target.value))}>
                 {years.map((y) => (
