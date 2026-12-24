@@ -336,7 +336,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             </Table>
           </Card>
           {split && (
-            <section aria-label="고른 항목" className="scroll-slim sticky top-[80px] max-h-[calc(100svh-100px)] w-[400px] shrink-0 overflow-y-auto rounded-2xl bg-card px-5 pb-5 ring-1 ring-border">
+            <section aria-label="고른 항목" className="scroll-slim sticky top-[76px] max-h-[calc(100svh-96px)] w-[400px] shrink-0 overflow-y-auto rounded-2xl bg-card px-5 pb-5 ring-1 ring-border">
               <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center gap-2 border-b bg-card px-5 py-3">{editorHead}</div>
               {editor}
             </section>

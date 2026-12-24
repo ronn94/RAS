@@ -95,7 +95,7 @@ function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect:
     <nav
       aria-label="주 메뉴"
       className={cn(
-        "no-print sticky top-[60px] hidden h-[calc(100svh-60px)] shrink-0 flex-col border-r bg-background p-2 transition-[width] duration-200 md:flex",
+        "no-print sticky top-14 hidden h-[calc(100svh-56px)] shrink-0 flex-col border-r bg-background p-2 transition-[width] duration-200 md:flex",
         open ? "w-52" : "w-[60px]",
       )}
     >
@@ -202,20 +202,19 @@ export function Shell({
   return (
     <ShellContext.Provider value={ctx}>
       <div className="min-h-svh">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-1 border-b bg-background pr-1.5 pl-4 md:h-[60px] md:px-3">
-          <button type="button" className={cn(ICON_BTN, "max-md:hidden")} onClick={toggleNav} aria-label={navOpen ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={navOpen}>
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center border-b bg-background pr-1.5 pl-4 md:px-3 [&>:nth-last-child(-n+3)]:ml-1">
+          <button type="button" className={cn(ICON_BTN, "mr-1 max-md:hidden")} onClick={toggleNav} aria-label={navOpen ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={navOpen}>
             <Menu />
           </button>
           {detail?.onBack ? (
-            <button type="button" className={cn(ICON_BTN, "-ml-3 md:hidden")} onClick={detail.onBack} aria-label="뒤로">
+            <button type="button" className={cn(ICON_BTN, "-ml-3 shrink-0 md:hidden")} onClick={detail.onBack} aria-label="뒤로">
               <ChevronLeft className="size-6!" />
             </button>
           ) : null}
-          <span className={cn("flex shrink-0 items-center md:ml-1", detail?.onBack && "max-md:hidden")}>
-            <img src="/renewus-logo.png" alt="renewus" className="h-3.5 w-auto md:h-4" />
-            <span className="mx-[11px] h-[18px] w-px bg-field" aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-base font-bold md:text-[17px]">
+          {/* 로고 | 이름 — 작업허가서·BP 상단바와 크기·간격·색이 같다(2026-12-24). 문서를 열어도 로고는 그대로 둔다 */}
+          <img src="/logo-bar.png" alt="renewus" className="w-[88px] shrink-0 md:w-[110px]" />
+          <span className="mx-[10px] h-5 w-px shrink-0 bg-[#dce4e2] md:mx-3 md:h-6" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-bold tracking-[-0.2px] text-ink md:text-base md:font-extrabold md:tracking-[-0.04em]">
             <span className="md:hidden">{(detail?.onBack && detail.title) || title}</span>
             <span className="hidden md:inline">위험성평가</span>
           </span>
