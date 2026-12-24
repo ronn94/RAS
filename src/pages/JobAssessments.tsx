@@ -40,6 +40,7 @@ import {
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
@@ -147,9 +148,10 @@ export function JobAssessmentsPage({
             새 작업평가
           </Button>
       </TabActions>
+      <PhoneListHead query={q} onQuery={setQ} placeholder="분류·내용·평가자 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
       {jobAssessments.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
           {/* 부서 구분 토글 — 다시 누르면 선택이 풀리고 전체를 본다 */}
           <div className="no-scrollbar flex gap-1.5 max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 [&>button]:shrink-0">
             {JOB_TEAMS.map((t) => (
@@ -328,6 +330,7 @@ export function JobAssessmentsPage({
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 작업평가" disabled={!canJobAssessment} onClick={() => setDraft(createJobAssessment())} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

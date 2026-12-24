@@ -32,6 +32,7 @@ import { TbmPreview } from "@/pages/TbmPreview";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { signedTbmParticipants, tbmFullySigned, tbmSignTally, tbmWorkLine, type Tbm } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { useStore } from "@/store";
@@ -113,9 +114,10 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
             새 TBM
           </Button>
       </TabActions>
+      <PhoneListHead query={q} onQuery={setQ} placeholder="장소·작업내용·리더 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
       {tbms.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
           <div className="no-scrollbar flex gap-1.5 max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 [&>button]:shrink-0">
             {JOB_TEAMS.map((t) => (
               <button
@@ -280,6 +282,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 TBM" disabled={!canRoutine} onClick={() => setDraft(createTbm())} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

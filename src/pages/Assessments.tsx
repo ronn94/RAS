@@ -22,6 +22,7 @@ import { AssessmentDetail } from "@/pages/AssessmentDetail";
 import { importAssessment } from "@/lib/excel";
 import { isHighRisk } from "@/lib/risk";
 import type { Assessment } from "@/lib/types";
+import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 import { shortDate } from "@/components/mobileList";
@@ -68,6 +69,11 @@ export function AssessmentsPage({
     }
   };
 
+  const addNew = async () => {
+    const a = await createAssessment();
+    onOpen(a.id);
+  };
+
   return (
     <div className="space-y-4">
       <TabActions>
@@ -96,15 +102,19 @@ export function AssessmentsPage({
           </Button>
           <Button
             disabled={!canEdit}
-            onClick={async () => {
-              const a = await createAssessment();
-              onOpen(a.id);
-            }}
+            onClick={() => void addNew()}
             title={canEdit ? undefined : "보기 전용 계정입니다"}
           >
             새 평가표
           </Button>
       </TabActions>
+      <PhoneListHead
+        query={q}
+        onQuery={setQ}
+        placeholder="공정 이름 찾기"
+        shown={list.length}
+        extra={canEdit && <button type="button" className="grid size-11 place-content-center rounded-[10px] active:bg-muted" onClick={() => fileRef.current?.click()} aria-label="엑셀 가져오기"><FileUp className="size-[22px]" /></button>}
+      />
 
       {list.length === 0 ? (
         <Card className="py-0">
@@ -181,6 +191,8 @@ export function AssessmentsPage({
           </Card>
         </>
       )}
+
+      <NewFab label="새 평가표" disabled={!canEdit} onClick={() => void addNew()} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

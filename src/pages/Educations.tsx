@@ -37,6 +37,7 @@ import {
   type Education,
 } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
+import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { useStore } from "@/store";
@@ -116,9 +117,10 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
             새 교육일지
           </Button>
       </TabActions>
+      <PhoneListHead query={q} onQuery={setQ} placeholder="교육제목·실시자·장소 검색" shown={sorted.length} filters={[{ label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
       {educations.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
           {years.length > 0 && (
             <Select  value={fYear} onChange={(e) => setFYear(e.target.value)}>
               <option value="">연도 전체</option>
@@ -266,6 +268,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 교육일지" disabled={!canEducationWrite} onClick={() => setDraft(createEducation())} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

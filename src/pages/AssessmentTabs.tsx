@@ -12,24 +12,28 @@
 import * as React from "react";
 import { AssessmentsPage } from "@/pages/Assessments";
 import { JobAssessmentsPage } from "@/pages/JobAssessments";
-import { RoutinesPage } from "@/pages/Routines";
+import { RoutinesPage, type Sub } from "@/pages/Routines";
+import { PhoneKindContext } from "@/components/phoneList";
 import { useStore } from "@/store";
 import { TAB_ACTIONS_ID } from "@/components/TabActions";
-import { PageHead, Segment, useMedia } from "@/components/pageHead";
+import { PageHead, Segment } from "@/components/pageHead";
 
 type Tab = "regular" | "job" | "routine";
 
 export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | null; focusRow?: string | null; onOpen: (id: string | null) => void }) {
   const { assessments, jobAssessments, routines, settings, loading } = useStore();
   const [tab, setTab] = React.useState<Tab>("regular");
-  const wide = useMedia("(min-width: 768px)");
+  /** 상시평가 안의 TBM·일일교육 — 휴대폰은 제목 메뉴에서 바로 고른다 */
+  const [sub, setSub] = React.useState<Sub>("tbm");
 
   /* 알림·대시보드에서 id로 바로 들어올 수 있다 — 그 id가 어느 쪽 문서인지 보고 탭을 맞춘다 */
   React.useEffect(() => {
     if (!openId) return;
     if (jobAssessments.some((v) => v.id === openId)) setTab("job");
-    else if (routines.some((v) => v.id === openId)) setTab("routine");
-    else if (assessments.some((v) => v.id === openId)) setTab("regular");
+    else if (routines.some((v) => v.id === openId)) {
+      setTab("routine");
+      setSub(routines.find((v) => v.id === openId)?.kind === "education" ? "education" : "tbm");
+    } else if (assessments.some((v) => v.id === openId)) setTab("regular");
   }, [openId, assessments, jobAssessments, routines]);
 
   const detailOpen =
@@ -39,14 +43,32 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
       routines.some((v) => v.id === openId));
   /** 아직 받는 중이면 0이라고 적지 않는다 */
   const n = (xs: unknown[]) => (loading && !xs.length ? undefined : xs.length);
-  const suffix = wide ? "평가" : "";
+  const tbms = routines.filter((v) => v.kind === "tbm");
+  const phoneKinds = {
+    value: tab === "routine" ? sub : tab,
+    onChange: (k: string) => {
+      if (k === "tbm" || k === "education") {
+        setTab("routine");
+        setSub(k);
+      } else setTab(k as Tab);
+      onOpen(null);
+      window.scrollTo(0, 0);
+    },
+    items: [
+      { key: "regular", label: "정기평가", count: n(assessments) },
+      { key: "job", label: "작업평가", count: n(jobAssessments) },
+      { key: "tbm", label: "TBM", count: n(tbms) },
+      { key: "education", label: "일일교육", count: loading && !routines.length ? undefined : routines.length - tbms.length },
+    ],
+  };
   const slot = <div id={TAB_ACTIONS_ID} className="flex w-full min-w-0 items-center justify-end gap-2" />;
 
   return (
-    <div className="space-y-4 max-md:space-y-3">
+    <PhoneKindContext.Provider value={phoneKinds}>
+    <div className="space-y-4">
       {!detailOpen && (
-        <div className="flex flex-col gap-3 md:gap-4">
-          <PageHead desc={settings.org.facility} className="max-md:order-2">{slot}</PageHead>
+        <div className="hidden flex-col gap-4 md:flex">
+          <PageHead desc={settings.org.facility}>{slot}</PageHead>
           <Segment
             label="평가 종류"
             value={tab}
@@ -55,9 +77,9 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
               onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
             }}
             items={[
-              { key: "regular", label: `정기${suffix}`, count: n(assessments) },
-              { key: "job", label: `작업${suffix}`, count: n(jobAssessments) },
-              { key: "routine", label: `상시${suffix}`, count: n(routines) },
+              { key: "regular", label: "정기평가", count: n(assessments) },
+              { key: "job", label: "작업평가", count: n(jobAssessments) },
+              { key: "routine", label: "상시평가", count: n(routines) },
             ]}
           />
         </div>
@@ -65,7 +87,8 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
 
       {tab === "regular" && <AssessmentsPage openId={openId} focusRow={focusRow} onOpen={onOpen} />}
       {tab === "job" && <JobAssessmentsPage openId={openId} onOpen={onOpen} />}
-      {tab === "routine" && <RoutinesPage openId={openId} onOpen={onOpen} />}
+      {tab === "routine" && <RoutinesPage sub={sub} onSub={setSub} openId={openId} onOpen={onOpen} />}
     </div>
+    </PhoneKindContext.Provider>
   );
 }
