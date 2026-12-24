@@ -35,6 +35,7 @@ import {
   sortCertReviews,
   type CertReview,
 } from "@/lib/certReview";
+import { NewFab } from "@/components/phoneList";
 import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, shortDate } from "@/components/mobileList";
@@ -69,7 +70,7 @@ export function CertReviewsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead desc="안전보건공단 등 외부 기관의 위험성평가 인정심사(최초·재인정·사후) 결과를 기록합니다.">
+      <PageHead desc="안전보건공단 등 외부 기관의 위험성평가 인정심사(최초·재인정·사후) 결과를 기록합니다." className="max-md:hidden">
         <Button
           disabled={!canEdit}
           onClick={startNew}
@@ -166,6 +167,7 @@ export function CertReviewsPage() {
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 심사 이력" disabled={!canEdit} onClick={startNew} />
 
       <Dialog open={!!draft} onClose={() => setDraft(null)}>
         <DialogHeader>

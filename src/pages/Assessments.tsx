@@ -122,7 +122,7 @@ export function AssessmentsPage({
             <EmptyState>불러오는 중…</EmptyState>
           ) : (
             <EmptyState icon={<FileSpreadsheet className="size-6 text-muted-foreground" />}>
-              {assessments.length ? "찾는 공정이 없습니다." : "등록된 평가표가 없습니다. ‘새 평가표’를 만들거나 기존 엑셀을 가져오세요."}
+              {assessments.length ? "찾는 공정이 없습니다." : "등록된 평가표가 없습니다. 새로 만들거나 기존 엑셀을 가져오세요."}
             </EmptyState>
           )}
         </Card>

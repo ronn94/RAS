@@ -23,6 +23,7 @@ import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearM
 import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { NewFab } from "@/components/phoneList";
 import { PageHead, useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
@@ -71,7 +72,7 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
 
   return (
     <div className="space-y-4">
-      <PageHead desc="사고가 날 뻔한 순간이나 고칠 곳을 알립니다.">
+      <PageHead desc="사고가 날 뻔한 순간이나 고칠 곳을 알립니다." className="max-md:hidden">
         {showFilter && <Input className="min-w-0 flex-1 md:w-60 md:flex-none" placeholder="검색…" title="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
         <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />
         {canStopWork && <Button onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>새 제보</Button>}
@@ -79,11 +80,13 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
       {error && <p className="text-sm text-destructive">불러오지 못했습니다: {error}</p>}
       {(list?.length ?? 0) > 0 && (
         <SummaryChips
+          extra={<FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />}
           value={fSt}
           onChange={setFSt}
           items={[{ key: "", label: "전체", count: list!.length }, ...(["접수", "검토중", "조치완료"] as const).map((st) => ({ key: st, label: st, count: list!.filter((x) => (x.status ?? "접수") === st).length, tone: ({ 접수: "gray", 검토중: "amber", 조치완료: "green" } as const)[st] }))]}
         />
       )}
+      {showFilter && <Input type="search" className="md:hidden" placeholder="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
       {list === null ? (
         <p className="p-6 text-center text-sm text-muted-foreground">불러오는 중…</p>
       ) : rows.length === 0 ? (
@@ -93,6 +96,7 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
       ) : (
         <NearMissWallet rows={rows} onOpen={(id) => onOpen(id)} />
       )}
+      <NewFab label="새 제보" disabled={!canStopWork} onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))} />
     </div>
   );
 }

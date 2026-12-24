@@ -28,9 +28,9 @@ const TONE: Record<string, string> = {
 };
 
 /** 상단 요약 칩 — 누르면 그 상태만 보기(다시 누르면 전체) */
-export function SummaryChips({ items, value, onChange }: { items: { key: string; label: string; count: number; tone?: string }[]; value: string; onChange: (k: string) => void }) {
-  return (
-    <div className="no-print no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden">
+export function SummaryChips({ items, value, onChange, extra }: { items: { key: string; label: string; count: number; tone?: string }[]; value: string; onChange: (k: string) => void; /** 칩 오른쪽에 붙박는 버튼(필터) */ extra?: React.ReactNode }) {
+  const chips = (
+    <div className={cn("no-print no-scrollbar -ml-4 flex gap-1.5 overflow-x-auto pl-4 md:hidden", extra ? "min-w-0 flex-1" : "-mr-4 pr-4")}>
       {items.map((c) => (
         <button
           key={c.key}
@@ -44,6 +44,7 @@ export function SummaryChips({ items, value, onChange }: { items: { key: string;
       ))}
     </div>
   );
+  return extra ? <div className="no-print flex items-center gap-2 md:hidden">{chips}{extra}</div> : chips;
 }
 
 export function MobileList({ items, empty }: { items: MobileItem[]; empty?: React.ReactNode }) {

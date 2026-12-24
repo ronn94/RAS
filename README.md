@@ -358,6 +358,7 @@ printf "새비밀번호" | npx wrangler secret put ADMIN_PASSWORD
 - 목록은 한꺼번에 받는다(`store.tsx`의 `reload`).
 - 작업평가를 휴대폰에서 열면 요약본(`src/components/jobSummary.tsx`: 서명 → 작업 개요 → 작업 순서)이 먼저 나오고, `원본 서식`으로 바꿔 볼 수 있다. PC와 인쇄물은 서식 그대로다.
 - 위험성평가 목록(휴대폰)은 제목 한 줄만 둔다(`src/components/phoneList.tsx`): 제목 = 종류 바꾸기, 아이콘 = 검색·골라 보기(팀·연도), 오른쪽 아래 `+` = 새로 만들기. PC는 탭과 버튼 그대로다.
+- 휴대폰의 다른 목록(설문지·아차사고·작업중지권·순회점검·유해위험정보·심사)도 새로 만들기는 같은 `+`(`NewFab`)다.
 
 ## 웹 푸시 알림
 

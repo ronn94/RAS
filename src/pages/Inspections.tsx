@@ -21,6 +21,7 @@ import {
 import { InspectionDetail } from "@/pages/InspectionDetail";
 import { inspectionMoved } from "@/lib/settings";
 import type { Inspection } from "@/lib/types";
+import { NewFab } from "@/components/phoneList";
 import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
@@ -41,15 +42,17 @@ export function InspectionsPage({
   // 점검일자 내림차순 — 최근 점검이 위로
   const sorted = [...inspections].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
+  const addNew = async () => {
+    const v = await createInspection();
+    onOpen(v.id);
+  };
+
   return (
     <div className="space-y-4">
-      <PageHead desc="순회점검으로 발굴한 유해·위험요인을 기록합니다. 발굴 항목은 위험성평가표로 옮길 수 있습니다.">
+      <PageHead desc="순회점검으로 발굴한 유해·위험요인을 기록합니다. 발굴 항목은 위험성평가표로 옮길 수 있습니다." className="max-md:hidden">
         <Button
           disabled={!canEdit}
-          onClick={async () => {
-            const v = await createInspection();
-            onOpen(v.id);
-          }}
+          onClick={() => void addNew()}
           title={canEdit ? undefined : "보기 전용 계정입니다"}
         >
           새 순회점검
@@ -62,7 +65,7 @@ export function InspectionsPage({
             <EmptyState>불러오는 중…</EmptyState>
           ) : inspections.length === 0 ? (
             <EmptyState icon={<ClipboardCheck className="size-6 text-muted-foreground" />}>
-              등록된 순회점검이 없습니다. &lsquo;새 순회점검&rsquo;을 만드세요.
+              등록된 순회점검이 없습니다. 새로 만들어 주세요.
             </EmptyState>
           ) : (
             <>
@@ -129,6 +132,7 @@ export function InspectionsPage({
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 순회점검" disabled={!canEdit} onClick={() => void addNew()} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

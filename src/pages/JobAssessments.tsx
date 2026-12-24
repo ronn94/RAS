@@ -195,7 +195,7 @@ export function JobAssessmentsPage({
             <EmptyState>불러오는 중…</EmptyState>
           ) : jobAssessments.length === 0 ? (
             <EmptyState icon={<ClipboardPen className="size-6 text-muted-foreground" />}>
-              {canJobAssessment ? "등록된 작업평가가 없습니다. ‘등록’으로 시작하세요." : "등록된 작업평가가 없습니다."}
+              {canJobAssessment ? "등록된 작업평가가 없습니다. 새로 만들어 주세요." : "등록된 작업평가가 없습니다."}
             </EmptyState>
           ) : sorted.length === 0 ? (
             <EmptyState icon={<ClipboardPen className="size-6 text-muted-foreground" />}>

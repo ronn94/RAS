@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { HazardInfoDetail } from "@/pages/HazardInfoDetail";
 import type { HazardInfo } from "@/lib/types";
+import { NewFab } from "@/components/phoneList";
 import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, shortDate } from "@/components/mobileList";
@@ -36,15 +37,17 @@ export function HazardInfoPage({
   const current = hazardInfos.find((h) => h.id === openId) ?? null;
   if (openId && current) return <HazardInfoDetail info={current} onBack={() => onOpen(null)} />;
 
+  const addNew = async () => {
+    const h = await createHazardInfo();
+    onOpen(h.id);
+  };
+
   return (
     <div className="space-y-4">
-      <PageHead desc="공정별 유해·위험 정보를 등록하고 원본 서식(A4 가로)으로 출력합니다.">
+      <PageHead desc="공정별 유해·위험 정보를 등록하고 원본 서식(A4 가로)으로 출력합니다." className="max-md:hidden">
         <Button
           disabled={!canEdit}
-          onClick={async () => {
-            const h = await createHazardInfo();
-            onOpen(h.id);
-          }}
+          onClick={() => void addNew()}
           title={canEdit ? undefined : "보기 전용 계정입니다"}
         >
           새 유해위험정보
@@ -57,7 +60,7 @@ export function HazardInfoPage({
             <EmptyState>불러오는 중…</EmptyState>
           ) : hazardInfos.length === 0 ? (
             <EmptyState icon={<ClipboardList className="size-6 text-muted-foreground" />}>
-              등록된 유해위험정보가 없습니다. &lsquo;새 유해위험정보&rsquo;로 시작하세요.
+              등록된 유해위험정보가 없습니다. 새로 만들어 주세요.
             </EmptyState>
           ) : (
             <>
@@ -107,6 +110,7 @@ export function HazardInfoPage({
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 유해위험정보" disabled={!canEdit} onClick={() => void addNew()} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

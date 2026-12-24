@@ -25,6 +25,7 @@ import { classNames, inspectionMoved } from "@/lib/settings";
 import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { REVIEW_STATUSES, reviewOf, type Survey } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { NewFab } from "@/components/phoneList";
 import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
@@ -84,7 +85,7 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
 
   return (
     <div className="space-y-4">
-      <PageHead desc="현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다.">
+      <PageHead desc="현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다." className="max-md:hidden">
         <div className="flex items-center gap-2">
         {surveys.length > 0 && <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fClass || fReview || fLocked)} />}
         <Button
@@ -96,6 +97,15 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
         </Button>
         </div>
       </PageHead>
+
+      {surveys.length > 0 && (
+        <SummaryChips
+          extra={<FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fClass || fReview || fLocked)} />}
+          value={fReview}
+          onChange={setFReview}
+          items={[{ key: "", label: "전체", count: surveys.length }, ...REVIEW_STATUSES.map((st) => ({ key: st, label: st, count: surveys.filter((x) => reviewOf(x) === st).length, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[st] }))]}
+        />
+      )}
 
       {/* 툴바 — 건수가 쌓였을 때 찾기 위한 것. 다른 목록 화면과 같은 구성이다 */}
       {surveys.length > 0 && showFilter && (
@@ -129,20 +139,13 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
         </div>
       )}
 
-      {surveys.length > 0 && (
-        <SummaryChips
-          value={fReview}
-          onChange={setFReview}
-          items={[{ key: "", label: "전체", count: surveys.length }, ...REVIEW_STATUSES.map((st) => ({ key: st, label: st, count: surveys.filter((x) => reviewOf(x) === st).length, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[st] }))]}
-        />
-      )}
       <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading && !surveys.length ? (
             <EmptyState>불러오는 중…</EmptyState>
           ) : surveys.length === 0 ? (
             <EmptyState icon={<MessageSquarePlus className="size-6 text-muted-foreground" />}>
-              제출된 의견이 없습니다. &lsquo;새 설문지&rsquo;로 의견을 남겨주세요.
+              제출된 의견이 없습니다. 새 설문지로 의견을 남겨주세요.
             </EmptyState>
           ) : sorted.length === 0 ? (
             <EmptyState icon={<MessageSquarePlus className="size-6 text-muted-foreground" />}>
@@ -242,6 +245,7 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
           )}
         </CardContent>
       </Card>
+      <NewFab label="새 설문지" disabled={!canSurvey} onClick={() => setDraft(createSurvey())} />
 
       <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
         <DialogHeader>

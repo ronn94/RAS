@@ -38,6 +38,7 @@ import {
   type StopWork,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { NewFab } from "@/components/phoneList";
 import { PageHead, Segment } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
@@ -145,6 +146,8 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
   const empty = isStop ? stopWorks.length === 0 : priorityActions.length === 0;
   const rowsShown = isStop ? stopRows.length : priorityRows.length;
 
+  const addNew = () => (isStop ? setStopDraft(createStopWork()) : setPriorityDraft(createPriorityAction()));
+
   return (
     <div className="space-y-4">
       <PageHead desc={tab === "stop" ? "급박한 위험이 있으면 작업을 멈추고 요청서를 냅니다." : "점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리)."} />
@@ -165,8 +168,9 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fStatus)} />
           <Button
+            className="max-md:hidden"
             disabled={isStop ? !canStopWork : !canEdit}
-            onClick={() => (isStop ? setStopDraft(createStopWork()) : setPriorityDraft(createPriorityAction()))}
+            onClick={addNew}
             title={
               isStop
                 ? canStopWork
@@ -397,6 +401,7 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
           )}
         </CardContent>
       </Card>
+      <NewFab label={isStop ? "새 작업중지 요청서" : "새 우선조치 요청서"} disabled={isStop ? !canStopWork : !canEdit} onClick={addNew} />
 
       <Dialog open={!!deleteStop} onClose={() => setDeleteStop(null)}>
         <DialogHeader>
