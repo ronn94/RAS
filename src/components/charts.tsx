@@ -122,13 +122,16 @@ export function DoneRing({ value, size }: { value: number; size: number }) {
   );
 }
 
+/** 진행률 단계 색 — 완료 초록 · 80% 이상 파랑 · 50% 이상 주황 · 그 아래 빨강 */
+export const gaugeColor = (v: number) => (v >= 100 ? "#00a875" : v >= 80 ? "#3b6fd8" : v >= 50 ? "#e08a00" : "#d64545");
+
 /** 반원 계기판 — 공정 하나의 개선 진행률(평가 목록). 100%는 정말 다 끝났을 때만 나오게 호출하는 쪽에서 내림한 값을 준다 */
 export function Gauge({ value, className }: { value: number | null; className?: string }) {
   const len = Math.PI * 26;
   return (
     <svg viewBox="0 0 68 40" role="img" aria-label={value === null ? "평가 항목 없음" : `개선 ${value}%`} className={className}>
       <path d="M8 36a26 26 0 0 1 52 0" fill="none" stroke="#e3e8ea" strokeWidth="9" />
-      {!!value && <path d="M8 36a26 26 0 0 1 52 0" fill="none" stroke="#00a875" strokeWidth="9" strokeDasharray={`${(len * value) / 100} ${len}`} />}
+      {!!value && <path d="M8 36a26 26 0 0 1 52 0" fill="none" stroke={gaugeColor(value)} strokeWidth="9" strokeDasharray={`${(len * value) / 100} ${len}`} />}
       <text x="34" y="36" textAnchor="middle" fontSize={value === 100 ? 12.5 : 14} letterSpacing={value === 100 ? -0.4 : 0} fontWeight="800" fill="#1e272d">{value === null ? "-" : `${value}%`}</text>
     </svg>
   );
