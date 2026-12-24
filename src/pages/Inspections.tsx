@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ClipboardCheck, Plus, Trash2 } from "lucide-react";
+import { ClipboardCheck, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ import {
 import { InspectionDetail } from "@/pages/InspectionDetail";
 import { inspectionMoved } from "@/lib/settings";
 import type { Inspection } from "@/lib/types";
+import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
@@ -42,25 +43,20 @@ export function InspectionsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          순회점검으로 발굴한 유해·위험요인을 기록합니다. 발굴 항목은 위험성평가표로 옮길 수 있습니다.
-        </p>
+      <PageHead desc="순회점검으로 발굴한 유해·위험요인을 기록합니다. 발굴 항목은 위험성평가표로 옮길 수 있습니다.">
         <Button
-          size="icon-lg"
           disabled={!canEdit}
           onClick={async () => {
             const v = await createInspection();
             onOpen(v.id);
           }}
-          aria-label="새 순회점검"
           title={canEdit ? undefined : "보기 전용 계정입니다"}
         >
-          <Plus />
+          새 순회점검
         </Button>
-      </div>
+      </PageHead>
 
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -70,7 +66,7 @@ export function InspectionsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, group: monthGroup(v.date), title: v.facility || "(시설명 없음)", sub: [v.process, v.inspector, `발굴 ${v.items.filter((it) => it.content.trim()).length}건`].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) }))} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, group: monthGroup(v.date), title: v.facility || "(시설명 없음)", sub: [v.process, v.inspector, `발굴 ${v.items.filter((it) => it.content.trim()).length}건`].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) }))} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">

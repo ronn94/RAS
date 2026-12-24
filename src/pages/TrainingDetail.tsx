@@ -56,6 +56,7 @@ import {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ApproverSelect } from "@/components/approver";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function TrainingDetail({
@@ -68,6 +69,7 @@ export function TrainingDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { saveTraining, signTraining, settings, identity, canEdit, canUploadPhoto } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<Training>(training);
   const [saving, setSaving] = React.useState(false);
   const [signTarget, setSignTarget] = React.useState<TrainingAttendee | null>(null);
@@ -176,7 +178,7 @@ export function TrainingDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">
               {circular ? (isNew ? "새 공람표" : "위험성평가 결과 공람표") : `${isNew ? "새 " : ""}${draft.kind} 실시서`}
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -193,14 +195,11 @@ export function TrainingDetail({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             disabled={isNew}
             onClick={() => window.print()}
             aria-label={circular ? "공람표 인쇄" : "실시서 인쇄"}
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : circular ? "공람표 인쇄" : "실시서 인쇄 (본문 + 참석자 명단)"}
-          >
-            <Printer />
-          </Button>
+          ><Printer />인쇄</Button>
           {canWrite && (
             <Button disabled={saving || missing.length > 0} onClick={() => void submit()}>
               {saving ? "저장 중…" : isNew ? "등록" : "저장"}
@@ -231,7 +230,7 @@ export function TrainingDetail({
 
       {/* 개요 — 공람표는 서식이 아예 달라 통째로 갈라 그린다 */}
       {circular ? (
-        <Card className="no-print shadow-xs">
+        <Card className="no-print">
           <CardHeader>
             <CardTitle>공람 개요</CardTitle>
           </CardHeader>
@@ -320,7 +319,7 @@ export function TrainingDetail({
           </CardContent>
         </Card>
       ) : (
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>{isPre ? "교육·회의 개요" : "교육 개요"}</CardTitle>
         </CardHeader>
@@ -433,7 +432,7 @@ export function TrainingDetail({
 
       {/* 교육·회의 내용 — 공람표에는 없다(게시 문구가 개요 카드 안에 있다) */}
       {!circular && (
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>{isPre ? "교육 · 회의사항" : "교육내용"}</CardTitle>
           {/* 작성 단계의 안내라 읽기만 하는 사람에게는 띄우지 않는다 */}
@@ -481,7 +480,7 @@ export function TrainingDetail({
 
       {/* 사진 — 칸 수는 서식이 정한다(사전 2장 / 결과 1장). 공람표에는 사진 칸이 없다 */}
       {photoLabels.length > 0 && (
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>{isPre ? "교육 · 회의 사진" : "교육 실시 사진"}</CardTitle>
         </CardHeader>
@@ -506,7 +505,7 @@ export function TrainingDetail({
       )}
 
       {/* 참석자 명단 (공람표에서는 공람 명단) */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>{circular ? "공람 명단" : "참석자 명단"}</CardTitle>
           <CardDescription>

@@ -13,15 +13,16 @@ import * as React from "react";
 import { AssessmentsPage } from "@/pages/Assessments";
 import { JobAssessmentsPage } from "@/pages/JobAssessments";
 import { RoutinesPage } from "@/pages/Routines";
-import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 import { TAB_ACTIONS_ID } from "@/components/TabActions";
+import { PageHead, Segment, useMedia } from "@/components/pageHead";
 
 type Tab = "regular" | "job" | "routine";
 
-export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
-  const { assessments, jobAssessments, routines } = useStore();
+export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | null; focusRow?: string | null; onOpen: (id: string | null) => void }) {
+  const { assessments, jobAssessments, routines, settings } = useStore();
   const [tab, setTab] = React.useState<Tab>("regular");
+  const wide = useMedia("(min-width: 768px)");
 
   /* 알림·대시보드에서 id로 바로 들어올 수 있다 — 그 id가 어느 쪽 문서인지 보고 탭을 맞춘다 */
   React.useEffect(() => {
@@ -36,41 +37,31 @@ export function AssessmentTabs({ openId, onOpen }: { openId: string | null; onOp
     (assessments.some((v) => v.id === openId) ||
       jobAssessments.some((v) => v.id === openId) ||
       routines.some((v) => v.id === openId));
-
-  const TABS: { key: Tab; label: string; count: number }[] = [
-    { key: "regular", label: "정기평가", count: assessments.length },
-    { key: "job", label: "작업평가", count: jobAssessments.length },
-    { key: "routine", label: "상시평가", count: routines.length },
-  ];
+  const suffix = wide ? "평가" : "";
+  const slot = <div id={TAB_ACTIONS_ID} className="flex w-full min-w-0 items-center justify-end gap-2" />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-md:space-y-3">
       {!detailOpen && (
-        <div className="no-print flex flex-nowrap items-center gap-2">
-        <div className="flex w-fit min-w-0 shrink gap-0.5 rounded-2xl bg-muted p-1 sm:gap-1">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => {
-                setTab(t.key);
-                onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
-              }}
-              className={cn(
-                "whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm transition-colors sm:px-4",
-                tab === t.key ? "bg-background font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t.label}
-              <span className="ml-1 text-xs text-muted-foreground tabular-nums sm:ml-1.5">{t.count}</span>
-            </button>
-          ))}
-        </div>
-        <div id={TAB_ACTIONS_ID} className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2" />
+        <div className="flex flex-col gap-3 md:gap-4">
+          <PageHead desc={settings.org.facility} className="max-md:order-2">{slot}</PageHead>
+          <Segment
+            label="평가 종류"
+            value={tab}
+            onChange={(k) => {
+              setTab(k);
+              onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
+            }}
+            items={[
+              { key: "regular", label: `정기${suffix}`, count: assessments.length },
+              { key: "job", label: `작업${suffix}`, count: jobAssessments.length },
+              { key: "routine", label: `상시${suffix}`, count: routines.length },
+            ]}
+          />
         </div>
       )}
 
-      {tab === "regular" && <AssessmentsPage openId={openId} onOpen={onOpen} />}
+      {tab === "regular" && <AssessmentsPage openId={openId} focusRow={focusRow} onOpen={onOpen} />}
       {tab === "job" && <JobAssessmentsPage openId={openId} onOpen={onOpen} />}
       {tab === "routine" && <RoutinesPage openId={openId} onOpen={onOpen} />}
     </div>

@@ -6,7 +6,7 @@
  * 게시용 출력물**이라 상세 화면의 인쇄 버튼으로만 나온다.
  */
 import * as React from "react";
-import { FileWarning, Lock, LockOpen, OctagonAlert, Plus, Printer, Trash2 } from "lucide-react";
+import { FileWarning, Lock, LockOpen, OctagonAlert, Printer, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -38,6 +38,7 @@ import {
   type StopWork,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PageHead, Segment } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { Ticker } from "@/components/ticker";
@@ -58,7 +59,7 @@ const PRIORITY_TONE: Record<string, string> = {
 
 type Tab = "stop" | "priority";
 
-export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
+export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | null; /** 휴대폰 "제보"에서 바로 새 요청서 쓰기 */ startNew?: boolean; onOpen: (id: string | null) => void }) {
   const {
     assessments,
     stopWorks,
@@ -81,7 +82,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
   const [deleteStop, setDeleteStop] = React.useState<StopWork | null>(null);
   const [deletePriority, setDeletePriority] = React.useState<PriorityAction | null>(null);
   /** 아직 등록하지 않은 새 문서 — 설문지와 같이 화면에서만 들고 있다 */
-  const [stopDraft, setStopDraft] = React.useState<StopWork | null>(null);
+  const [stopDraft, setStopDraft] = React.useState<StopWork | null>(() => (startNew && canStopWork ? createStopWork() : null));
   const [priorityDraft, setPriorityDraft] = React.useState<PriorityAction | null>(null);
 
   /* 반기 실적표 인쇄 — 목록 화면에서만 쓴다 */
@@ -146,45 +147,26 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
 
   return (
     <div className="space-y-4">
+      <PageHead desc={tab === "stop" ? "급박한 위험이 있으면 작업을 멈추고 요청서를 냅니다." : "점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리)."} />
       <StopWorkTicker />
-      {!isStop && (
-        <p className="no-print mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
-          점검에서 중대한 이슈가 확인되면 사업부문에 우선조치를 요청합니다(48시간 이내 처리).
-        </p>
-      )}
 
       {/* 탭 + 필터·새로 쓰기 — 한 줄(2026-12-04) */}
       <div className="no-print flex flex-nowrap items-center gap-2">
-        <div className="flex rounded-xl bg-muted p-0.5">
-          {(
-            [
-              ["stop", `작업중지`, stopWorks.length],
-              ["priority", `우선조치`, priorityActions.length],
-            ] as const
-          ).map(([key, label, n]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setTab(key);
-                setFStatus("");
-              }}
-              className={cn(
-                "rounded-[0.6rem] px-3 py-1.5 text-sm transition-colors",
-                tab === key ? "bg-card font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}<span className="hidden sm:inline"> 요청서</span> ({n})
-            </button>
-          ))}
-        </div>
+        <Segment
+          label="문서 종류"
+          className="max-md:w-auto max-md:min-w-0 max-md:flex-1"
+          value={tab}
+          onChange={(k) => {
+            setTab(k);
+            setFStatus("");
+          }}
+          items={[{ key: "stop", label: "작업중지", count: stopWorks.length }, { key: "priority", label: "우선조치", count: priorityActions.length }]}
+        />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fStatus)} />
           <Button
-            size="icon-lg"
             disabled={isStop ? !canStopWork : !canEdit}
             onClick={() => (isStop ? setStopDraft(createStopWork()) : setPriorityDraft(createPriorityAction()))}
-            aria-label={isStop ? "새 작업중지 요청서" : "새 우선조치 요청서"}
             title={
               isStop
                 ? canStopWork
@@ -195,7 +177,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
                   : "우선조치 요청서는 관리자만 발행합니다"
             }
           >
-            <Plus />
+            새 요청서
           </Button>
         </div>
       </div>
@@ -206,13 +188,13 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           {!empty && (
             <>
               <Input
-                className="h-9 min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
+                className="min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
                 placeholder={isStop ? "검색…" : "검색…"}
                 title={isStop ? "접수번호·소속·작업명·요청자·사유 검색" : "발행번호·사업장·확인내용 검색"}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
-              <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="상태">
+              <Select className="w-auto shrink-0 px-2 text-sm" value={fStatus} onChange={(e) => setFStatus(e.target.value)} aria-label="상태">
                 <option value="">상태</option>
                 {(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => (
                   <option key={st} value={st}>
@@ -224,16 +206,14 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           )}
           {isStop && (
             <>
-              <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={half} onChange={(e) => setHalf(e.target.value)} aria-label="실적표 대상 반기">
+              <Select className="w-auto shrink-0 px-2 text-sm" value={half} onChange={(e) => setHalf(e.target.value)} aria-label="실적표 대상 반기">
                 {halves.map((h) => (
                   <option key={h} value={h}>
                     {halfLabel(h).slice(2)}
                   </option>
                 ))}
               </Select>
-              <Button variant="outline" size="icon-lg" className="shrink-0" onClick={() => setPrintTick((t) => t + 1)} aria-label="반기 운영 현황 인쇄" title="작업중지권 운영 현황 (반기 실적표 · 본사 보고용)">
-                <Printer />
-              </Button>
+              <Button variant="outline" className="shrink-0" onClick={() => setPrintTick((t) => t + 1)} aria-label="반기 운영 현황 인쇄" title="작업중지권 운영 현황 (반기 실적표 · 본사 보고용)"><Printer />반기 실적표</Button>
             </>
           )}
         </div>
@@ -246,7 +226,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
           items={[{ key: "", label: "전체", count: isStop ? stopWorks.length : priorityActions.length }, ...(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => ({ key: st, label: st, count: (isStop ? stopWorks : priorityActions).filter((x) => x.status === st).length, tone: ({ 중지: "red", 발행: "red", 조치중: "amber", 재개: "green", 완료: "green", 중단: "gray" } as const)[st as "중지"] ?? "gray" }))]}
         />
       )}
-      <Card className="no-print py-0 shadow-xs">
+      <Card className="no-print py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -268,7 +248,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             <EmptyState>조건에 맞는 문서가 없습니다.</EmptyState>
           ) : isStop ? (
             <>
-            <div className="p-2 md:hidden"><MobileList items={stopRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 중지: "red", 조치중: "amber", 재개: "green", 중단: "gray" } as const)[v.status as "중지"] ?? "gray" }], title: [v.process, v.workName].filter(Boolean).join(" · ") || "(작업명 없음)", sub: [v.dept, v.requesterName, v.reason].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status === "중지", onClick: () => onOpen(v.id) }))} /></div>
+            <div className="md:hidden"><MobileList items={stopRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 중지: "red", 조치중: "amber", 재개: "green", 중단: "gray" } as const)[v.status as "중지"] ?? "gray" }], title: [v.process, v.workName].filter(Boolean).join(" · ") || "(작업명 없음)", sub: [v.dept, v.requesterName, v.reason].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status === "중지", onClick: () => onOpen(v.id) }))} /></div>
             <div className="hidden md:block">
             <TableWrap>
               {/* 최소 폭(64rem)을 푸는 기준은 **뷰포트가 아니라 본문 영역 너비**다(@5xl/main = 64rem).
@@ -357,7 +337,7 @@ export function StopWorksPage({ openId, onOpen }: { openId: string | null; onOpe
             </>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={priorityRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 발행: "red", 조치중: "amber", 완료: "green" } as const)[v.status as "발행"] ?? "gray" }], title: v.finding || "(확인내용 없음)", sub: [v.site, v.dueDate ? `기한 ${shortDate(v.dueDate)}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status !== "완료" && !!v.dueDate && v.dueDate < new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), onClick: () => onOpen(v.id) }))} /></div>
+            <div className="md:hidden"><MobileList items={priorityRows.map((v) => ({ key: v.id, group: monthGroup(v.date), chips: [{ label: v.status, tone: ({ 발행: "red", 조치중: "amber", 완료: "green" } as const)[v.status as "발행"] ?? "gray" }], title: v.finding || "(확인내용 없음)", sub: [v.site, v.dueDate ? `기한 ${shortDate(v.dueDate)}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: v.status !== "완료" && !!v.dueDate && v.dueDate < new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), onClick: () => onOpen(v.id) }))} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[64rem] table-fixed @5xl/main:min-w-0 [&_:is(th,td)]:px-4">

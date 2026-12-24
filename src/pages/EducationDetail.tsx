@@ -35,6 +35,7 @@ import {
 import { supervisorNames, teamTone } from "@/lib/settings";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function EducationDetail({
@@ -47,6 +48,7 @@ export function EducationDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { settings, saveRoutine, identity, canEducationWrite } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<Education>(education);
   const [saving, setSaving] = React.useState(false);
 
@@ -146,7 +148,7 @@ export function EducationDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">{isNew ? "새 교육일지" : "교육일지"}</div>
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">{isNew ? "새 교육일지" : "교육일지"}</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {draft.date || "일자 미입력"} {draft.startTime}~{draft.endTime}
               {minutes > 0 && (
@@ -165,14 +167,11 @@ export function EducationDetail({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             disabled={isNew}
             onClick={() => window.print()}
             aria-label="교육일지 인쇄"
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "안전보건교육일지 인쇄 (A4 세로)"}
-          >
-            <Printer />
-          </Button>
+          ><Printer />인쇄</Button>
           {canWrite && (
             <Button disabled={saving || missing.length > 0} onClick={() => void submit()}>
               {saving ? "저장 중…" : isNew ? "등록" : "저장"}

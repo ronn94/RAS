@@ -1,6 +1,7 @@
+import { PageHead } from "@/components/pageHead";
 import { teamTone, DEFAULT_STOPWORK_TICKER } from "@/lib/settings";
 import * as React from "react";
-import { Bell, BellOff, ListPlus, Plus, RotateCcw, Save, X } from "lucide-react";
+import { Bell, BellOff, ListPlus, Plus, RotateCcw, X } from "lucide-react";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Input, Label, Textarea } from "@/components/ui";
 import { DEFAULT_SETTINGS, type AppSettings, type ScaleLabel } from "@/lib/settings";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
@@ -231,10 +232,10 @@ function RolePicker({
             onClick={() => toggle(name)}
             aria-pressed={picked.includes(name)}
             className={cn(
-              "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+              "h-11 rounded-full border px-3.5 text-sm font-bold transition-colors md:h-10",
               picked.includes(name)
-                ? "border-transparent bg-primary text-primary-foreground"
-                : "border-border text-muted-foreground hover:bg-muted",
+                ? "border-ink bg-ink text-white"
+                : "border-field bg-background hover:bg-muted",
             )}
           >
             {name}
@@ -589,26 +590,22 @@ export function SettingsPage() {
   /** 카드 오른쪽 위에 붙는 저장 버튼 — 아이콘만, 고친 게 있을 때만 켜진다 */
   const SaveButton = ({ section, label }: { section: SectionKey; label: string }) => (
     <Button
-      size="icon-sm"
+      size="sm"
       variant={dirty(section) ? "default" : "outline"}
       disabled={!dirty(section)}
       onClick={() => void save(section, label)}
       aria-label={`${label} 저장`}
       title={dirty(section) ? `${label} 저장` : "바뀐 내용이 없습니다"}
     >
-      <Save />
+      저장
     </Button>
   );
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          기관 기본값·목록·위험성 기준을 여기서 바꿉니다. 글자를 고친 항목은 각 카드의{" "}
-          <strong>저장</strong>을 눌러야 반영됩니다.
-        </p>
-        {saved && <span className="text-sm text-muted-foreground">{saved}</span>}
-      </div>
+      <PageHead desc={<>기관 기본값·목록·위험성 기준을 바꿉니다. 글자를 고친 항목은 각 카드의 <strong>저장</strong>을 눌러야 반영됩니다.</>} />
+      <p className="text-sm text-muted-foreground md:hidden">글자를 고친 항목은 각 카드의 <strong>저장</strong>을 눌러야 반영됩니다.</p>
+      {saved && <p role="status" className="text-sm font-bold text-accent-foreground">{saved}</p>}
 
       {/* 계정 */}
       <Card className="shadow-xs">

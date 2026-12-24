@@ -15,6 +15,7 @@ import { SignablePreview } from "@/components/signablePreview";
 import { approverSignEnabled } from "@/lib/jobAssessment";
 import { jraGrade, jraLabel, jraScore, signedParticipants, type JobAssessment } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const JRA_TONE: Record<string, string> = {
@@ -36,6 +37,7 @@ export function JobAssessmentPreview({
   onEdit: () => void;
 }) {
   const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
+  useDetailHead();
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
   const [signOpen, setSignOpen] = React.useState(false);
@@ -49,7 +51,7 @@ export function JobAssessmentPreview({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">작업 위험성평가 미리보기</div>
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">작업 위험성평가 미리보기</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {job.date || "일자 미입력"} ·{" "}
               {[job.mainCategory, job.subCategory].filter(Boolean).join(" · ") || "분류 미입력"}
@@ -72,9 +74,7 @@ export function JobAssessmentPreview({
           >
             <Signature className="size-3.5" /> 서명하기
           </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => window.print()} aria-label="인쇄" title="인쇄">
-            <Printer />
-          </Button>
+          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
           <Button
             variant="outline"
             onClick={onEdit}

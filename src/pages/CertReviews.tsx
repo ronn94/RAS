@@ -5,7 +5,7 @@
  * 표 한 줄로 정리해 남기는 기록이라, 목록 위에서 다이얼로그 하나로 등록·수정을 끝낸다.
  */
 import * as React from "react";
-import { BadgeCheck, Pencil, Plus, Trash2 } from "lucide-react";
+import { BadgeCheck, Pencil, Trash2 } from "lucide-react";
 import {
   Button,
   Card,
@@ -35,6 +35,7 @@ import {
   sortCertReviews,
   type CertReview,
 } from "@/lib/certReview";
+import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, shortDate } from "@/components/mobileList";
 
@@ -68,22 +69,17 @@ export function CertReviewsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          안전보건공단 등 외부 기관의 위험성평가 인정심사(최초·재인정·사후) 결과를 기록합니다.
-        </p>
+      <PageHead desc="안전보건공단 등 외부 기관의 위험성평가 인정심사(최초·재인정·사후) 결과를 기록합니다.">
         <Button
-          size="icon-lg"
           disabled={!canEdit}
           onClick={startNew}
-          aria-label="새 심사 이력"
           title={canEdit ? undefined : "보기 전용 계정입니다"}
         >
-          <Plus />
+          새 심사 이력
         </Button>
-      </div>
+      </PageHead>
 
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -93,7 +89,7 @@ export function CertReviewsPage() {
             </EmptyState>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, chips: v.result ? [{ label: v.result, tone: "blue" as const }] : [], title: v.category || "(항목 없음)", sub: [v.score != null ? `${v.score}점` : "", v.organizer, v.examiners].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => canEdit && startEdit(v) }))} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => ({ key: v.id, chips: v.result ? [{ label: v.result, tone: "blue" as const }] : [], title: v.category || "(항목 없음)", sub: [v.score != null ? `${v.score}점` : "", v.organizer, v.examiners].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => canEdit && startEdit(v) }))} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-3">

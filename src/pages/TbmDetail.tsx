@@ -38,6 +38,7 @@ import {
 import { supervisorNames, teamTone, workNamesOf } from "@/lib/settings";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function TbmDetail({
@@ -50,6 +51,7 @@ export function TbmDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { settings, saveRoutine, identity, canRoutine, jobAssessments } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<Tbm>(tbm);
   const [saving, setSaving] = React.useState(false);
 
@@ -156,7 +158,7 @@ export function TbmDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">{isNew ? "새 TBM" : "TBM"}</div>
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">{isNew ? "새 TBM" : "TBM"}</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {draft.date || "일자 미입력"} {draft.time}
               {draft.team && (
@@ -175,14 +177,11 @@ export function TbmDetail({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             disabled={isNew}
             onClick={() => window.print()}
             aria-label="TBM 인쇄"
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "TBM 회의록 인쇄 (A4 세로)"}
-          >
-            <Printer />
-          </Button>
+          ><Printer />인쇄</Button>
           {canWrite && (
             <Button disabled={saving || missing.length > 0} onClick={() => void submit()}>
               {saving ? "저장 중…" : isNew ? "등록" : "저장"}

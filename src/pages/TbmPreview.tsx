@@ -11,6 +11,7 @@ import { TbmContinuousSheet, TbmSheet } from "@/print/TbmSheet";
 import { TbmSignPopup } from "@/pages/TbmSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
 import { signedTbmParticipants, tbmFullySigned, type Tbm } from "@/lib/routine";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function TbmPreview({
@@ -26,6 +27,7 @@ export function TbmPreview({
   onEdit: () => void;
 }) {
   const { signRoutine, identity } = useStore();
+  useDetailHead();
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!tbm.locked || identity.role === "admin");
   const signed = signedTbmParticipants(tbm);
@@ -38,7 +40,7 @@ export function TbmPreview({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">TBM 미리보기</div>
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">TBM 미리보기</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {tbm.date || "일자 미입력"} {tbm.time} · {tbm.location || "장소 미입력"}
               {tbm.team && (
@@ -63,9 +65,7 @@ export function TbmPreview({
           >
             <Signature className="size-3.5" /> 서명하기
           </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => window.print()} aria-label="인쇄" title="인쇄">
-            <Printer />
-          </Button>
+          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
           <Button
             variant="outline"
             onClick={onEdit}

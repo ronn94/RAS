@@ -36,6 +36,7 @@ import {
   type RiskItem,
   type Survey,
 } from "@/lib/types";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 /** 사진을 뺀 나머지는 전부 채워야 제출할 수 있다 */
@@ -71,6 +72,7 @@ export function SurveyDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { assessments, saveAssessment, saveSurvey, settings, identity, canEdit, canSurvey } = useStore();
+  useDetailHead();
   const isAdmin = identity.role === "admin";
   const [draft, setDraft] = React.useState<Survey>(survey);
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -175,10 +177,9 @@ export function SurveyDetail({
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             /* 이관은 공식 평가표를 고치는 행위라 편집 권한이 있어야 한다 —
                게스트는 의견을 내고, 반영 여부는 관리자가 검토해서 정한다 */
             disabled={isNew || !canEdit || moved || !draft.hazard.trim()}
@@ -193,12 +194,8 @@ export function SurveyDetail({
                   ? "이미 이관된 의견입니다"
                   : "위험성평가표로 이관"
             }
-          >
-            <ArrowRightLeft />
-          </Button>
-          <Button variant="outline" size="icon-lg" disabled={isNew} onClick={() => window.print()} aria-label="설문지 인쇄" title={isNew ? "제출한 뒤에 인쇄할 수 있습니다" : "설문지 인쇄"}>
-            <Printer />
-          </Button>
+          ><ArrowRightLeft />평가표로 이관</Button>
+          <Button variant="outline" disabled={isNew} onClick={() => window.print()} aria-label="설문지 인쇄" title={isNew ? "제출한 뒤에 인쇄할 수 있습니다" : "설문지 인쇄"}><Printer />인쇄</Button>
         </div>
       </div>
 
@@ -209,7 +206,7 @@ export function SurveyDetail({
         </div>
       )}
 
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>위험성평가 의견청취</CardTitle>
           <CardDescription>
@@ -260,7 +257,7 @@ export function SurveyDetail({
               <Label>위험분류</Label>
               {/* 분류를 바꾸면 그 분류에 없는 위험코드는 남겨둘 수 없다 */}
               <HazardClassSelect
-                className="h-9"
+                className="h-11 rounded-[10px] border-field bg-background md:h-10"
                 disabled={!canWrite}
                 value={draft.hazardClass}
                 onChange={(e) =>
@@ -271,7 +268,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>위험코드</Label>
               <HazardCodeSelect
-                className="h-9"
+                className="h-11 rounded-[10px] border-field bg-background md:h-10"
                 disabled={!canWrite}
                 hazardClass={draft.hazardClass}
                 value={draft.hazardCode}
@@ -312,7 +309,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>가능성</Label>
               <ScoreSelect
-                className="h-9"
+                className="h-11 rounded-[10px] border-field bg-background md:h-10"
                 kind="p"
                 disabled={!canWrite}
                 value={draft.p}
@@ -322,7 +319,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>중대성</Label>
               <ScoreSelect
-                className="h-9"
+                className="h-11 rounded-[10px] border-field bg-background md:h-10"
                 kind="s"
                 disabled={!canWrite}
                 value={draft.s}
@@ -380,7 +377,7 @@ export function SurveyDetail({
       {/* 검토 — 낸 사람이 자기 의견이 어떻게 됐는지 확인할 수 있어야 한다.
           상태를 바꾸는 건 관리자뿐이고, 게스트에게는 결과만 보인다 */}
       {!isNew && (
-        <Card className="no-print shadow-xs">
+        <Card className="no-print">
           <CardHeader>
             <CardTitle className="text-base">검토 결과</CardTitle>
             <CardDescription>

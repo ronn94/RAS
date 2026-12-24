@@ -7,7 +7,7 @@
  * '등록'을 누르면 5단계로 나뉜 작성 화면이 열린다(JobAssessmentDetail).
  */
 import * as React from "react";
-import { ClipboardPen, Lock, LockOpen, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ClipboardPen, Lock, LockOpen, Pencil, Trash2, Users } from "lucide-react";
 import {
   Badge,
   Button,
@@ -140,30 +140,28 @@ export function JobAssessmentsPage({
     <div className="space-y-4">
       <TabActions>
           <Button
-            size="icon"
-            aria-label="등록"
             disabled={!canJobAssessment}
             onClick={() => setDraft(createJobAssessment())}
             title={canJobAssessment ? "새 작업 위험성평가를 등록합니다" : "등록 권한이 없습니다 (설정 → 게스트 권한)"}
           >
-            <Plus className="size-3.5" />
+            새 작업평가
           </Button>
       </TabActions>
 
       {jobAssessments.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {/* 부서 구분 토글 — 다시 누르면 선택이 풀리고 전체를 본다 */}
-          <div className="flex flex-wrap gap-1">
+          <div className="no-scrollbar flex gap-1.5 max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 [&>button]:shrink-0">
             {JOB_TEAMS.map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setFTeam((cur) => (cur === t ? "" : t))}
                 className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  "h-11 rounded-full border px-3.5 text-sm font-bold transition-colors md:h-10",
                   fTeam === t
-                    ? "border-transparent bg-primary text-primary-foreground"
-                    : "border-border text-muted-foreground hover:bg-muted",
+                    ? "border-ink bg-ink text-white"
+                    : "border-field bg-background hover:bg-muted",
                 )}
               >
                 {t} <span className="tabular-nums opacity-70">{jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}</span>
@@ -171,7 +169,7 @@ export function JobAssessmentsPage({
             ))}
           </div>
           {years.length > 0 && (
-            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
+            <Select  value={fYear} onChange={(e) => setFYear(e.target.value)}>
               <option value="">연도 전체</option>
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -181,7 +179,7 @@ export function JobAssessmentsPage({
             </Select>
           )}
           <Input
-            className="h-9 max-w-sm"
+            type="search" className="min-w-0 flex-1 md:max-w-sm"
             placeholder="분류·내용·평가자 검색…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -189,7 +187,7 @@ export function JobAssessmentsPage({
         </div>
       )}
 
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -203,7 +201,7 @@ export function JobAssessmentsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => { const signed = signedParticipants(v); const full = jobFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator, v.participants.length ? `서명 ${signed}/${v.participants.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: !full, onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const signed = signedParticipants(v); const full = jobFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator, v.participants.length ? `서명 ${signed}/${v.participants.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: !full, onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">

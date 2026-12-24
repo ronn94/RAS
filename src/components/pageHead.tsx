@@ -1,0 +1,102 @@
+/**
+ * 화면 머리(2026-12-24) — 목록 화면의 제목 줄과, 문서를 열었을 때 휴대폰 상단바·하단 메뉴를 바꾸는 약속.
+ * PC: 제목 · 설명 · 버튼이 한 줄. 휴대폰: 제목은 상단바에 있으므로 버튼 줄만 남긴다.
+ */
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+export type DetailHead = { title?: string; onBack?: () => void };
+export const ShellContext = React.createContext<{ title: string; setDetail: (h: DetailHead | null) => void }>({
+  title: "",
+  setDetail: () => undefined,
+});
+
+/** 문서를 보거나 쓰는 동안 부른다 — 휴대폰 하단 메뉴를 숨겨 잘못 눌러 내용을 잃지 않게 하고,
+ *  title·onBack을 주면 상단바가 '← 제목'으로 바뀐다 */
+export function useDetailHead(title?: string, onBack?: () => void) {
+  const { setDetail } = React.useContext(ShellContext);
+  const back = React.useRef(onBack);
+  back.current = onBack;
+  const hasBack = !!onBack;
+  React.useEffect(() => {
+    setDetail({ title, onBack: hasBack ? () => back.current?.() : undefined });
+    return () => setDetail(null);
+  }, [title, hasBack, setDetail]);
+}
+
+/** 화면 폭 조건 */
+export function useMedia(query: string) {
+  const [on, setOn] = React.useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  React.useEffect(() => {
+    const mq = window.matchMedia(query);
+    const f = () => setOn(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [query]);
+  return on;
+}
+
+export function PageHead({ desc, children, className }: { desc?: React.ReactNode; children?: React.ReactNode; className?: string }) {
+  const { title } = React.useContext(ShellContext);
+  return (
+    <div className={cn("no-print flex items-center gap-3", !children && "max-md:hidden", className)}>
+      <h1 className="hidden shrink-0 text-[22px] leading-tight font-extrabold md:block">{title}</h1>
+      <p className="hidden min-w-0 flex-1 text-sm text-muted-foreground md:block">{desc}</p>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 md:flex-none">{children}</div>
+    </div>
+  );
+}
+
+/** 여러 갈래 가운데 하나 고르기 — 위험성평가(정기·작업·상시), 작업중지권(작업중지·우선조치) */
+export function Segment<K extends string>({ items, value, onChange, label, className }: { items: { key: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void; label: string; className?: string }) {
+  return (
+    <div role="group" aria-label={label} className={cn("no-print flex w-full rounded-xl bg-[#e6eaec] p-1 md:w-fit", className)}>
+      {items.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          aria-pressed={value === t.key}
+          onClick={() => onChange(t.key)}
+          className={cn(
+            "h-10 flex-1 rounded-[9px] px-2 text-sm whitespace-nowrap transition-colors md:h-9 md:flex-none md:px-4",
+            value === t.key ? "bg-background font-bold shadow-xs" : "font-medium text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {t.label}
+          {t.count !== undefined && <span className="ml-1 tabular-nums">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 누르면 그 조건만 보는 칩 줄 */
+export function FilterPills<K extends string>({ items, value, onChange, className }: { items: { key: K; label: string; count: number }[]; value: K; onChange: (k: K) => void; className?: string }) {
+  return (
+    <div className={cn("no-print no-scrollbar flex gap-1.5 overflow-x-auto", className)}>
+      {items.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          aria-pressed={value === c.key}
+          onClick={() => onChange(c.key)}
+          className={cn(
+            "h-11 shrink-0 rounded-full border px-3.5 text-sm font-bold whitespace-nowrap transition-colors md:h-10",
+            value === c.key ? "border-ink bg-ink text-white" : "border-field bg-background hover:bg-muted",
+          )}
+        >
+          {c.label} <span className="tabular-nums">{c.count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ProgressBar({ value, className }: { value: number; className?: string }) {
+  return (
+    <span className={cn("block h-2 overflow-hidden rounded-full bg-[#e3e8ea]", className)}>
+      <span className="block h-full rounded-full bg-[#00a875]" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </span>
+  );
+}

@@ -1,3 +1,4 @@
+import { PageHead } from "@/components/pageHead";
 import * as React from "react";
 import { Download, Eraser, HardDrive, HardDriveDownload, Trash2, Upload } from "lucide-react";
 import {
@@ -108,7 +109,8 @@ export function BackupPage() {
 
   return (
     <div className="space-y-4">
-      <p className="mt-1 text-sm text-muted-foreground">
+      <PageHead />
+      <p className="text-sm text-muted-foreground">
         데이터는 서버(Cloudflare D1·R2)에 저장됩니다. 로그인하면 어느 기기에서도 같은 자료를 보고 수정할 수
         있습니다. 그래도 정기적으로 백업 파일을 내려받아 별도로 보관하세요.
       </p>
@@ -169,18 +171,13 @@ export function BackupPage() {
               if (f) void restore(f);
             }}
           />
-          <Button size="icon-lg" onClick={() => void download()} disabled={!!busy} aria-label="백업 내려받기">
-            <Download />
-          </Button>
+          <Button onClick={() => void download()} disabled={!!busy} aria-label="백업 내려받기"><Download />백업 내려받기</Button>
           <Button
             variant="outline"
-            size="icon-lg"
             onClick={() => fileRef.current?.click()}
             disabled={!!busy}
             aria-label="백업 파일에서 복원"
-          >
-            <Upload />
-          </Button>
+          ><Upload />복원</Button>
           {busy && <span className="text-sm text-muted-foreground">{busy}</span>}
         </CardContent>
       </Card>
@@ -198,24 +195,18 @@ export function BackupPage() {
         <CardContent className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             aria-label="연결되지 않은 사진 정리"
             onClick={async () => {
               const n = await cleanupOrphanPhotos();
               await storageUsage().then(setUsage);
               alert(n ? `사용하지 않는 사진 ${n}장을 정리했습니다.` : "정리할 사진이 없습니다.");
             }}
-          >
-            <Eraser />
-          </Button>
+          ><Eraser />안 쓰는 사진 정리</Button>
           <Button
             variant="destructive"
-            size="icon-lg"
             onClick={() => setConfirmWipe(true)}
             aria-label="전체 초기화"
-          >
-            <Trash2 />
-          </Button>
+          ><Trash2 />전체 초기화</Button>
           <span className="text-xs text-muted-foreground">
             정리: 어느 항목에도 연결되지 않은 사진 삭제 · 초기화: 모든 데이터 삭제
           </span>

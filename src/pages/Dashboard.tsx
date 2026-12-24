@@ -1,43 +1,48 @@
 import * as React from "react";
-import {
-  AlertTriangle,
-  CalendarClock,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Circle,
-  History,
-  Printer,
-  ShieldAlert,
-  StickyNote,
-} from "lucide-react";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Select } from "@/components/ui";
-import { BarList, RiskHeatmap } from "@/components/charts";
+import { Camera, CheckCircle2, ChevronDown, ChevronRight, ClipboardList, Hash, MessageSquareText, OctagonAlert, PencilLine, Printer, ShieldAlert, Timer } from "lucide-react";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Select } from "@/components/ui";
+import { BarList, DoneRing, RiskHeatmap } from "@/components/charts";
+import { PageHead } from "@/components/pageHead";
+import { RiskChip } from "@/components/rowEditor";
+import type { HighRiskFilter } from "@/pages/HighRisk";
 import { DashboardSheet } from "@/print/DashboardSheet";
 import { MonthlyReportSheet } from "@/print/MonthlyReportSheet";
-import { availableMonths, buildMetrics, daysLeft, entriesImprovedIn, monthKey, monthLabel, type Entry } from "@/lib/metrics";
-import { riskBadgeClass, riskAfter, riskBefore } from "@/lib/risk";
+import { availableMonths, buildMetrics, entriesImprovedIn, monthKey, monthLabel, type Entry } from "@/lib/metrics";
+import { riskAfter, riskBefore } from "@/lib/risk";
 import { reviewOf } from "@/lib/types";
 import { useStore } from "@/store";
 import type { ViewKey } from "@/components/shell";
 
-function EntryRow({ e, right }: { e: Entry; right?: React.ReactNode }) {
+type Go = { id?: string; row?: string; filter?: HighRiskFilter };
+
+/** 평가 항목 한 줄 — 누르면 그 평가표의 그 줄이 열린다 */
+function EntryRow({ e, risk, right, compact, onOpen }: { /** 좁은 카드 안 — 공정 이름을 늘 아랫줄에 */ compact?: boolean; e: Entry; risk?: number | null; right?: React.ReactNode; onOpen: () => void }) {
   return (
-    <div className="flex items-center gap-2 py-1.5">
-      <Badge className={riskBadgeClass(riskBefore(e.row))}>{riskBefore(e.row) ?? "-"}</Badge>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm">{e.row.hazard || "내용 미입력"}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {e.row.code || "코드 미부여"} · {e.assessment.process || "공정 미입력"}
-        </p>
-      </div>
-      {right}
-    </div>
+    <button type="button" onClick={onOpen} className="flex min-h-[52px] w-full items-center gap-3 border-t py-2 text-left first:border-t-0 hover:bg-muted/60">
+      <RiskChip value={risk === undefined ? riskBefore(e.row) : risk} />
+      <span className={`min-w-0 flex-1 ${compact ? "" : "@3xl/main:flex @3xl/main:items-center @3xl/main:gap-4"}`}>
+        <b className="block text-[15px] leading-snug break-keep @3xl/main:min-w-0 @3xl/main:flex-1">{e.row.hazard || "내용 미입력"}</b>
+        <span className={`mt-0.5 flex items-center gap-2 text-xs text-muted-foreground ${compact ? "" : "@3xl/main:mt-0 @3xl/main:w-72"}`}>
+          <span className="min-w-0 truncate @3xl/main:flex-1">{e.assessment.process || "공정 미입력"}</span>
+          {right}
+        </span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 }
 
-export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: string) => void }) {
-  const { assessments, hazardInfos, surveys, stopWorks, settings } = useStore();
+function More({ open, rest, onToggle }: { open: boolean; rest: number; onToggle: () => void }) {
+  return (
+    <button type="button" onClick={onToggle} className="flex h-11 w-full items-center justify-center gap-1 border-t text-sm font-bold text-accent-foreground hover:bg-muted/60">
+      {open ? "접기" : `${rest}건 더 보기`}
+      <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
+    </button>
+  );
+}
+
+export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, o?: Go) => void }) {
+  const { assessments, hazardInfos, surveys, stopWorks, settings, loading } = useStore();
   const m = React.useMemo(() => buildMetrics(assessments, hazardInfos), [assessments, hazardInfos]);
   const [cell, setCell] = React.useState<string | null>(null);
   const [cellAfter, setCellAfter] = React.useState<string | null>(null);
@@ -60,38 +65,15 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
   const monthUpdates = React.useMemo(() => entriesImprovedIn(m.entries, month), [m.entries, month]);
   const UPDATES_COLLAPSED_COUNT = 6;
   const visibleUpdates = updatesExpanded ? monthUpdates : monthUpdates.slice(0, UPDATES_COLLAPSED_COUNT);
-  /** 개선 미완료 항목(2026-12-11) — 개선완료가 아닌 항목 전체, 위험도 높은 순 */
+  /** 아직 개선 안 된 항목 — 기한 지난 것, 7일 안에 닥친 것, 위험성 높은 순 */
   const [openExpanded, setOpenExpanded] = React.useState(false);
-  const notDone = React.useMemo(() => m.entries.filter((e) => e.row.status !== "개선완료")
-    .sort((a, b) => (riskBefore(b.row) ?? 0) - (riskBefore(a.row) ?? 0)), [m.entries]);
+  const urgency = (left: number | null) => (left === null || left > 7 ? 2 : left < 0 ? 0 : 1);
+  const notDone = [...m.notDone].sort((a, b) => urgency(a.left) - urgency(b.left) || (riskBefore(b.row) ?? 0) - (riskBefore(a.row) ?? 0));
   const visibleNotDone = openExpanded ? notDone : notDone.slice(0, UPDATES_COLLAPSED_COUNT);
+  const openEntry = (e: Entry) => onNavigate("assessments", { id: e.assessment.id, row: e.row.id });
 
   const cellEntries = cell ? m.entries.filter((e) => `${e.row.p}-${e.row.s}` === cell) : [];
   const cellAfterEntries = cellAfter ? m.entries.filter((e) => `${e.row.p2}-${e.row.s2}` === cellAfter) : [];
-
-  const stats = [
-    { label: "평가지표", value: assessments.length, unit: "개", hint: `평가 항목 ${m.entries.length}건` },
-    {
-      label: "전체 집계건수",
-      value: m.entries.length,
-      unit: "건",
-      hint: `고위험군(${settings.risk.threshold}점 이상) ${m.high.length}건 · 미완료 ${m.open.length}건`,
-      alert: m.open.length > 0,
-    },
-    {
-      label: "개선 완료율",
-      value: m.completionRateAll,
-      unit: "%",
-      hint: `전체 ${m.doneAll}/${m.entries.length}건 · 고위험군 ${m.completionRate}%(${m.done}/${m.high.length}건)`,
-    },
-    {
-      label: "기한 초과",
-      value: m.overdue.length,
-      unit: "건",
-      hint: `7일 내 임박 ${m.soon.length}건`,
-      alert: m.overdue.length > 0,
-    },
-  ];
 
   /** 아직 손대지 않은 의견 — 방치되면 의견청취 제도가 굴러가지 않는다 */
   const pendingSurveys = surveys.filter((v) => reviewOf(v) === "접수").length;
@@ -99,339 +81,133 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, id?: st
   /** 아직 재개되지 않은 작업중지 — 현장이 멈춰 있다는 뜻이라 가장 먼저 봐야 한다 */
   const openStopWorks = stopWorks.filter((v) => v.status === "중지" || v.status === "조치중").length;
 
-  const gapItems = [
-    { label: "조치 중인 작업중지", n: openStopWorks, go: "stopworks" as ViewKey },
-    { label: "미검토 의견", n: pendingSurveys, go: "surveys" as ViewKey },
-    { label: "개선 전·후 사진 미첨부", n: m.gaps.noPhoto.length, go: "highrisk" as ViewKey },
-    { label: "개선대책 미입력", n: m.gaps.noMeasure.length, go: "assessments" as ViewKey },
-    { label: "평가코드 미부여", n: m.gaps.noCode.length, go: "assessments" as ViewKey },
-    { label: "개선예정일 미지정", n: m.gaps.noDue.length, go: "assessments" as ViewKey },
-    { label: "유해위험정보 미작성 공정", n: m.gaps.noHazardInfo.length, go: "hazardinfo" as ViewKey },
+  /** 여러 평가표에 걸치면 목록으로, 한 건이면 그 줄로 바로 간다 */
+  const toEntry = (xs: Entry[]) => () => (xs.length === 1 ? openEntry(xs[0]) : onNavigate("assessments", xs.length && xs.every((x) => x.assessment.id === xs[0].assessment.id) ? { id: xs[0].assessment.id } : undefined));
+  const places = (xs: Entry[]) => [...new Set(xs.map((x) => x.assessment.process).filter(Boolean))].join(", ");
+  const due = (d: string) => `${Number(d.slice(5, 7))}.${Number(d.slice(8, 10))}`;
+  const allTodos = [
+    { label: "조치 중인 작업중지", sub: "아직 작업이 재개되지 않음", n: openStopWorks, red: true, icon: <OctagonAlert />, go: () => onNavigate("stopworks") },
+    { label: "개선기한 지난 항목", sub: m.overdueAll.length === 1 ? `${places(m.overdueAll)} · ${due(m.overdueAll[0].row.dueDate)}까지` : places(m.overdueAll), n: m.overdueAll.length, red: true, icon: <Timer />, go: toEntry(m.overdueAll) },
+    { label: "7일 안에 끝낼 항목", sub: places(m.soonAll), n: m.soonAll.length, icon: <Timer />, go: toEntry(m.soonAll) },
+    { label: "개선 안 된 고위험군", sub: places(m.open), n: m.open.length, red: true, icon: <ShieldAlert />, go: () => onNavigate("highrisk", { filter: "open" }) },
+    { label: "검토하지 않은 의견", sub: "설문지", n: pendingSurveys, icon: <MessageSquareText />, go: () => onNavigate("surveys") },
+    { label: "개선 전·후 사진 없음", sub: `고위험군 ${m.high.length}건 중`, n: m.gaps.noPhoto.length, icon: <Camera />, go: () => onNavigate("highrisk", { filter: "nophoto" }) },
+    { label: "개선대책 없음", sub: `고위험군 ${m.high.length}건 중`, n: m.gaps.noMeasure.length, icon: <PencilLine />, go: () => onNavigate("highrisk", { filter: "nomeasure" }) },
+    { label: "평가코드 없음", sub: places(m.gaps.noCode), n: m.gaps.noCode.length, icon: <Hash />, go: toEntry(m.gaps.noCode) },
+    { label: "개선예정일 없음", sub: places(m.gaps.noDue), n: m.gaps.noDue.length, icon: <Timer />, go: toEntry(m.gaps.noDue) },
+    { label: "유해위험정보 없는 공정", sub: `평가표 ${assessments.length}개 중`, n: m.gaps.noHazardInfo.length, icon: <ClipboardList />, go: () => onNavigate("hazardinfo") },
   ];
+  const todos = allTodos.filter((x) => x.n > 0);
+  const now = new Date();
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          기한이 지난 고위험군과 미완성 항목을 먼저 확인하세요. 숫자를 누르면 해당 목록으로 이동합니다.
-        </p>
-        <div className="flex items-center gap-2">
-          <Select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="게시용 보고서 대상 월">
-            {months.map((ym) => (
-              <option key={ym} value={ym}>
-                {monthLabel(ym)}
-              </option>
-            ))}
-          </Select>
-          <Button
-            variant="outline"
-            size="icon-lg"
-            onClick={() => print("monthly")}
-            aria-label="월간 게시용 보고서 인쇄"
-            title="월간 게시용 보고서 (A4 1장 · 열람 명단 포함)"
-          >
-            <StickyNote />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-lg"
-            onClick={() => print("detail")}
-            aria-label="대시보드 인쇄"
-            title="회의자료용 상세 보고서"
-          >
-            <Printer />
-          </Button>
+      <PageHead desc={`${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`} className="max-md:hidden">
+        <Button variant="outline" onClick={() => print("detail")}><Printer />회의자료</Button>
+        <Button variant="outline" onClick={() => print("monthly")} title="A4 1장 · 열람 명단 포함"><Printer />{Number(month.slice(5))}월 게시용</Button>
+      </PageHead>
+
+      {/* 먼저 할 일 — 남은 것이 있는 항목만 */}
+      <h2 className="no-print text-lg font-extrabold md:sr-only">먼저 할 일</h2>
+      {loading ? (
+        <p className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">불러오는 중…</p>
+      ) : todos.length === 0 ? (
+        <p className="no-print flex items-center justify-center gap-2 rounded-2xl bg-card p-6 text-[15px] font-bold text-accent-foreground ring-1 ring-border"><CheckCircle2 className="size-5" />지금 할 일이 없습니다</p>
+      ) : (
+        <div className="no-print max-md:rounded-2xl max-md:bg-card max-md:py-1 max-md:ring-1 max-md:ring-border md:grid md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] md:gap-3">
+          {todos.map((x) => (
+            <button key={x.label} type="button" onClick={x.go} className="flex min-h-16 w-full items-center gap-3 px-4 text-left hover:bg-muted/60 max-md:not-first:border-t md:h-[84px] md:gap-3 md:rounded-2xl md:bg-card md:ring-1 md:ring-border">
+              <span className={`md:hidden @min-[1200px]/main:block [&_svg]:size-6 ${x.red ? "text-destructive" : "text-[#8a5600]"}`}>{x.icon}</span>
+              <span className="min-w-0 flex-1"><b className="block text-[15px] break-keep @2xl/main:@max-[1200px]/main:text-sm">{x.label}</b><span className="block truncate text-xs text-muted-foreground">{x.sub}</span></span>
+              <b className={`text-lg tabular-nums md:text-[28px] ${x.red ? "text-destructive" : ""}`}>{x.n}</b>
+              <ChevronRight className="size-[18px] shrink-0 text-muted-foreground md:hidden" />
+            </button>
+          ))}
         </div>
+      )}
+
+      <div className="no-print flex flex-col gap-4 @4xl/main:flex-row">
+        {/* 개선 현황 */}
+        <Card className="py-4 @4xl/main:order-2 @4xl/main:w-72">
+          <CardContent className="flex items-center gap-4 px-4 @4xl/main:flex-col @4xl/main:gap-3">
+            <CardTitle className="hidden self-stretch @4xl/main:block">개선 현황</CardTitle>
+            <span className="@4xl/main:hidden"><DoneRing value={m.completionRateAll} size={104} /></span>
+            <span className="hidden @4xl/main:block"><DoneRing value={m.completionRateAll} size={156} /></span>
+            <div className="min-w-0 flex-1 space-y-2 self-stretch text-[15px]">
+              <CardTitle className="@4xl/main:hidden">개선 현황</CardTitle>
+              <p className="flex"><span className="flex-1 text-muted-foreground">전체</span><b className="tabular-nums">{m.doneAll} / {m.entries.length}</b></p>
+              <p className="flex"><span className="flex-1 text-muted-foreground">고위험군</span><b className="tabular-nums">{m.done} / {m.high.length}</b></p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0 flex-1 gap-1 py-3">
+          <CardHeader className="flex items-center px-4">
+            <CardTitle className="flex-1">아직 개선 안 된 항목 {notDone.length}</CardTitle>
+            <span className="text-xs text-muted-foreground">급한 것 먼저</span>
+          </CardHeader>
+          <CardContent className="px-4">
+            {notDone.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">모든 항목이 개선 완료되었습니다</p>
+            ) : (
+              visibleNotDone.map((e) => (
+                <EntryRow key={e.row.id} e={e} onOpen={() => openEntry(e)} right={
+                  e.left !== null && e.left < 0 ? <Badge className="bg-[#fbe3e3] text-[#a91f1f]">{due(e.row.dueDate)} 지남</Badge>
+                    : <span className="shrink-0 text-xs text-muted-foreground">{e.row.dueDate ? `${due(e.row.dueDate)}까지` : "기한 없음"}</span>
+                } />
+              ))
+            )}
+            {notDone.length > UPDATES_COLLAPSED_COUNT && <More open={openExpanded} rest={notDone.length - UPDATES_COLLAPSED_COUNT} onToggle={() => setOpenExpanded((v) => !v)} />}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* 지표 카드 */}
-      <div className="no-print grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} className="shadow-xs" data-size="sm">
-            <CardContent>
-              <p className="text-sm text-muted-foreground">{s.label}</p>
-              <p
-                className={`mt-1 text-3xl font-bold tabular-nums ${s.alert ? "text-destructive" : ""}`}
-              >
-                {s.value}
-                <span className="ml-1 text-base font-medium text-muted-foreground">{s.unit}</span>
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
+      {/* 위험성 분포 — 개선 전/후 나란히, 공정별·분류별 건수 */}
+      <div className="no-print grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
+        {([["개선 전 위험성", m.heat, cell, setCell, cellEntries], ["개선 후 위험성", m.heatAfter, cellAfter, setCellAfter, cellAfterEntries]] as const).map(([t, counts, sel, onSel, list], i) => (
+          <Card key={t} className="gap-3 py-4">
+            <CardHeader className="px-4"><CardTitle>{t}</CardTitle></CardHeader>
+            <CardContent className="space-y-3 px-4">
+              <RiskHeatmap counts={counts} likelihoodMax={settings.risk.likelihood.length} severityMax={settings.risk.severity.length} selected={sel} onSelect={onSel} />
+              {sel && (
+                <div className="max-h-80 overflow-y-auto rounded-xl bg-page px-3">
+                  {list.map((e) => <EntryRow compact key={e.row.id} e={e} risk={i ? riskAfter(e.row) : riskBefore(e.row)} onOpen={() => openEntry(e)} />)}
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
-      </div>
-
-      {/* 기한 관리 */}
-      <div className="no-print grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className={`size-4 ${m.overdue.length ? "text-destructive" : ""}`} />
-              개선기한 초과
-            </CardTitle>
-            <CardDescription>개선이 끝나지 않은 고위험군 중 기한이 지난 항목</CardDescription>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {m.overdue.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">기한을 넘긴 항목이 없습니다</p>
-            ) : (
-              m.overdue.slice(0, 6).map((e) => (
-                <EntryRow
-                  key={e.row.id}
-                  e={e}
-                  right={
-                    <span className="shrink-0 text-xs font-medium text-destructive tabular-nums">
-                      {Math.abs(daysLeft(e.row.dueDate) ?? 0)}일 초과
-                    </span>
-                  }
-                />
-              ))
-            )}
-          </CardContent>
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4"><CardTitle>공정별 평가 항목</CardTitle></CardHeader>
+          <CardContent className="px-4"><BarList data={m.byProcess} /></CardContent>
         </Card>
-
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarClock className="size-4" /> 7일 내 기한 임박
-            </CardTitle>
-            <CardDescription>이번 주 안에 조치해야 하는 항목</CardDescription>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {m.soon.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">임박한 항목이 없습니다</p>
-            ) : (
-              m.soon.slice(0, 6).map((e) => (
-                <EntryRow
-                  key={e.row.id}
-                  e={e}
-                  right={
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {daysLeft(e.row.dueDate) === 0 ? "오늘" : `${daysLeft(e.row.dueDate)}일 남음`}
-                    </span>
-                  }
-                />
-              ))
-            )}
-          </CardContent>
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4"><CardTitle>위험분류별 고위험군</CardTitle></CardHeader>
+          <CardContent className="px-4"><BarList data={m.byClass} emptyLabel="고위험군이 없습니다" /></CardContent>
         </Card>
       </div>
 
-      {/* 이번 달 업데이트 내역 — 개선일자가 당월인 항목 요약. PC에서는 2열, 기본은 일부만 보이고 펼칠 수 있다 */}
-      <Card className="no-print shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <History className="size-4" /> {month === monthKey() ? "이번 달" : monthLabel(month)} 업데이트 내역
-            </CardTitle>
-            <CardDescription>{monthLabel(month)} 중 개선일자가 찍힌 항목 — 행을 누르면 평가표로 이동합니다</CardDescription>
-          </div>
-          <Badge variant="outline" className="shrink-0 font-normal">
-            {monthUpdates.length}건
-          </Badge>
+      {/* 그달에 개선된 항목 — 여기서 고른 달이 '게시용' 보고서의 달이 된다 */}
+      <Card className="no-print gap-2 py-3">
+        <CardHeader className="flex items-center gap-2 px-4">
+          <CardTitle className="flex-1">{Number(month.slice(5))}월에 개선한 항목 {monthUpdates.length}</CardTitle>
+          <Select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="개선 항목과 게시용 보고서의 달">
+            {months.map((ym) => <option key={ym} value={ym}>{monthLabel(ym)}</option>)}
+          </Select>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-4">
           {monthUpdates.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{month === monthKey() ? "이번 달" : monthLabel(month)} 업데이트된 항목이 없습니다</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">이 달에 개선한 항목이 없습니다</p>
           ) : (
-            <>
-              <div className="grid grid-cols-1 @xl/main:grid-cols-2 @xl/main:gap-x-6">
-                {visibleUpdates.map((e) => (
-                  <button
-                    key={e.row.id}
-                    type="button"
-                    onClick={() => onNavigate("assessments", e.assessment.id)}
-                    className="flex w-full items-center gap-2 border-b border-border py-1.5 text-left transition-colors last:border-b-0 hover:bg-muted/50"
-                  >
-                    <Badge className={riskBadgeClass(riskAfter(e.row) ?? riskBefore(e.row))}>
-                      {riskAfter(e.row) ?? riskBefore(e.row) ?? "-"}
-                    </Badge>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{e.row.hazard || "내용 미입력"}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {e.row.hazardCode || "위험코드 미부여"} · {e.assessment.process || "공정 미입력"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {e.row.improveDate.slice(5)}
-                    </span>
-                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
-              {monthUpdates.length > UPDATES_COLLAPSED_COUNT && (
-                <button
-                  type="button"
-                  onClick={() => setUpdatesExpanded((v) => !v)}
-                  className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
-                >
-                  {updatesExpanded ? "접기" : `더보기 (${monthUpdates.length - UPDATES_COLLAPSED_COUNT}건 더)`}
-                  <ChevronDown className={`size-3.5 transition-transform ${updatesExpanded ? "rotate-180" : ""}`} />
-                </button>
-              )}
-            </>
+            visibleUpdates.map((e) => <EntryRow key={e.row.id} e={e} risk={riskAfter(e.row) ?? riskBefore(e.row)} onOpen={() => openEntry(e)} right={<span className="shrink-0 text-xs text-muted-foreground tabular-nums">{due(e.row.improveDate)}</span>} />)
           )}
+          {monthUpdates.length > UPDATES_COLLAPSED_COUNT && <More open={updatesExpanded} rest={monthUpdates.length - UPDATES_COLLAPSED_COUNT} onToggle={() => setUpdatesExpanded((v) => !v)} />}
         </CardContent>
       </Card>
-
-      {/* 개선 미완료 항목 — 개선 완료율에서 빠진 항목을 바로 확인(2026-12-11) */}
-      <Card className="no-print shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <AlertTriangle className={`size-4 ${notDone.length ? "text-destructive" : ""}`} /> 개선 미완료 항목
-            </CardTitle>
-            <CardDescription>아직 개선완료가 아닌 항목 — 위험도 높은 순 · 행을 누르면 평가표로 이동합니다</CardDescription>
-          </div>
-          <Badge variant="outline" className="shrink-0 font-normal">
-            {notDone.length}건
-          </Badge>
-        </CardHeader>
-        <CardContent>
-          {notDone.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">모든 항목이 개선 완료되었습니다</p>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 @xl/main:grid-cols-2 @xl/main:gap-x-6">
-                {visibleNotDone.map((e) => (
-                  <button
-                    key={e.row.id}
-                    type="button"
-                    onClick={() => onNavigate("assessments", e.assessment.id)}
-                    className="flex w-full items-center gap-2 border-b border-border py-1.5 text-left transition-colors last:border-b-0 hover:bg-muted/50"
-                  >
-                    <Badge className={riskBadgeClass(riskBefore(e.row))}>{riskBefore(e.row) ?? "-"}</Badge>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm">{e.row.hazard || "내용 미입력"}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {e.row.hazardCode || "위험코드 미부여"} · {e.assessment.process || "공정 미입력"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {e.row.dueDate ? `기한 ${e.row.dueDate.slice(5)}` : (e.row.status || "미지정")}
-                    </span>
-                    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
-              {notDone.length > UPDATES_COLLAPSED_COUNT && (
-                <button
-                  type="button"
-                  onClick={() => setOpenExpanded((v) => !v)}
-                  className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted/50"
-                >
-                  {openExpanded ? "접기" : `더보기 (${notDone.length - UPDATES_COLLAPSED_COUNT}건 더)`}
-                  <ChevronDown className={`size-3.5 transition-transform ${openExpanded ? "rotate-180" : ""}`} />
-                </button>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 위험성 분포 — 개선 전/후 나란히 */}
-      <div className="no-print grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle>개선 전 위험성 분포 (가능성 × 중대성)</CardTitle>
-            <CardDescription>칸을 누르면 해당 항목이 아래에 나옵니다</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <RiskHeatmap
-              counts={m.heat}
-              likelihoodMax={settings.risk.likelihood.length}
-              severityMax={settings.risk.severity.length}
-              selected={cell}
-              onSelect={setCell}
-            />
-            {cell && (
-              <div className="divide-y rounded-xl bg-muted/40 px-3">
-                {cellEntries.map((e) => (
-                  <EntryRow key={e.row.id} e={e} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle>개선 후 위험성 분포 (가능성 × 중대성)</CardTitle>
-            <CardDescription>개선 후 점수가 입력된 항목만 집계합니다</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <RiskHeatmap
-              counts={m.heatAfter}
-              likelihoodMax={settings.risk.likelihood.length}
-              severityMax={settings.risk.severity.length}
-              selected={cellAfter}
-              onSelect={setCellAfter}
-            />
-            {cellAfter && (
-              <div className="divide-y rounded-xl bg-muted/40 px-3">
-                {cellAfterEntries.map((e) => (
-                  <EntryRow key={e.row.id} e={e} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      <div className="no-print grid grid-cols-2 gap-2 md:hidden">
+        <Button variant="outline" size="lg" onClick={() => print("detail")}><Printer />회의자료</Button>
+        <Button variant="outline" size="lg" onClick={() => print("monthly")}><Printer />{Number(month.slice(5))}월 게시용</Button>
       </div>
-
-      {/* 위험 집중 지점 */}
-      <div className="no-print grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle>위험분류별 고위험군</CardTitle>
-            <CardDescription>교육·예산 우선순위를 정하는 기준</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarList data={m.byClass} emptyLabel="고위험군이 없습니다" />
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle>공정별 위험성 건수</CardTitle>
-            <CardDescription>점검 순서를 정할 때 위에서부터</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarList data={m.byProcess} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* 빈칸 점검 */}
-      <Card className="no-print shadow-xs">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldAlert className="size-4" /> 빈칸 점검
-          </CardTitle>
-          <CardDescription>점검·감사에서 먼저 지적되는 미완성 항목입니다</CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y">
-          {gapItems.map((g) => (
-            <button
-              key={g.label}
-              type="button"
-              onClick={() => onNavigate(g.go)}
-              className="flex w-full items-center gap-2 py-2 text-left transition-colors hover:bg-muted/50"
-            >
-              {g.n === 0 ? (
-                <CheckCircle2 className="size-4 shrink-0 text-muted-foreground" />
-              ) : (
-                <Circle className="size-4 shrink-0 text-destructive" />
-              )}
-              <span className="flex-1 text-sm">{g.label}</span>
-              <span className={`text-sm font-medium tabular-nums ${g.n ? "text-destructive" : "text-muted-foreground"}`}>
-                {g.n}건
-              </span>
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
-          ))}
-        </CardContent>
-      </Card>
 
       {/* 인쇄용 보고서 — 고른 한 종류만 렌더한다 */}
       {sheet === "monthly" ? (

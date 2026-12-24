@@ -35,7 +35,7 @@ export function AiButton({ run, disabled, label = "AI", title, className }: {
           try { setNote({ ok: true, text: await run() }); } catch (e) { setNote({ ok: false, text: (e as Error).message }); }
           finally { setBusy(false); }
         }}
-        className="inline-flex h-6 items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-2 text-[11px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300"
+        className="inline-flex h-9 items-center gap-1 rounded-full border border-violet-300 bg-violet-50 px-3 text-xs font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-50 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-300"
       >
         <Sparkles className={cn("size-3", busy && "animate-spin")} />
         {busy ? "추천 중…" : label}
@@ -65,7 +65,7 @@ export function SimilarRowsHint({ texts, rows }: { texts: string[]; rows: Array<
       <div className="flex items-center justify-between gap-2">
         <span className="text-muted-foreground">이 평가표에 비슷한 위험요인이 이미 있는지 확인합니다.</span>
         <button type="button" onClick={() => void check()} disabled={state.busy}
-          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-violet-300 bg-white px-2 font-semibold text-violet-700 disabled:opacity-50 dark:bg-transparent dark:text-violet-300">
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-violet-300 bg-white px-2 font-semibold text-violet-700 disabled:opacity-50 dark:bg-transparent dark:text-violet-300">
           <Sparkles className={cn("size-3", state.busy && "animate-spin")} />{state.busy ? "확인 중…" : "중복 확인"}
         </button>
       </div>

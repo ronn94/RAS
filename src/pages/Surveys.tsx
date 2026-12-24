@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Lock, LockOpen, MessageSquarePlus, Plus, Trash2 } from "lucide-react";
+import { Lock, LockOpen, MessageSquarePlus, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -25,6 +25,7 @@ import { classNames, inspectionMoved } from "@/lib/settings";
 import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { REVIEW_STATUSES, reviewOf, type Survey } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PageHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
@@ -37,7 +38,7 @@ const REVIEW_TONE: Record<string, string> = {
   반려: "bg-destructive/10 text-destructive",
 };
 
-export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
+export function SurveysPage({ openId, startNew, onOpen }: { openId: string | null; /** 휴대폰 "제보"에서 바로 새 설문지 쓰기 */ startNew?: boolean; onOpen: (id: string | null) => void }) {
   const { assessments, surveys, settings, loading, identity, createSurvey, saveSurvey, removeSurvey, canSurvey } =
     useStore();
   const [deleteTarget, setDeleteTarget] = React.useState<Survey | null>(null);
@@ -49,7 +50,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
   const [fReview, setFReview] = React.useState("");
   const [fLocked, setFLocked] = React.useState(false);
   /** 아직 제출하지 않은 새 설문지 — 서버에 없고 화면에서만 들고 있다 */
-  const [draft, setDraft] = React.useState<Survey | null>(null);
+  const [draft, setDraft] = React.useState<Survey | null>(() => (startNew && canSurvey ? createSurvey() : null));
 
   if (draft) {
     return (
@@ -83,35 +84,30 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-          현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다.
-        </p>
+      <PageHead desc="현장에서 찾은 위험요인과 개선 의견을 제출합니다. 제출된 의견은 위험성평가표로 옮길 수 있습니다.">
         <div className="flex items-center gap-2">
         {surveys.length > 0 && <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!(q || fClass || fReview || fLocked)} />}
         <Button
-          size="icon-lg"
           disabled={!canSurvey}
           onClick={() => setDraft(createSurvey())}
-          aria-label="새 설문지"
           title={canSurvey ? undefined : "설문지 제출 권한이 없습니다"}
         >
-          <Plus />
+          새 설문지
         </Button>
         </div>
-      </div>
+      </PageHead>
 
       {/* 툴바 — 건수가 쌓였을 때 찾기 위한 것. 다른 목록 화면과 같은 구성이다 */}
       {surveys.length > 0 && showFilter && (
         <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
           <Input
-            className="h-9 min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
+            className="min-w-0 flex-1 sm:max-w-sm sm:flex-none sm:w-80"
             placeholder="검색…"
             title="작성자·공정·유해위험요인·개선대책 검색"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <Select className="h-9 w-auto min-w-0 max-w-[6.5rem] shrink px-2 text-sm sm:max-w-none" value={fClass} onChange={(e) => setFClass(e.target.value)} aria-label="위험분류">
+          <Select className="w-auto min-w-0 max-w-[6.5rem] shrink px-2 text-sm sm:max-w-none" value={fClass} onChange={(e) => setFClass(e.target.value)} aria-label="위험분류">
             <option value="">위험분류</option>
             {classNames(settings).map((c) => (
               <option key={c} value={c}>
@@ -119,7 +115,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
               </option>
             ))}
           </Select>
-          <Select className="h-9 w-auto shrink-0 px-2 text-sm" value={fReview} onChange={(e) => setFReview(e.target.value)} aria-label="검토상태">
+          <Select className="w-auto shrink-0 px-2 text-sm" value={fReview} onChange={(e) => setFReview(e.target.value)} aria-label="검토상태">
             <option value="">검토상태</option>
             {REVIEW_STATUSES.map((st) => (
               <option key={st} value={st}>
@@ -127,7 +123,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
               </option>
             ))}
           </Select>
-          <Button variant={fLocked ? "default" : "outline"} className="h-9 shrink-0 gap-1 px-2.5 py-2" onClick={() => setFLocked((v) => !v)} title={`잠긴 것만 보기 (${lockedCount})`} aria-label="잠긴 것만 보기">
+          <Button variant={fLocked ? "default" : "outline"} className="shrink-0 gap-1" onClick={() => setFLocked((v) => !v)} title={`잠긴 것만 보기 (${lockedCount})`} aria-label="잠긴 것만 보기">
             <Lock className="size-3.5" />{lockedCount}
           </Button>
         </div>
@@ -140,7 +136,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
           items={[{ key: "", label: "전체", count: surveys.length }, ...REVIEW_STATUSES.map((st) => ({ key: st, label: st, count: surveys.filter((x) => reviewOf(x) === st).length, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[st] }))]}
         />
       )}
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -154,7 +150,7 @@ export function SurveysPage({ openId, onOpen }: { openId: string | null; onOpen:
             </EmptyState>
           ) : (
             <>
-            <div className="p-2 md:hidden"><MobileList items={sorted.map((v) => { const risk = riskOf(v.p, v.s); const rv = reviewOf(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: rv, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[rv] ?? "gray" }, ...(risk ? [{ label: `위험 ${risk}`, tone: (risk >= 8 ? "red" : "gray") as "red" | "gray" }] : [])], title: v.hazard || "(유해위험요인 없음)", sub: [v.process, v.subProcess, v.author].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: rv === "접수", onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const risk = riskOf(v.p, v.s); const rv = reviewOf(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: rv, tone: ({ 접수: "gray", 검토중: "amber", 반영: "green", 반려: "red" } as const)[rv] ?? "gray" }, ...(risk ? [{ label: `위험 ${risk}`, tone: (risk >= 8 ? "red" : "gray") as "red" | "gray" }] : [])], title: v.hazard || "(유해위험요인 없음)", sub: [v.process, v.subProcess, v.author].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: rv === "접수", onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="[&_:is(th,td)]:px-4">

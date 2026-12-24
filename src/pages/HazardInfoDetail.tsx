@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Printer, Trash2 } from "lucide-react";
 import {
   Button,
   Card,
@@ -21,6 +21,7 @@ import {
 import { CellInput, ProcessSelect } from "@/components/fields";
 import { HazardInfoSheet } from "@/print/HazardInfoSheet";
 import { emptyStep, type HazardExtra, type HazardInfo, type YesNo } from "@/lib/types";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 function YesNoSelect({ value, onChange }: { value: YesNo; onChange: (v: YesNo) => void }) {
@@ -61,6 +62,7 @@ function Chk({
 
 export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: () => void }) {
   const { saveHazardInfo, assessments, canEdit, canDelete } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<HazardInfo>(info);
 
   const first = React.useRef(true);
@@ -110,7 +112,7 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">
               {draft.facility || "대상시설 미입력"} · {draft.process || "공정명 미입력"}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -118,24 +120,19 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="icon-lg" onClick={() => window.print()} aria-label="인쇄 · PDF">
-            <Printer />
-          </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄 · PDF"><Printer />인쇄</Button>
           <Button
-            size="icon-lg"
             disabled={!canEdit}
             onClick={addStep}
             aria-label="행 추가"
             title={canEdit ? undefined : "보기 전용 계정입니다"}
-          >
-            <Plus />
-          </Button>
+          >행 추가</Button>
         </div>
       </div>
 
       {/* 문서 정보 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardContent className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-1.5">
             <Label>연동 평가표</Label>
@@ -173,7 +170,7 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
       </Card>
 
       {/* 공정(작업)순서 표 */}
-      <Card className="no-print py-0 shadow-xs">
+      <Card className="no-print py-0">
         <CardContent className="p-0">
           <TableWrap className="scroll-slim max-h-[calc(100svh-28rem)] min-h-48 overflow-auto">
             <Table className="min-w-[900px] [&_:is(th,td)]:px-2">
@@ -263,13 +260,11 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
       </Card>
 
       <div className="no-print flex justify-center">
-        <Button variant="outline" size="icon-lg" disabled={!canEdit} onClick={addStep} aria-label="행 추가">
-          <Plus />
-        </Button>
+        <Button variant="outline" disabled={!canEdit} onClick={addStep} aria-label="행 추가">행 추가</Button>
       </div>
 
       {/* 그 밖의 유해위험정보 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>그 밖의 유해위험정보 (유/무 Check)</CardTitle>
         </CardHeader>

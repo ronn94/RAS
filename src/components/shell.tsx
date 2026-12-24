@@ -1,25 +1,18 @@
+/**
+ * 화면 틀(2026-12-24 개편, 작업허가서와 같은 모양)
+ * PC: 상단바(로고 | 위험성평가, 남은 시간, 새로고침, 계정) + 왼쪽 메뉴(접으면 아이콘만)
+ * 휴대폰: 상단바(로고 | 화면 이름, 새로고침, ⋮) + 하단 메뉴 5개(할 일·평가·제보·고위험군·전체)
+ */
 import * as React from "react";
 import {
-  ClipboardCheck,
-  ClipboardList,
-  BadgeCheck,
-  DatabaseBackup,
-  LayoutDashboard,
-  ListChecks,
-  LogOut,
-  CalendarRange,
-  GraduationCap,
-  MessageSquareText,
-  OctagonAlert,
-  TriangleAlert,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings2,
-  ShieldAlert,
-  X,
+  BadgeCheck, CalendarRange, ChartNoAxesColumn, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
+  GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, TriangleAlert, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui";
+import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import { InstallAppButton } from "@/components/installApp";
+import { SessionTimer, type Session } from "@/components/sessionTimer";
+import { ShellContext, type DetailHead } from "@/components/pageHead";
 
 export type ViewKey =
   | "dashboard"
@@ -34,42 +27,35 @@ export type ViewKey =
   | "trainings"
   | "certreviews"
   | "settings"
-  | "backup";
+  | "backup"
+  /** 휴대폰 하단 메뉴 전용 화면 */
+  | "report"
+  | "menu";
 
 type NavItem = { key: ViewKey; title: string; icon: React.ReactNode };
 
-/** 그룹 라벨이 없는 첫 그룹 + 라벨 그룹들 (인트라넷 셸 관례) */
-const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
-  { items: [{ key: "dashboard", title: "대시보드", icon: <LayoutDashboard /> }] },
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "리스크 관리",
+    label: "평가",
     items: [
+      { key: "dashboard", title: "대시보드", icon: <ChartNoAxesColumn /> },
       { key: "assessments", title: "위험성평가", icon: <ListChecks /> },
       { key: "highrisk", title: "고위험군", icon: <ShieldAlert /> },
-    ],
-  },
-  {
-    label: "안전정보",
-    items: [
       { key: "hazardinfo", title: "유해위험정보", icon: <ClipboardList /> },
       { key: "inspections", title: "순회점검", icon: <ClipboardCheck /> },
     ],
   },
   {
-    label: "의견청취",
+    // 근로자가 직접 쓰는 서식 셋 — 의견(설문지)·아차사고·작업중지
+    label: "제보·의견",
     items: [
       { key: "surveys", title: "설문지", icon: <MessageSquareText /> },
-      // 작업중지권 — 근로자가 급박한 위험에 작업을 멈추고 요청서를 내는 자리라
-      // 설문지와 같은 '의견청취' 묶음에 둔다(둘 다 근로자가 직접 쓰는 서식이다)
-      { key: "stopworks", title: "작업중지권", icon: <OctagonAlert /> },
-      // 아차사고·개선요청 제보(2026-11-21) — 근로자가 게스트로 직접 제보
       { key: "nearmiss", title: "아차사고/개선", icon: <TriangleAlert /> },
+      { key: "stopworks", title: "작업중지권", icon: <OctagonAlert /> },
     ],
   },
   {
-    // 실시한 교육·회의와 평가 결과 공람을 서식 그대로 남기는 자리 —
-    // 다른 이력 서식(공고·연간계획표 등)이 늘어나면 여기에 붙인다
-    label: "이력 관리",
+    label: "이력",
     items: [
       { key: "annualplan", title: "연간계획", icon: <CalendarRange /> },
       { key: "trainings", title: "실시서·공람표", icon: <GraduationCap /> },
@@ -78,101 +64,92 @@ const NAV_GROUPS: { label?: string; items: NavItem[] }[] = [
   },
 ];
 
-/** 하단 보조 메뉴 */
 const NAV_SECONDARY: NavItem[] = [
   { key: "settings", title: "설정", icon: <Settings2 /> },
   { key: "backup", title: "백업·복원", icon: <DatabaseBackup /> },
 ];
 
-function NavList({ items, view, onSelect }: { items: NavItem[]; view: ViewKey; onSelect: (v: ViewKey) => void }) {
+type User = { name: string; role: string };
+const ROW = "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+
+function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; secondary: NavItem[] }) {
+  const item = (x: NavItem) => (
+    <button
+      key={x.key}
+      type="button"
+      onClick={() => onSelect(x.key)}
+      aria-current={view === x.key ? "page" : undefined}
+      aria-label={x.title}
+      title={open ? undefined : x.title}
+      className={cn(
+        "flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
+        open ? "px-3" : "justify-center",
+        view === x.key ? "bg-accent font-bold text-accent-foreground" : "font-medium hover:bg-muted",
+      )}
+    >
+      {x.icon}
+      {open && x.title}
+    </button>
+  );
   return (
-    <div className="flex w-full min-w-0 flex-col gap-0.5">
-      {items.map((item) => (
-        <button
-          key={item.key}
-          onClick={() => onSelect(item.key)}
-          data-active={view === item.key || undefined}
-          className="flex h-8 w-full items-center gap-2 overflow-hidden rounded-xl px-3 text-left text-sm whitespace-nowrap outline-hidden transition-[width,height,padding] duration-200 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-3 focus-visible:ring-sidebar-ring has-[>svg:first-child]:pl-2.5 data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate"
-        >
-          {item.icon}
-          <span>{item.title}</span>
-        </button>
-      ))}
+    <nav
+      aria-label="주 메뉴"
+      className={cn(
+        "no-print sticky top-[60px] hidden h-[calc(100svh-60px)] shrink-0 flex-col border-r bg-background p-2 transition-[width] duration-200 md:flex",
+        open ? "w-52" : "w-[60px]",
+      )}
+    >
+      <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+        {NAV_GROUPS.map((g, i) => (
+          <React.Fragment key={g.label}>
+            {open ? (
+              <div className="px-3 pt-3 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:820px)]:pt-1.5">{g.label}</div>
+            ) : (
+              i > 0 && <hr className="mx-2 my-2 shrink-0" />
+            )}
+            {g.items.map(item)}
+          </React.Fragment>
+        ))}
+      </div>
+      {open && <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="mb-2 ml-2 size-[76px] rounded-lg border bg-white [@media(max-height:820px)]:hidden" />}
+      {secondary.length > 0 && <div className="border-t pt-1.5">{secondary.map(item)}</div>}
+    </nav>
+  );
+}
+
+/** 누르면 펼쳐지는 작은 메뉴 — 바깥을 누르거나 Esc면 닫힌다 */
+export function Popup({ label, trigger, className, triggerClassName, children }: { label: string; trigger: React.ReactNode; className?: string; triggerClassName?: string; children: (close: () => void) => React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const out = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((v) => !v)} className={triggerClassName}>
+        {trigger}
+      </button>
+      {open && <div className={cn("absolute top-full right-0 z-40 mt-1 w-60 rounded-2xl border bg-popover p-1.5 shadow-xl", className)}>{children(() => setOpen(false))}</div>}
     </div>
   );
 }
 
-function SidebarInner({
-  view,
-  onSelect,
-  user,
-  onLogout,
-  hiddenViews,
-}: {
-  view: ViewKey;
-  onSelect: (v: ViewKey) => void;
-  user: { name: string; role: string };
-  onLogout: () => void;
-  hiddenViews?: Set<ViewKey>;
-}) {
-  const groups = hiddenViews
-    ? NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((item) => !hiddenViews.has(item.key)) })).filter(
-        (g) => g.items.length > 0,
-      )
-    : NAV_GROUPS;
-  const secondary = hiddenViews ? NAV_SECONDARY.filter((item) => !hiddenViews.has(item.key)) : NAV_SECONDARY;
-  return (
-    <div className="flex size-full flex-col bg-sidebar [--radius:var(--radius-xl)]">
-      <div className="flex flex-col gap-2 p-2">
-        {/* 로그인 화면과 같은 머리 — 회사 로고 | 세로 구분선 | 서비스 이름 */}
-        <div className="flex items-center gap-2 rounded-xl px-1.5 py-2">
-          <img src="/renewus-logo.png" alt="renewus" className="h-4 w-auto shrink-0 mix-blend-multiply" />
-          <span className="h-6 w-px shrink-0 bg-foreground/15" aria-hidden="true" />
-          <div className="min-w-0 leading-tight">
-            <div className="font-heading text-sm font-bold">RAS</div>
-            <div className="whitespace-nowrap text-[11px] tracking-tight text-muted-foreground">위험성평가 시스템</div>
-          </div>
-        </div>
-      </div>
-      <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-auto overscroll-contain">
-        {groups.map((group, i) => (
-          <div key={group.label ?? i} className="relative flex w-full min-w-0 flex-col p-2 py-1">
-            {group.label && (
-              <div className="flex h-8 shrink-0 items-center rounded-xl px-3 text-xs font-medium text-sidebar-foreground/70">
-                {group.label}
-              </div>
-            )}
-            <NavList items={group.items} view={view} onSelect={onSelect} />
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-2 p-2">
-        {secondary.length > 0 && <NavList items={secondary} view={view} onSelect={onSelect} />}
-        <div className="mx-1 w-fit self-start overflow-hidden rounded-md border bg-white">
-          <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="block size-20 shrink-0" />
-        </div>
-        <div className="flex h-12 items-center gap-2 rounded-xl px-3">
-          <div className="grid size-8 shrink-0 place-content-center rounded-lg bg-sidebar-accent text-xs font-medium text-sidebar-accent-foreground">
-            {user.name.slice(0, 1).toUpperCase()}
-          </div>
-          <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-            <span className="truncate font-medium">{user.name}</span>
-            <span className="truncate text-xs text-sidebar-foreground/70">{user.role}</span>
-          </div>
-          <Button variant="ghost" size="icon-sm" onClick={onLogout} aria-label="로그아웃">
-            <LogOut className="size-3.5" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const ICON_BTN = "grid size-11 place-content-center rounded-[10px] hover:bg-muted md:size-10 [&_svg]:size-5";
 
 export function Shell({
   view,
   onSelect,
   title,
-  actions,
+  refresh,
+  session,
   user,
   onLogout,
   hiddenViews,
@@ -181,110 +158,147 @@ export function Shell({
   view: ViewKey;
   onSelect: (v: ViewKey) => void;
   title: string;
-  actions?: React.ReactNode;
-  user: { name: string; role: string };
+  refresh?: React.ReactNode;
+  session: Session;
+  user: User;
   onLogout: () => void;
   hiddenViews?: Set<ViewKey>;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = React.useState(false);
-  const [desktopOpen, setDesktopOpen] = React.useState(() => {
-    if (typeof window === "undefined") return true;
-    return localStorage.getItem("ras.sidebarOpen") !== "0";
-  });
-
-  const toggleDesktop = () => {
-    setDesktopOpen((prev) => {
-      const next = !prev;
-      localStorage.setItem("ras.sidebarOpen", next ? "1" : "0");
-      return next;
-    });
+  const [navOpen, setNavOpen] = React.useState(() => localStorage.getItem("ras.sidebarOpen") !== "0");
+  const [detail, setDetail] = React.useState<DetailHead | null>(null);
+  const [qr, setQr] = React.useState(false);
+  const secondary = NAV_SECONDARY.filter((x) => !hiddenViews?.has(x.key));
+  const ctx = React.useMemo(() => ({ title, setDetail }), [title]);
+  const toggleNav = () => {
+    localStorage.setItem("ras.sidebarOpen", navOpen ? "0" : "1");
+    setNavOpen(!navOpen);
   };
 
+  const accountRows = (close: () => void) => (
+    <>
+      {secondary.map((x) => (
+        <button key={x.key} type="button" className={ROW} onClick={() => { close(); onSelect(x.key); }}>
+          {x.icon}
+          {x.title}
+        </button>
+      ))}
+      <InstallAppButton className={ROW} />
+      <button type="button" className={ROW} onClick={onLogout}>
+        <LogOut />로그아웃
+      </button>
+    </>
+  );
+
+  const tab = (key: ViewKey, label: string, icon: React.ReactNode, on: boolean) => (
+    <button key={key} type="button" onClick={() => onSelect(key)} aria-current={on ? "page" : undefined}
+      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs [&_svg]:size-[22px]", on ? "font-bold text-accent-foreground" : key === "report" ? "font-bold" : "font-medium text-muted-foreground")}>
+      {icon}
+      <span className="leading-4">{label}</span>
+    </button>
+  );
+  const inReport = view === "report" || view === "surveys" || view === "nearmiss" || view === "stopworks";
+
   return (
-    <div
-      className="group/sidebar-wrapper flex min-h-svh w-full bg-sidebar"
-      style={{ ["--sidebar-width" as string]: "calc(var(--spacing) * 60)", ["--header-height" as string]: "calc(var(--spacing) * 12)" }}
-    >
-      {/* 데스크톱 사이드바 (자리 + 고정 패널 2단) — 접으면 폭 0 · 화면 밖으로 슬라이드 */}
-      <div
-        className={cn(
-          "no-print relative hidden bg-transparent transition-[width] duration-200 ease-linear md:block",
-          desktopOpen ? "w-(--sidebar-width)" : "w-0",
-        )}
-      />
-      <div
-        className={cn(
-          "no-print fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) p-2 transition-[left] duration-200 ease-linear md:flex",
-          desktopOpen ? "left-0" : "left-[calc(var(--sidebar-width)*-1)]",
-        )}
-      >
-        <SidebarInner view={view} onSelect={onSelect} user={user} onLogout={onLogout} hiddenViews={hiddenViews} />
-      </div>
-
-      {/* 모바일 오버레이 사이드바 */}
-      {open && (
-        <div className="no-print fixed inset-0 z-50 md:hidden" onMouseDown={() => setOpen(false)}>
-          <div className="absolute inset-0 bg-black/30 supports-backdrop-filter:backdrop-blur-sm" />
-          <div
-            className="absolute inset-y-0 left-0 w-[18rem] p-2"
-            onMouseDown={(e) => e.stopPropagation()}
+    <ShellContext.Provider value={ctx}>
+      <div className="min-h-svh">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-1 border-b bg-background pr-1.5 pl-4 md:h-[60px] md:px-3">
+          <button type="button" className={cn(ICON_BTN, "max-md:hidden")} onClick={toggleNav} aria-label={navOpen ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={navOpen}>
+            <Menu />
+          </button>
+          {detail?.onBack ? (
+            <button type="button" className={cn(ICON_BTN, "-ml-3 md:hidden")} onClick={detail.onBack} aria-label="뒤로">
+              <ChevronLeft className="size-6!" />
+            </button>
+          ) : null}
+          <span className={cn("flex shrink-0 items-center md:ml-1", detail?.onBack && "max-md:hidden")}>
+            <img src="/renewus-logo.png" alt="renewus" className="h-3.5 w-auto md:h-4" />
+            <span className="mx-[11px] h-[18px] w-px bg-field" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 truncate text-base font-bold md:text-[17px]">
+            <span className="md:hidden">{(detail?.onBack && detail.title) || title}</span>
+            <span className="hidden md:inline">위험성평가</span>
+          </span>
+          <SessionTimer session={session} className="max-md:hidden" />
+          {refresh}
+          <Popup
+            label="계정 메뉴"
+            triggerClassName="hidden h-10 items-center gap-2 rounded-[10px] px-2.5 text-sm font-bold hover:bg-muted md:flex"
+            trigger={<><UserRound className="size-5" />{user.name}<span className="font-medium text-muted-foreground">{user.role}</span><ChevronDown className="size-4" /></>}
           >
-            <div className="relative size-full overflow-hidden rounded-2xl shadow-xl ring-1 ring-foreground/5">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="absolute top-2 right-2 z-10"
-                onClick={() => setOpen(false)}
-                aria-label="메뉴 닫기"
-              >
-                <X />
-              </Button>
-              <SidebarInner
-                view={view}
-                onSelect={(v) => {
-                  onSelect(v);
-                  setOpen(false);
-                }}
-                user={user}
-                onLogout={onLogout}
-                hiddenViews={hiddenViews}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      <main
-        data-slot="app-main"
-        className={cn("relative flex w-full flex-1 flex-col bg-background md:m-2 md:ml-0 md:rounded-2xl md:shadow-sm")}
-      >
-        <header className="no-print sticky top-0 z-20 h-(--header-height) shrink-0 rounded-t-2xl border-b bg-background/95 supports-backdrop-filter:backdrop-blur">
-          <div className="flex h-full w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden md:inline-flex"
-              onClick={toggleDesktop}
-              aria-label={desktopOpen ? "사이드바 접기" : "사이드바 펼치기"}
-            >
-              {desktopOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
-            </Button>
-            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="메뉴 열기">
-              <PanelLeftOpen />
-            </Button>
-            <h1 className="font-heading truncate text-base font-medium">{title}</h1>
-            <div className="ml-auto flex items-center gap-2">{actions}</div>
+            {accountRows}
+          </Popup>
+          <div className="md:hidden">
+            <Popup label="더보기" triggerClassName={ICON_BTN} trigger={<EllipsisVertical />}>
+              {(close) => (
+                <>
+                  <div className="px-3 pt-2 pb-1 text-sm text-muted-foreground"><b className="text-foreground">{user.name}</b> · {user.role}</div>
+                  <SessionTimer session={session} className="h-11 w-full px-3 text-[15px] [&>button]:ml-auto" />
+                  {accountRows(close)}
+                </>
+              )}
+            </Popup>
           </div>
         </header>
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div data-slot="app-content" className="flex flex-col gap-4 px-4 py-4 md:gap-6 md:py-6 lg:px-6">
-              {children}
+
+        <div className="flex">
+          <SideNav view={view} onSelect={onSelect} open={navOpen} secondary={secondary} />
+          <main data-slot="app-main" className="@container/main min-w-0 flex-1">
+            <div data-slot="app-content" className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
+              {view === "menu" ? (
+                <MenuPage groups={NAV_GROUPS} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
+              ) : (
+                children
+              )}
             </div>
-          </div>
+          </main>
         </div>
-      </main>
+
+        {!detail && (
+          <nav aria-label="주 메뉴" className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center border-t bg-background px-2 pt-0.5 pb-[calc(2px+max(0px,env(safe-area-inset-bottom)-12px))] md:hidden">
+            {tab("dashboard", "할 일", <ChartNoAxesColumn />, view === "dashboard")}
+            {tab("assessments", "평가", <ListChecks />, view === "assessments")}
+            {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><TriangleAlert /></span>, inReport)}
+            {tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", "highrisk"].includes(view))}
+          </nav>
+        )}
+
+        <Dialog open={qr} onClose={() => setQr(false)}>
+          <DialogHeader><DialogTitle>RAS 접속 QR코드</DialogTitle></DialogHeader>
+          <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="mx-auto w-56" />
+        </Dialog>
+      </div>
+    </ShellContext.Provider>
+  );
+}
+
+/** 휴대폰 '전체' — 모든 메뉴를 한 화면에 */
+function MenuPage({ groups, user, session, onSelect, onQr, rows }: { groups: typeof NAV_GROUPS; user: User; session: Session; onSelect: (v: ViewKey) => void; onQr: () => void; rows: React.ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-xl space-y-3">
+      <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-2.5 ring-1 ring-border">
+        <span className="grid size-10 shrink-0 place-content-center rounded-full bg-accent text-accent-foreground"><UserRound className="size-5" /></span>
+        <span className="min-w-0 flex-1"><b className="block truncate">{user.name}</b><span className="text-xs text-muted-foreground">{user.role}</span></span>
+        <SessionTimer session={session} />
+      </div>
+      {groups.map((g) => (
+        <section key={g.label} className="space-y-1.5">
+          <h2 className="text-sm font-bold text-muted-foreground">{g.label}</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {g.items.map((x) => (
+              <button key={x.key} type="button" onClick={() => onSelect(x.key)} className="flex h-12 items-center gap-2.5 rounded-xl bg-card px-3.5 text-left text-[15px] font-bold whitespace-nowrap ring-1 ring-border active:bg-muted max-[359px]:px-2.5 max-[359px]:text-sm [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-accent-foreground">
+                {x.icon}
+                {x.title}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      <div className="rounded-2xl bg-card p-1 ring-1 ring-border">
+        <button type="button" className={ROW} onClick={onQr}><QrCode />접속 QR코드</button>
+        {rows}
+      </div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { EducationContinuousSheet, EducationSheet } from "@/print/EducationSheet
 import { EducationSignPopup } from "@/pages/EducationSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
 import { educationFullySigned, signedEducationAttendees, type Education } from "@/lib/routine";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function EducationPreview({
@@ -30,6 +31,7 @@ export function EducationPreview({
   onEdit: () => void;
 }) {
   const { signRoutine, identity } = useStore();
+  useDetailHead();
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canSignPermission && (!education.locked || identity.role === "admin");
   const signed = signedEducationAttendees(education);
@@ -42,7 +44,7 @@ export function EducationPreview({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">교육일지 미리보기</div>
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">교육일지 미리보기</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {education.date || "일자 미입력"} {education.startTime}~{education.endTime}
               <Badge variant="outline" className="font-normal">
@@ -62,9 +64,7 @@ export function EducationPreview({
           >
             <Signature className="size-3.5" /> 서명하기
           </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => window.print()} aria-label="인쇄" title="인쇄">
-            <Printer />
-          </Button>
+          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
           <Button
             variant="outline"
             onClick={onEdit}

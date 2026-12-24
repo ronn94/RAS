@@ -1,10 +1,9 @@
 import * as React from "react";
-import { ImageOff, Printer, ShieldAlert, SlidersHorizontal } from "lucide-react";
+import { Camera, Printer, ShieldAlert } from "lucide-react";
 import {
-  Badge,
   Button,
   Card,
-  CardContent,
+  Checkbox,
   Dialog,
   DialogFooter,
   DialogHeader,
@@ -13,37 +12,51 @@ import {
   Input,
   Label,
   Select,
-  Table,
-  TBody,
-  TD,
-  TH,
-  THead,
-  TR,
   Textarea,
 } from "@/components/ui";
-import { PhotoSlot, PhotoThumb } from "@/components/photo";
+import { PhotoSlot, usePhotoUrl } from "@/components/photo";
 import { ScoreSelect } from "@/components/fields";
+import { FilterPills, PageHead } from "@/components/pageHead";
+import { RiskChange, RowBadge } from "@/components/rowEditor";
 import { PhotoSheet, type SheetEntry } from "@/print/PhotoSheet";
-import { isHighRisk, riskAfter, riskBadgeClass, riskBefore } from "@/lib/risk";
+import { getRiskThreshold, isHighRisk } from "@/lib/risk";
 import type { RiskItem } from "@/lib/types";
-import { classNames, codeLabel } from "@/lib/settings";
+import { classNames } from "@/lib/settings";
 import { useStore } from "@/store";
 
-const statusBadge = (s: RiskItem["status"]) =>
-  s === "개선완료"
-    ? "bg-secondary text-secondary-foreground"
-    : s === "조치중"
-      ? "bg-accent text-accent-foreground"
-      : "bg-destructive/10 text-destructive";
+export type HighRiskFilter = "all" | "open" | "nophoto" | "nomeasure";
+const TEST: Record<HighRiskFilter, (r: RiskItem) => boolean> = {
+  all: () => true,
+  open: (r) => r.status !== "개선완료",
+  nophoto: (r) => !r.beforePhoto || !r.afterPhoto,
+  nomeasure: (r) => !r.measure.trim(),
+};
 
-export function HighRiskPage() {
+/** 카드 안의 사진 — 없으면 '올리기' 자리를 보여 준다 */
+function CardPhoto({ id, label, after }: { id?: string; label: string; after?: boolean }) {
+  const url = usePhotoUrl(id);
+  if (!url)
+    return (
+      <span className="flex h-28 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-[#a9b3b8] bg-[#f7f9f9] text-[13px] font-bold text-muted-foreground md:h-40">
+        <Camera className="size-5" />
+        {label} 사진 없음
+      </span>
+    );
+  return (
+    <span className="relative block h-28 min-w-0 flex-1 overflow-hidden rounded-[10px] bg-muted md:h-40">
+      <img src={url} alt={`${label} 사진`} loading="lazy" className="size-full object-cover" />
+      <span className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-bold text-white ${after ? "bg-[#0a6b4b]" : "bg-ink"}`}>{label}</span>
+    </span>
+  );
+}
+
+export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter }) {
   const { assessments, updateRow, settings, canEdit, canUploadPhoto } = useStore();
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [editId, setEditId] = React.useState<string | null>(null);
   const [fClass, setFClass] = React.useState("");
-  const [fStatus, setFStatus] = React.useState("");
-  const [fSubProcess, setFSubProcess] = React.useState("");
-  const [fNoPhoto, setFNoPhoto] = React.useState(false);
+  const [show, setShow] = React.useState<HighRiskFilter>(initialFilter ?? "all");
+  const [fProcess, setFProcess] = React.useState("");
   const [q, setQ] = React.useState("");
 
   const all: SheetEntry[] = React.useMemo(
@@ -54,16 +67,14 @@ export function HighRiskPage() {
     [assessments],
   );
 
-  const subProcesses = React.useMemo(
-    () => [...new Set(all.map((e) => e.row.subProcess).filter(Boolean))],
-    [all],
-  );
+  const processes = [...new Set(all.map((e) => e.assessment.process).filter(Boolean))];
+  const count = (k: HighRiskFilter) => all.filter((e) => TEST[k](e.row)).length;
 
   const entries = all.filter(({ assessment, row }) => {
     if (fClass && row.hazardClass !== fClass) return false;
-    if (fStatus && row.status !== fStatus) return false;
-    if (fSubProcess && row.subProcess !== fSubProcess) return false;
-    if (fNoPhoto && row.beforePhoto && row.afterPhoto) return false;
+    if (fProcess && assessment.process !== fProcess) return false;
+    // 고치는 중인 항목은 조건에서 벗어나도 자리를 지킨다
+    if (row.id !== editId && !TEST[show](row)) return false;
     if (q) {
       const hay = [row.code, row.hazard, row.measure, row.improveContent, assessment.process].join(" ").toLowerCase();
       if (!hay.includes(q.toLowerCase())) return false;
@@ -72,9 +83,10 @@ export function HighRiskPage() {
   });
 
   // 평가코드 순 정렬 (사용자 확정: 출력 순서 = 평가코드순)
-  const sorted = [...entries].sort((a, b) => a.row.code.localeCompare(b.row.code, "ko", { numeric: true }));
-
-  const printEntries = sorted.filter((e) => selected.has(e.row.id));
+  const byCode = [...entries].sort((a, b) => a.row.code.localeCompare(b.row.code, "ko", { numeric: true }));
+  const printEntries = byCode.filter((e) => selected.has(e.row.id));
+  // 화면에서는 아직 개선되지 않은 항목을 앞에 둔다
+  const sorted = [...byCode.filter((e) => TEST.open(e.row)), ...byCode.filter((e) => !TEST.open(e.row))];
   const editing = all.find((e) => e.row.id === editId) ?? null;
 
   const toggle = (id: string) =>
@@ -92,236 +104,82 @@ export function HighRiskPage() {
     void updateRow(entry.assessment.id, entry.row.id, p);
 
   return (
-    <div className="space-y-4">
-      <div className="no-print flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-        <div className="min-w-0 flex-1">
-          <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-            위험성 8점 이상 항목을 모든 평가표에서 자동으로 불러옵니다. 개선 전·후 사진을 첨부하고 선택 항목을
-            사진대지로 출력하세요.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            size="icon-lg"
-            disabled={printEntries.length === 0}
-            onClick={() => window.print()}
-            aria-label={`선택 ${printEntries.length}건 PDF 출력`}
-          >
-            <Printer />
-          </Button>
-        </div>
-      </div>
-
-      {/* 필터 */}
-      <div className="no-print flex flex-nowrap items-center gap-1.5 sm:gap-2">
-        <Input
-          className="h-9 w-0 min-w-0 flex-1 sm:w-80 sm:flex-none"
-          placeholder="검색…"
-          title="평가코드·위험내용·개선대책 검색"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fSubProcess} onChange={(e) => setFSubProcess(e.target.value)}>
-          <option value="">공정</option>
-          {subProcesses.map((sp) => (
-            <option key={sp} value={sp}>
-              {sp}
-            </option>
-          ))}
-        </Select>
-        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fClass} onChange={(e) => setFClass(e.target.value)}>
-          <option value="">분류</option>
-          {classNames(settings).map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </Select>
-        <Select className="h-9 w-0 min-w-0 flex-1 pl-2 pr-6 text-[13px] sm:w-auto sm:flex-none sm:px-3 sm:text-sm" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
-          <option value="">상태</option>
-          {settings.statuses.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
-        <Button
-          variant={fNoPhoto ? "default" : "outline"}
-          size="icon-lg"
-          className="shrink-0"
-          onClick={() => setFNoPhoto((v) => !v)}
-          aria-label="사진 미첨부만 보기"
-        >
-          <ImageOff />
+    <div className="space-y-3 md:space-y-4">
+      <PageHead desc={`위험성 ${getRiskThreshold()}점 이상 ${all.length}건 · 사진을 넣고 골라서 사진대지로 인쇄합니다`} className="max-md:hidden">
+        <Button variant="outline" disabled={!sorted.length} onClick={toggleAll}>{allSelected ? "모두 해제" : "모두 고르기"}</Button>
+        <Button disabled={printEntries.length === 0} onClick={() => window.print()}>
+          <Printer />
+          {printEntries.length ? `고른 ${printEntries.length}건 사진대지 인쇄` : "사진대지 인쇄"}
         </Button>
-        <span className="hidden shrink-0 text-sm text-muted-foreground sm:inline">총 {sorted.length}건</span>
+      </PageHead>
+
+      <div className="no-print flex flex-wrap items-center gap-2">
+        <FilterPills<HighRiskFilter>
+          className="max-md:order-2 max-md:w-full"
+          value={show}
+          onChange={setShow}
+          items={[
+            { key: "all", label: "전체", count: count("all") },
+            { key: "open", label: "개선 전", count: count("open") },
+            { key: "nophoto", label: "사진 없음", count: count("nophoto") },
+            ...(count("nomeasure") ? [{ key: "nomeasure" as const, label: "대책 없음", count: count("nomeasure") }] : []),
+          ]}
+        />
+        <span className="flex-1 max-md:hidden" />
+        <Input type="search" className="max-md:w-0 max-md:min-w-0 max-md:flex-1 md:order-3 md:w-56" placeholder="위험 내용, 코드 찾기" aria-label="위험 내용, 코드 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Select className="max-md:w-28" value={fProcess} onChange={(e) => setFProcess(e.target.value)} aria-label="공정">
+          <option value="">공정 전체</option>
+          {processes.map((x) => <option key={x} value={x}>{x}</option>)}
+        </Select>
+        <Select className="max-md:hidden" value={fClass} onChange={(e) => setFClass(e.target.value)} aria-label="위험분류">
+          <option value="">분류 전체</option>
+          {classNames(settings).map((c) => <option key={c} value={c}>{c}</option>)}
+        </Select>
       </div>
 
-      {/* 데스크톱 표 */}
-      <Card className="no-print hidden py-0 shadow-xs md:block">
-        <CardContent className="p-0">
-          {sorted.length === 0 ? (
-            <EmptyState icon={<ShieldAlert className="size-6 text-muted-foreground" />}>
-              고위험군(8점 이상) 항목이 없습니다.
-            </EmptyState>
-          ) : (
-            <div className="scroll-slim max-h-[calc(100svh-20rem)] overflow-auto">
-              <Table className="min-w-[1100px] [&_:is(th,td)]:px-3">
-                <THead className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
-                  <TR className="hover:bg-transparent">
-                    <TH className="w-10">
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-[var(--primary)]"
-                        checked={allSelected}
-                        onChange={toggleAll}
-                        aria-label="전체 선택"
-                      />
-                    </TH>
-                    <TH className="w-28">평가코드</TH>
-                    <TH className="w-40">대상시설 · 공정</TH>
-                    <TH className="w-28">세부공정</TH>
-                    <TH className="w-24">위험분류</TH>
-                    <TH>위험내용</TH>
-                    <TH className="w-20 text-center">개선 전</TH>
-                    <TH className="w-20 text-center">개선 후</TH>
-                    <TH className="w-24 text-center">사진</TH>
-                    <TH className="w-24 text-center">상태</TH>
-                    <TH className="w-20" />
-                  </TR>
-                </THead>
-                <TBody>
-                  {sorted.map((e) => {
-                    const before = riskBefore(e.row);
-                    const after = riskAfter(e.row);
-                    return (
-                      <TR
-                        key={e.row.id}
-                        className="cursor-pointer"
-                        data-state={selected.has(e.row.id) ? "selected" : undefined}
-                        onClick={() => setEditId(e.row.id)}
-                      >
-                        <TD onClick={(ev) => ev.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            className="size-4 accent-[var(--primary)]"
-                            checked={selected.has(e.row.id)}
-                            onChange={() => toggle(e.row.id)}
-                            aria-label={`${e.row.code} 선택`}
-                          />
-                        </TD>
-                        <TD className="font-medium tabular-nums">{e.row.code || "-"}</TD>
-                        <TD className="text-muted-foreground">
-                          <span className="block truncate">{e.assessment.facility || "-"}</span>
-                          <span className="block truncate text-xs">{e.assessment.process || "-"}</span>
-                        </TD>
-                        <TD className="text-muted-foreground">{e.row.subProcess || "-"}</TD>
-                        <TD>
-                          <Badge variant="outline" className="font-normal">
-                            {e.row.hazardClass || "-"}
-                          </Badge>
-                          {/* 위험코드는 열을 늘리지 않고 분류 배지 아래에 붙인다 */}
-                          {e.row.hazardCode && (
-                            <span
-                              className="mt-0.5 block text-xs text-muted-foreground tabular-nums"
-                              title={codeLabel(settings, e.row.hazardCode)}
-                            >
-                              {e.row.hazardCode}
-                            </span>
-                          )}
-                        </TD>
-                        <TD className="max-w-md truncate whitespace-normal">{e.row.hazard || "-"}</TD>
-                        <TD className="text-center">
-                          <Badge className={riskBadgeClass(before)}>{before ?? "-"}</Badge>
-                        </TD>
-                        <TD className="text-center">
-                          <Badge className={riskBadgeClass(after)}>{after ?? "-"}</Badge>
-                        </TD>
-                        <TD>
-                          <div className="flex justify-center gap-1">
-                            <PhotoThumb id={e.row.beforePhoto} className="size-8" />
-                            <PhotoThumb id={e.row.afterPhoto} className="size-8" />
-                          </div>
-                        </TD>
-                        <TD className="text-center">
-                          <Badge className={statusBadge(e.row.status)}>{e.row.status}</Badge>
-                        </TD>
-                        <TD onClick={(ev) => ev.stopPropagation()}>
-                          <Button
-                            variant="outline"
-                            size="icon-sm"
-                            onClick={() => setEditId(e.row.id)}
-                            aria-label="사진·개선내용 관리"
-                          >
-                            <SlidersHorizontal className="size-3.5" />
-                          </Button>
-                        </TD>
-                      </TR>
-                    );
-                  })}
-                </TBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 모바일 카드 */}
-      <div className="no-print space-y-3 md:hidden">
-        {sorted.length === 0 ? (
-          <Card className="shadow-xs">
-            <CardContent>
-              <EmptyState icon={<ShieldAlert className="size-6 text-muted-foreground" />}>
-                고위험군(8점 이상) 항목이 없습니다.
-              </EmptyState>
-            </CardContent>
-          </Card>
-        ) : (
-          sorted.map((e) => (
-            <Card key={e.row.id} className="shadow-xs" data-size="sm">
-              <CardContent className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 accent-[var(--primary)]"
-                    checked={selected.has(e.row.id)}
-                    onChange={() => toggle(e.row.id)}
-                    aria-label={`${e.row.code} 선택`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium tabular-nums">{e.row.code || "-"}</span>
-                      <Badge variant="outline" className="font-normal">
-                        {e.row.hazardClass || "-"}
-                        {e.row.hazardCode ? ` · ${codeLabel(settings, e.row.hazardCode)}` : ""}
-                      </Badge>
-                      <Badge className={statusBadge(e.row.status)}>{e.row.status}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm">{e.row.hazard || "-"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {e.assessment.facility || "-"} · {e.assessment.process || "-"}
-                    </p>
-                  </div>
-                </div>
+      {sorted.length === 0 ? (
+        <Card className="no-print py-0">
+          <EmptyState icon={<ShieldAlert className="size-6 text-muted-foreground" />}>{all.length ? "조건에 맞는 항목이 없습니다." : "고위험군 항목이 없습니다."}</EmptyState>
+        </Card>
+      ) : (
+        <div className="no-print grid gap-3 @2xl/main:grid-cols-2 @5xl/main:grid-cols-3 md:gap-4">
+          {sorted.map((e) => {
+            const on = selected.has(e.row.id);
+            return (
+              <article key={e.row.id} className={`relative flex flex-col gap-2.5 rounded-2xl bg-card px-4 py-3 ${on ? "ring-2 ring-[#00a875]" : "ring-1 ring-border"}`}>
                 <div className="flex items-center gap-2">
-                  <Badge className={riskBadgeClass(riskBefore(e.row))}>개선 전 {riskBefore(e.row) ?? "-"}</Badge>
-                  <span className="text-muted-foreground">→</span>
-                  <Badge className={riskBadgeClass(riskAfter(e.row))}>개선 후 {riskAfter(e.row) ?? "-"}</Badge>
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    className="ml-auto"
-                    onClick={() => setEditId(e.row.id)}
-                    aria-label="사진·개선내용 관리"
-                  >
-                    <SlidersHorizontal className="size-3.5" />
-                  </Button>
+                  {/* 체크 칸은 누르는 자리를 넓게 둔다 */}
+                  <label className="relative z-10 -my-2 -ml-2 grid size-10 shrink-0 cursor-pointer place-content-center">
+                    <Checkbox checked={on} onChange={() => toggle(e.row.id)} aria-label={`${e.row.code || e.row.hazard} 고르기`} />
+                  </label>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground"><b className="text-foreground tabular-nums">{e.row.code || "-"}</b> · {e.assessment.process || "-"}</span>
+                  <RiskChange row={e.row} />
                 </div>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
+                {/* 카드 어디를 눌러도 사진·개선내용 창이 열린다 */}
+                <button type="button" onClick={() => setEditId(e.row.id)} className="text-left text-[15px] leading-snug font-bold break-keep after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/40">{e.row.hazard || "(위험내용 없음)"}</button>
+                <span className="mt-auto flex gap-2">
+                  <CardPhoto id={e.row.beforePhoto} label="개선 전" />
+                  <CardPhoto id={e.row.afterPhoto} label="개선 후" after />
+                </span>
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="shrink-0 text-muted-foreground">대책</span>
+                  <span className="min-w-0 flex-1 truncate">{e.row.improveContent || e.row.measure || "-"}</span>
+                  {TEST.open(e.row) && <RowBadge status={e.row.status} />}
+                </span>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 휴대폰 — 하나라도 고르면 아래에 인쇄 줄이 뜬다 */}
+      {printEntries.length > 0 && (
+        <div className="no-print m-0! fixed inset-x-3 bottom-[calc(62px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-2xl bg-ink p-2 pl-4 text-white shadow-xl md:hidden">
+          <b className="flex-1 text-sm">{printEntries.length}건 골랐습니다</b>
+          <button type="button" className="h-11 px-2 text-sm font-bold" onClick={() => setSelected(new Set())}>해제</button>
+          <Button onClick={() => window.print()}><Printer />사진대지</Button>
+        </div>
+      )}
 
       {/* 관리 다이얼로그 */}
       <Dialog open={!!editing} onClose={() => setEditId(null)} className="sm:max-w-2xl">
@@ -378,7 +236,7 @@ export function HighRiskPage() {
                     kind="p"
                     value={editing.row.p2}
                     onChange={(v) => patch(editing, { p2: v })}
-                    className="h-8 bg-input/50"
+                    className="h-11 rounded-[10px] border-field bg-background md:h-10"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -387,7 +245,7 @@ export function HighRiskPage() {
                     kind="s"
                     value={editing.row.s2}
                     onChange={(v) => patch(editing, { s2: v })}
-                    className="h-8 bg-input/50"
+                    className="h-11 rounded-[10px] border-field bg-background md:h-10"
                   />
                 </div>
                 <div className="space-y-1.5">

@@ -31,11 +31,13 @@ import { InspectionSheet } from "@/print/InspectionSheet";
 import { InspectionPhotoSheet, type PhotoLayout } from "@/print/InspectionPhotoSheet";
 import { classOfCode, inspectionMoved } from "@/lib/settings";
 import { emptyAttendee, emptyInspectionItem, emptyRow, type Inspection, type RiskItem } from "@/lib/types";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { cn } from "@/lib/utils";
 
 export function InspectionDetail({ inspection, onBack }: { inspection: Inspection; onBack: () => void }) {
   const { assessments, saveAssessment, saveInspection, settings, canEdit, canDelete } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<Inspection>(inspection);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -149,31 +151,22 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            size="icon-lg"
             disabled={!canEdit || selected.size === 0}
             onClick={() => setMoveOpen(true)}
             aria-label="위험성평가표로 이관"
             title="선택 항목을 위험성평가표로 이관"
-          >
-            <ArrowRightLeft />
-          </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => print("1x2")} aria-label="사진대지 1X2 인쇄" title="사진대지 1X2 (한 장에 2건)">
-            <Images />
-          </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => print("2x2")} aria-label="사진대지 2X2 인쇄" title="사진대지 2X2 (한 장에 4건)">
-            <Images className="scale-90" />
-          </Button>
-          <Button variant="outline" size="icon-lg" onClick={() => print("form")} aria-label="조사표 인쇄" title="순회점검 조사표">
-            <Printer />
-          </Button>
+          ><ArrowRightLeft />평가표로 이관</Button>
+          <Button variant="outline" onClick={() => print("1x2")} aria-label="사진대지 1X2 인쇄" title="사진대지 1X2 (한 장에 2건)"><Images />사진대지 1×2</Button>
+          <Button variant="outline" onClick={() => print("2x2")} aria-label="사진대지 2X2 인쇄" title="사진대지 2X2 (한 장에 4건)"><Images />사진대지 2×2</Button>
+          <Button variant="outline" onClick={() => print("form")} aria-label="조사표 인쇄" title="순회점검 조사표"><Printer />인쇄</Button>
         </div>
       </div>
 
       {/* 기본정보 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label>시설명</Label>
@@ -195,7 +188,7 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
       </Card>
 
       {/* 발굴 유해·위험 작업 및 요인 */}
-      <Card className="no-print py-0 shadow-xs">
+      <Card className="no-print py-0">
         <CardContent className="p-0">
           <TableWrap>
             <Table>
@@ -305,7 +298,7 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
       </Card>
 
       {/* 참석자 명단 — 교육일지와 같은 체크 방식. 소속은 설정의 부서로 채운다 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>참석자 명단</CardTitle>
           <CardDescription>체크한 사람이 명단에 오릅니다. 서명은 인쇄한 뒤 수기로 받습니다.</CardDescription>

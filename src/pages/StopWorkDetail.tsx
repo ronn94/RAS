@@ -44,6 +44,7 @@ import {
   type StopWork,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const STOP_TONE: Record<string, string> = {
@@ -63,6 +64,7 @@ export function StopWorkDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { assessments, saveAssessment, saveStopWork, canStopWork, canUploadPhoto, identity, settings } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<StopWork>(stopWork);
   const [saving, setSaving] = React.useState(false);
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -156,7 +158,7 @@ export function StopWorkDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">
               {isNew ? "새 작업중지 요청서" : `접수번호 ${draft.no || "-"}`}
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -177,25 +179,18 @@ export function StopWorkDetail({
             <>
               <Button
                 variant="outline"
-                size="icon-lg"
                 onClick={() => print("order")}
                 aria-label="작업중지명령서 인쇄"
                 title="작업중지명령서 (현장 게시용 · 컬러)"
-              >
-                <OctagonAlert />
-              </Button>
+              ><OctagonAlert />명령서</Button>
               <Button
                 variant="outline"
-                size="icon-lg"
                 onClick={() => print("request")}
                 aria-label="작업중지 요청서 인쇄"
                 title="작업중지 요청서 인쇄 · PDF"
-              >
-                <Printer />
-              </Button>
+              ><Printer />요청서</Button>
               <Button
                 variant="outline"
-                size="icon-lg"
                 disabled={!isAdmin || moved}
                 onClick={() => setMoveOpen(true)}
                 aria-label="위험성평가표로 이관"
@@ -206,9 +201,7 @@ export function StopWorkDetail({
                       ? "위험성평가표로 이관"
                       : "이관은 관리자만 할 수 있습니다"
                 }
-              >
-                <Send />
-              </Button>
+              ><Send />평가표로 이관</Button>
             </>
           )}
           <Button disabled={!canWrite || saving || missing.length > 0} onClick={() => void submit()}>
@@ -232,7 +225,7 @@ export function StopWorkDetail({
       )}
 
       {/* 접수 정보 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>접수</CardTitle>
         </CardHeader>
@@ -272,7 +265,7 @@ export function StopWorkDetail({
       </Card>
 
       {/* 요청 내용 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>작업중지 요청</CardTitle>
         </CardHeader>
@@ -351,7 +344,7 @@ export function StopWorkDetail({
       </Card>
 
       {/* 조치·재개 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>조치 및 작업재개</CardTitle>
         </CardHeader>
@@ -422,7 +415,7 @@ export function StopWorkDetail({
       </Card>
 
       {/* 작업중지명령서 (현장 게시물) */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <OctagonAlert className="size-4 text-destructive" /> 작업중지명령서 (현장 게시용)
@@ -463,7 +456,7 @@ export function StopWorkDetail({
       </Card>
 
       {/* 현장 사진 */}
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>현장 사진 (조치 전·후)</CardTitle>
         </CardHeader>

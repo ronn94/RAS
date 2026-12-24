@@ -83,9 +83,9 @@ export function PhotoSlot({
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-1">
+        <span className="text-xs font-medium whitespace-nowrap text-muted-foreground">{label}</span>
+        <div className="ml-auto flex items-center [&>button]:size-8">
           {photoId && (
             <Button
               variant="ghost"

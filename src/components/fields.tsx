@@ -217,7 +217,7 @@ export function ProcessSelect({
     <select
       disabled={disabled}
       className={cn(
-        "flex h-8 w-full items-center rounded-2xl border border-transparent bg-input/50 px-2.5 text-base transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm disabled:cursor-not-allowed disabled:opacity-50",
+        "flex h-11 w-full items-center rounded-[10px] border border-field bg-background px-2.5 md:h-10 text-base transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       value={value}

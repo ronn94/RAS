@@ -16,7 +16,7 @@
  * 자동으로 켜진 달은 눌러도 꺼지지 않는다(기록이 정본이다). 대신 다른 달은 자유롭게 켜고 끈다.
  */
 import * as React from "react";
-import { CalendarPlus, Check, Info, Pencil, Printer, Trash2 } from "lucide-react";
+import { CalendarPlus, Check, Pencil, Printer, Trash2 } from "lucide-react";
 import {
   Badge,
   Button,
@@ -52,6 +52,7 @@ import {
   type PlanRow,
 } from "@/lib/annualPlan";
 import { PdfAttachmentCell } from "@/components/pdfAttachment";
+import { PageHead, ProgressBar } from "@/components/pageHead";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
 
@@ -80,6 +81,8 @@ export function AnnualPlanPage() {
   const [newYear, setNewYear] = React.useState(String(new Date().getFullYear()));
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  /** 휴대폰 — 달마다 보기(기본)와 12개월 표 */
+  const [table, setTable] = React.useState(false);
 
   const current = annualPlans.find((p) => p.year === (year ?? years[0])) ?? null;
   const [draft, setDraft] = React.useState<AnnualPlan | null>(null);
@@ -159,14 +162,9 @@ export function AnnualPlanPage() {
     <div>
       {/* 화면 전용 — 인쇄할 때는 통째로 숨기고 아래 인쇄 서식만 찍는다 */}
       <div className="no-print space-y-4">
-        <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 [&>*:last-child]:shrink-0">
-          <p className="mt-1 min-w-0 flex-1 text-xs leading-snug text-muted-foreground line-clamp-2 sm:text-sm sm:line-clamp-none">
-            한 해의 위험성평가 추진 일정과 실적입니다. 순회점검·설문지·평가표·실시서에 쌓인 기록은 실적에 자동으로
-            반영됩니다.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
+        <PageHead desc="순회점검·설문지·평가표·실시서에 쌓인 기록은 실적에 자동으로 반영됩니다.">
             {years.length > 0 && !editing && (
-              <Select className="h-9" value={String(year ?? years[0])} onChange={(e) => setYear(Number(e.target.value))}>
+              <Select  value={String(year ?? years[0])} onChange={(e) => setYear(Number(e.target.value))}>
                 {years.map((y) => (
                   <option key={y} value={y}>
                     {y}년
@@ -177,13 +175,10 @@ export function AnnualPlanPage() {
             {draft && !editing && (
               <Button
                 variant="outline"
-                size="icon-lg"
                 onClick={() => window.print()}
                 aria-label="연간계획표 인쇄"
                 title="연간계획표 인쇄 (A4 가로 1장)"
-              >
-                <Printer />
-              </Button>
+              ><Printer />인쇄</Button>
             )}
             {/* 등록과 수정은 따로 둔다 — 보기 화면에서는 고칠 수 없다 */}
             {draft && canEdit && !editing && (
@@ -201,17 +196,16 @@ export function AnnualPlanPage() {
                 <CalendarPlus className="size-3.5" /> 연도 등록
               </Button>
             )}
-          </div>
-        </div>
+        </PageHead>
 
         {loading ? (
-          <Card className="py-0 shadow-xs">
+          <Card className="py-0">
             <CardContent className="p-0">
               <EmptyState>불러오는 중…</EmptyState>
             </CardContent>
           </Card>
         ) : !draft ? (
-          <Card className="py-0 shadow-xs">
+          <Card className="py-0">
             <CardContent className="p-0">
               <EmptyState icon={<CalendarPlus className="size-6 text-muted-foreground" />}>
                 {canEdit
@@ -230,41 +224,28 @@ export function AnnualPlanPage() {
               </div>
             )}
 
-            {/* 요약 — 전체 이행률과 결재자 */}
-            <Card className="shadow-xs">
-              <CardContent className="flex flex-wrap items-end justify-between gap-4 pt-6">
-                <div className="flex items-center gap-6">
-                  <div>
-                    <p className="text-xs text-muted-foreground">{draft.year}년 전체 이행률</p>
-                    <p className="font-heading text-2xl font-semibold tabular-nums">
-                      {overall === null ? "-" : `${overall}%`}
-                    </p>
-                  </div>
-                  <p className="max-w-md text-xs text-muted-foreground">
-                    <Info className="mr-1 inline size-3.5" />
-                    계획한 달 수 대비 실제로 실시한 달 수입니다(100% 상한). 계획을 표시하지 않은 줄은 계산에서
-                    뺍니다.
-                  </p>
+            {/* 요약 — 전체 이행률 */}
+            <Card className="py-3.5">
+              <CardContent className="flex items-center gap-4 px-4">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="flex items-baseline gap-2"><span className="flex-1 text-sm text-muted-foreground">{draft.year}년 전체 이행률</span><b className="text-xl tabular-nums">{overall === null ? "-" : `${overall}%`}</b></p>
+                  <ProgressBar value={overall ?? 0} />
+                  <p className="text-xs text-muted-foreground max-md:hidden">계획한 달 수 대비 실제로 실시한 달 수입니다(100% 상한). 계획을 표시하지 않은 줄은 계산에서 뺍니다.</p>
                 </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  {editing && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={!canDelete}
-                      className="mb-1 text-destructive hover:text-destructive"
-                      onClick={() => setDeleteOpen(true)}
-                      aria-label="이 연도 계획표 삭제"
-                      title="이 연도 계획표 삭제"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  )}
-                </div>
+                {editing && (
+                  <Button variant="destructive" disabled={!canDelete} onClick={() => setDeleteOpen(true)}><Trash2 />계획표 삭제</Button>
+                )}
               </CardContent>
             </Card>
 
-            <Card className="py-0 shadow-xs">
+            {!editing && (
+              <div className="space-y-3 md:hidden">
+                {!table && <MonthView plan={draft} auto={auto} />}
+                <Button variant="outline" size="lg" className="w-full" onClick={() => setTable((v) => !v)}>{table ? "달마다 보기" : "12개월 표로 보기"}</Button>
+              </div>
+            )}
+
+            <Card className={cn("py-0", !editing && !table && "max-md:hidden")}>
               <CardContent className="p-0">
                 <PlanTable
                   plan={draft}
@@ -276,7 +257,7 @@ export function AnnualPlanPage() {
               </CardContent>
             </Card>
 
-            <p className="text-xs text-muted-foreground">
+            <p className={cn("text-xs text-muted-foreground", !editing && !table && "max-md:hidden")}>
               <span className="mr-1 inline-block size-2.5 rounded-full ring-1 ring-foreground/40 align-middle" /> 계획 ·
               <span className="mx-1 inline-block size-2.5 rounded-full bg-series-1 align-middle" /> 자동 집계된 실적 ·
               <span className="mx-1 inline-block size-2.5 rounded-full bg-foreground align-middle" /> 손으로 표시한 실적
@@ -342,6 +323,45 @@ export function AnnualPlanPage() {
   );
 }
 
+/** 휴대폰 — 달을 고르면 그 달에 계획했거나 실시한 일만 보여 준다. 처음에는 이번 달 */
+function MonthView({ plan, auto }: { plan: AnnualPlan; auto: Partial<Record<PlanItemKey, AutoActual>> }) {
+  const now = new Date();
+  const [m, setM] = React.useState(now.getMonth() + 1);
+  const byKey = new Map(plan.rows.map((r) => [r.key, r]));
+  const text = (v: string) => v.replace(/\n/g, " ").trim();
+  const items = PLAN_TEMPLATE.flatMap((t) => {
+    const row = byKey.get(t.key);
+    if (!row) return [];
+    const a = auto[t.key];
+    const planned = row.plan.includes(m), done = actualMonths(row, a).includes(m);
+    if (!planned && !done) return [];
+    const step = text(t.step), detail = text(row.detail);
+    return [{ key: t.key, group: text(t.group), title: detail && detail !== "-" ? detail : step || text(t.group), step, target: text(row.target), goal: text(row.goal), planned, done, src: a?.months.includes(m) ? t.auto : done ? "직접 표시" : "" }];
+  });
+  const plannedN = items.filter((x) => x.planned).length, doneN = items.filter((x) => x.planned && x.done).length;
+  return (
+    <>
+      <div role="group" aria-label="월 고르기" className="grid grid-cols-6 gap-1.5">
+        {MONTHS.map((x) => (
+          <button key={x} type="button" aria-pressed={x === m} onClick={() => setM(x)} className={cn("h-11 rounded-[10px] text-sm font-bold", x === m ? "bg-ink text-white" : "bg-card ring-1 ring-border")}>{x}월</button>
+        ))}
+      </div>
+      <h2 className="pt-1 text-lg font-extrabold">{m}월 계획 {plannedN}건{plannedN > 0 && ` · ${doneN === plannedN ? "모두 실시" : `${doneN}건 실시`}`}</h2>
+      {items.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">이 달에는 계획이 없습니다.</p>}
+      {items.map((x) => (
+        <div key={x.key} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-border">
+          <span className={cn("grid size-7 shrink-0 place-content-center rounded-full", x.done ? "bg-[#00a875] text-white" : "border-2 border-field")}>{x.done && <Check className="size-4" />}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-muted-foreground">{x.group}{x.step && x.step !== x.group && x.step !== x.title ? ` · ${x.step}` : ""}</span>
+            <b className="block text-[15px] leading-snug break-keep">{x.title}</b>
+            <span className="block text-xs text-muted-foreground">{[x.target, x.goal].filter((v) => v && v !== "-").join(" · ")}{x.done ? ` · 실적: ${x.src}` : " · 아직 실시하지 않음"}{!x.planned && " (계획에 없던 달)"}</span>
+          </span>
+        </div>
+      ))}
+    </>
+  );
+}
+
 /**
  * 계획표 본체 — 보기와 수정이 **같은 표 구조**를 쓴다.
  * 절차구분·세부절차는 원본 서식처럼 연달아 같은 값을 세로로 묶는다(spanRuns).
@@ -368,7 +388,7 @@ function PlanTable({
 
   return (
     <TableWrap>
-      <Table className="min-w-[76rem] [&_:is(th,td)]:px-2">
+      <Table className="min-w-[70rem] [&_:is(th,td)]:px-1.5">
         <THead>
           <TR>
             <TH className="w-24">절차구분</TH>
@@ -384,7 +404,7 @@ function PlanTable({
                 {m}M
               </TH>
             ))}
-            <TH className="w-32">비고</TH>
+            <TH className="w-24">비고</TH>
             <TH className="w-20 text-center">이행률</TH>
             <TH className="w-16 text-center">첨부</TH>
           </TR>

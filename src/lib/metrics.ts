@@ -30,6 +30,11 @@ export function buildMetrics(assessments: Assessment[], hazardInfos: HazardInfo[
   const overdue = withDue.filter((e) => e.left < 0).sort((a, b) => a.left - b.left);
   const soon = withDue.filter((e) => e.left >= 0 && e.left <= 7).sort((a, b) => a.left - b.left);
 
+  /** 기한이 지났는데 아직 개선되지 않은 항목 전체(고위험군이 아니어도) — 화면 대시보드가 쓴다. 인쇄 보고서는 위 overdue 그대로 */
+  const notDone = entries.filter((e) => e.row.status !== "개선완료").map((e) => ({ ...e, left: daysLeft(e.row.dueDate) }));
+  const overdueAll = notDone.filter((e) => e.left !== null && e.left < 0);
+  const soonAll = notDone.filter((e) => e.left !== null && e.left >= 0 && e.left <= 7);
+
   /** 5×4 히트맵 — 개선 전(p×s)과 개선 후(p2×s2) 두 벌 */
   const heat = new Map<string, number>();
   const heatAfter = new Map<string, number>();
@@ -87,6 +92,9 @@ export function buildMetrics(assessments: Assessment[], hazardInfos: HazardInfo[
     completionRate: high.length ? Math.round((done / high.length) * 100) : 0,
     overdue,
     soon,
+    notDone,
+    overdueAll,
+    soonAll,
     heat,
     heatAfter,
     byClass: [...byClass.entries()].map(([k, v]) => ({ key: k, label: k, value: v })).sort((a, b) => b.value - a.value),

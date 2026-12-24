@@ -6,7 +6,7 @@
  * 보충 교육이 따로 생길 수 있어 발행 수를 제한하지 않는다.
  */
 import * as React from "react";
-import { GraduationCap, Lock, LockOpen, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { GraduationCap, Lock, LockOpen, Pencil, Trash2, Users } from "lucide-react";
 import {
   Badge,
   Button,
@@ -38,6 +38,7 @@ import {
 } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
 import { TabActions } from "@/components/TabActions";
+import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { useStore } from "@/store";
 
 export function EducationsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -108,20 +109,18 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
     <div className="space-y-4">
       <TabActions>
           <Button
-            size="icon"
-            aria-label="등록"
             disabled={!canEducationWrite}
             onClick={() => setDraft(createEducation())}
             title={canEducationWrite ? "새 교육일지를 등록합니다" : "등록 권한이 없습니다 (설정 → 게스트 권한)"}
           >
-            <Plus className="size-3.5" />
+            새 교육일지
           </Button>
       </TabActions>
 
       {educations.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {years.length > 0 && (
-            <Select className="h-9" value={fYear} onChange={(e) => setFYear(e.target.value)}>
+            <Select  value={fYear} onChange={(e) => setFYear(e.target.value)}>
               <option value="">연도 전체</option>
               {years.map((y) => (
                 <option key={y} value={y}>
@@ -131,7 +130,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
             </Select>
           )}
         <Input
-          className="h-9 max-w-sm"
+          type="search" className="min-w-0 flex-1 md:max-w-sm"
           placeholder="교육제목·실시자·장소 검색…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -139,7 +138,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
         </div>
       )}
 
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
         <CardContent className="p-0">
           {loading ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -152,6 +151,9 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
               조건에 맞는 교육일지가 없습니다.
             </EmptyState>
           ) : (
+            <>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = educationFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: done ? "완료" : "진행", tone: done ? ("green" as const) : ("amber" as const) }], title: v.title || "(제목 없음)", sub: [v.instructorName, v.place, v.attendees.length ? `서명 ${signedEducationAttendees(v)}/${v.attendees.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
                 <THead>
@@ -259,6 +261,8 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                 </TBody>
               </Table>
             </TableWrap>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>

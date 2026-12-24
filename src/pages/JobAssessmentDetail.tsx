@@ -80,6 +80,7 @@ import {
 import { actionsForCode, allTypes, codeLabel } from "@/lib/settings";
 import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const STEPS = ["기본 정보", "참여자", "위험성평가 실시", "작업 전 준비", "확인·인쇄"] as const;
@@ -94,6 +95,7 @@ export function JobAssessmentDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { saveJobAssessment, signJobAssessment, settings, identity, canJobAssessment, jobAssessments } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<JobAssessment>(job);
   const [step, setStep] = React.useState(1);
   const [saving, setSaving] = React.useState(false);
@@ -272,7 +274,7 @@ export function JobAssessmentDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">
               {isNew ? "새 작업 위험성평가" : "작업 위험성평가"}
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -297,14 +299,11 @@ export function JobAssessmentDetail({
           )}
           <Button
             variant="outline"
-            size="icon-lg"
             disabled={isNew}
             onClick={() => window.print()}
             aria-label="작업평가 인쇄"
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "작업 위험성평가 인쇄 (A4 가로)"}
-          >
-            <Printer />
-          </Button>
+          ><Printer />인쇄</Button>
           {canWrite && (
             <Button disabled={saving || missing.length > 0} onClick={() => void submit()}>
               {saving ? "저장 중…" : isNew ? "등록" : "저장"}
@@ -935,7 +934,7 @@ function StepMatrix({
         </div>
       )}
 
-      <Card className="py-0 shadow-xs">
+      <Card className="py-0">
         <CardContent className="p-0">
           <TableWrap>
             <Table className="min-w-[110rem] [&_:is(th,td)]:px-2 [&_:is(th,td)]:align-top [&_td]:break-keep [&_th]:whitespace-nowrap">

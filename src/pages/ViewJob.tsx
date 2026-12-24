@@ -23,6 +23,10 @@ export function ViewJobPage() {
       .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? "열지 못했습니다."); setData(d); })
       .catch((e) => setError((e as Error).message));
   }, [vt]);
+  // BP 창 안에 끼워 보이므로 앱의 연회색 바탕 대신 흰 바탕을 쓴다
+  React.useEffect(() => {
+    document.body.style.background = "#fff";
+  }, []);
   React.useEffect(() => {
     if (!signMode) return;
     const h = (e: MouseEvent) => {

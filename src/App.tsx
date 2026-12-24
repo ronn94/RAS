@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 import { Shell, type ViewKey } from "@/components/shell";
 import { RefreshButton } from "@/components/refresh";
 import { AssessmentTabs } from "@/pages/AssessmentTabs";
-import { HighRiskPage } from "@/pages/HighRisk";
+import { HighRiskPage, type HighRiskFilter } from "@/pages/HighRisk";
 import { HazardInfoPage } from "@/pages/HazardInfo";
 import { InspectionsPage } from "@/pages/Inspections";
 import { SurveysPage } from "@/pages/Surveys";
@@ -19,7 +19,8 @@ import { SettingsPage } from "@/pages/Settings";
 import { BackupPage } from "@/pages/Backup";
 import { LoginPage } from "@/pages/Login";
 import { checkAuth, logout as apiLogout, type Identity } from "@/lib/auth";
-import { SessionTimer } from "@/components/sessionTimer";
+import { useSession } from "@/components/sessionTimer";
+import { ReportPage } from "@/pages/Report";
 import { StoreProvider, useStore } from "@/store";
 import { ViewJobPage } from "@/pages/ViewJob";
 
@@ -37,6 +38,8 @@ const TITLES: Record<ViewKey, string> = {
   certreviews: "정기·사후심사",
   settings: "설정",
   backup: "백업·복원",
+  report: "제보·의견",
+  menu: "전체 메뉴",
 };
 
 /** 관리자 전용 화면 — 게스트가 직접 상태를 조작해도 여기서 막는다 */
@@ -57,11 +60,23 @@ function initialViewFromUrl(): { view: ViewKey; id: string | null } | null {
 }
 
 function Router({ identity }: { identity: Identity }) {
-  const { settings, error, unauthorized, reload } = useStore();
+  const { settings, error, unauthorized, reload, loading } = useStore();
+  /** 설정 화면은 자료를 한 번이라도 다 받은 뒤에만 연다 — 받기 전 기본값을 저장해 기존 설정을 덮어쓰는 일이 없게 */
+  const ready = React.useRef(false);
+  if (!loading && !error) ready.current = true;
   const initialFromUrl = React.useMemo(initialViewFromUrl, []);
   const [view, setView] = React.useState<ViewKey>(initialFromUrl?.view ?? "assessments");
   const [openId, setOpenId] = React.useState<string | null>(initialFromUrl?.id ?? null);
   const isAdmin = identity.role === "admin";
+  const session = useSession(identity.exp);
+  /** 다른 화면에서 넘어올 때 함께 건네는 것 — 펼칠 평가표 줄, 고위험군 조건, 새 문서 바로 쓰기 */
+  const [hint, setHint] = React.useState<{ row?: string; filter?: HighRiskFilter; create?: ViewKey }>({});
+  const go = (v: ViewKey, id: string | null = null, h: typeof hint = {}) => {
+    setView(v);
+    setOpenId(id);
+    setHint(h);
+    window.scrollTo(0, 0);
+  };
 
   React.useEffect(() => {
     if (initialFromUrl) window.history.replaceState(null, "", window.location.pathname);
@@ -96,44 +111,35 @@ function Router({ identity }: { identity: Identity }) {
       view={activeView}
       onSelect={(v) => {
         if (!isAdmin && ADMIN_ONLY_VIEWS.has(v)) return;
-        setView(v);
-        setOpenId(null);
+        go(v);
       }}
       title={TITLES[activeView]}
-      /* 헤더 오른쪽 끝 — 어느 메뉴에 있든 같은 자리에서 자료를 다시 받는다 */
-      actions={
-        <>
-          <SessionTimer initialExp={identity.exp} />
-          <RefreshButton />
-        </>
-      }
+      /* 어느 메뉴에 있든 같은 자리에서 자료를 다시 받는다 */
+      refresh={<RefreshButton />}
+      session={session}
       user={{ name: displayName, role: displayRole }}
       onLogout={() => void logout()}
       hiddenViews={isAdmin ? undefined : ADMIN_ONLY_VIEWS}
     >
       {activeView === "dashboard" && (
-        <DashboardPage
-          onNavigate={(v, id) => {
-            setView(v);
-            setOpenId(id ?? null);
-          }}
-        />
+        <DashboardPage onNavigate={(v, o) => go(v, o?.id ?? null, { row: o?.row, filter: o?.filter })} />
       )}
-      {activeView === "assessments" && <AssessmentTabs openId={openId} onOpen={setOpenId} />}
-      {activeView === "highrisk" && <HighRiskPage />}
+      {activeView === "report" && <ReportPage onOpen={(v, id) => go(v, id ?? null)} onNew={(v) => go(v, null, { create: v })} />}
+      {activeView === "assessments" && <AssessmentTabs openId={openId} focusRow={hint.row} onOpen={(id) => { setHint({}); setOpenId(id); window.scrollTo(0, 0); }} />}
+      {activeView === "highrisk" && <HighRiskPage initialFilter={hint.filter} />}
       {activeView === "hazardinfo" && <HazardInfoPage openId={openId} onOpen={setOpenId} />}
       {activeView === "inspections" && <InspectionsPage openId={openId} onOpen={setOpenId} />}
-      {activeView === "surveys" && <SurveysPage openId={openId} onOpen={setOpenId} />}
-      {activeView === "stopworks" && <StopWorksPage openId={openId} onOpen={setOpenId} />}
-      {activeView === "nearmiss" && <NearMissesPage openId={openId} onOpen={setOpenId} />}
+      {activeView === "surveys" && <SurveysPage startNew={hint.create === "surveys"} openId={openId} onOpen={setOpenId} />}
+      {activeView === "stopworks" && <StopWorksPage startNew={hint.create === "stopworks"} openId={openId} onOpen={setOpenId} />}
+      {activeView === "nearmiss" && <NearMissesPage startNew={hint.create === "nearmiss"} openId={openId} onOpen={setOpenId} />}
       {activeView === "annualplan" && <AnnualPlanPage />}
       {activeView === "trainings" && <TrainingsPage openId={openId} onOpen={setOpenId} />}
       {activeView === "certreviews" && <CertReviewsPage />}
-      {isAdmin && activeView === "settings" && <SettingsPage />}
+      {isAdmin && activeView === "settings" && (ready.current ? <SettingsPage /> : <p className="p-6 text-center text-sm text-muted-foreground">불러오는 중…</p>)}
       {isAdmin && activeView === "backup" && <BackupPage />}
 
       {(error || unauthorized) && (
-        <div className="no-print fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl bg-destructive/10 px-4 py-2 text-sm text-destructive ring-1 ring-destructive/20">
+        <div className="no-print fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-50 md:bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl bg-[#fbe3e3] px-4 py-2 text-sm text-[#a91f1f] shadow-lg ring-1 ring-destructive/20">
           <AlertTriangle className="size-3.5 shrink-0" />
           <span className="truncate">
             {unauthorized ? "로그인이 만료되었습니다." : `서버에 연결하지 못했습니다: ${error}`}

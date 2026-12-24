@@ -1,7 +1,7 @@
 /**
  * 인트라넷 디자인 시스템 프리미티브 (정본 클래스 그대로 이식)
  * 근거: ~/.claude/skills/intranet-style/reference/02-primitives.md
- * - 컨트롤 기본 높이 h-8 / 입력은 채워진 스타일 / 표면 경계는 ring-1 ring-foreground/5
+ * - 2026-12-24 작업허가서와 같은 모양으로 맞춤: 컨트롤 40px(휴대폰 44px), 입력은 흰 바탕에 테두리
  * - Radix 대신 네이티브 요소를 쓰는 곳(Select, Dialog)은 클래스만 정본을 따른다.
  */
 import * as React from "react";
@@ -10,28 +10,29 @@ import { cn } from "@/lib/utils";
 
 /* ── Button ────────────────────────────────────────────────── */
 const BTN_BASE =
-  "group/button inline-flex shrink-0 items-center justify-center rounded-2xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[10px] border border-transparent bg-clip-padding text-sm font-bold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 const BTN_VARIANT = {
   default: "bg-primary text-primary-foreground hover:bg-primary/80",
   outline:
-    "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+    "border-field bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
   secondary:
     "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
   ghost: "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
   destructive: "bg-destructive/10 text-destructive hover:bg-destructive/20",
-  link: "text-primary underline-offset-4 hover:underline",
+  link: "text-accent-foreground underline-offset-4 hover:underline",
 } as const;
 
+/* 휴대폰(768px 미만)은 손가락으로 누르기 좋게 44px, PC는 40px(2026-12-24) */
 const BTN_SIZE = {
-  default: "h-8 gap-1.5 px-3",
-  xs: "h-6 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3",
-  sm: "h-7 gap-1 px-3",
-  lg: "h-9 gap-1.5 px-4",
-  icon: "size-8",
-  "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
-  "icon-sm": "size-7",
-  "icon-lg": "size-9",
+  default: "h-11 gap-1.5 px-3.5 md:h-10",
+  xs: "h-8 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
+  sm: "h-10 gap-1 px-3 md:h-9",
+  lg: "h-12 gap-1.5 px-4 text-[15px] md:h-11",
+  icon: "size-11 md:size-10",
+  "icon-xs": "size-9 md:size-8 [&_svg:not([class*='size-'])]:size-4",
+  "icon-sm": "size-10 md:size-9",
+  "icon-lg": "size-11 md:size-10 [&_svg:not([class*='size-'])]:size-[18px]",
 } as const;
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -45,11 +46,11 @@ export function Button({ className, variant = "default", size = "default", ...pr
 
 /* ── Input / Textarea ──────────────────────────────────────── */
 const FIELD_BASE =
-  "w-full min-w-0 rounded-2xl border border-transparent bg-input/50 text-base transition-[color,box-shadow] duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
+  "w-full min-w-0 rounded-[10px] border border-field bg-background text-base transition-[color,box-shadow] duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...props }, ref) {
-    return <input ref={ref} className={cn(FIELD_BASE, "h-8 px-2.5 py-1", className)} {...props} />;
+    return <input ref={ref} className={cn(FIELD_BASE, "h-11 px-3 py-1 md:h-10", className)} {...props} />;
   },
 );
 
@@ -66,7 +67,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       ref={ref}
-      className={cn(FIELD_BASE, "flex field-sizing-content min-h-16 resize-none px-2.5 py-2", className)}
+      className={cn(FIELD_BASE, "flex field-sizing-content min-h-20 resize-none px-3 py-2.5", className)}
       {...props}
     />
   );
@@ -85,7 +86,7 @@ export function WrapSelect({ className, value, children, placeholder = "선택�
       <div
         aria-hidden="true"
         className={cn(
-          "flex min-h-8 w-full items-start justify-between gap-1 rounded-2xl bg-input/50 px-2.5 py-1.5 text-xs leading-snug break-keep",
+          "flex min-h-10 w-full items-center justify-between gap-1 rounded-[10px] border border-field bg-background px-2.5 py-1.5 text-xs leading-snug break-keep",
           props.disabled && "opacity-50",
           !label && "text-muted-foreground",
         )}
@@ -105,7 +106,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "flex h-8 items-center justify-between gap-1.5 rounded-2xl border border-transparent bg-input/50 px-2.5 text-base whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        "flex h-11 items-center justify-between gap-1.5 rounded-[10px] border border-field bg-background px-2.5 md:h-10 text-base whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
         className,
       )}
       {...props}
@@ -115,7 +116,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
 
 /* ── Label ─────────────────────────────────────────────────── */
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
-  return <label className={cn("text-sm leading-none font-medium select-none", className)} {...props} />;
+  return <label className={cn("text-sm leading-none font-medium text-muted-foreground select-none", className)} {...props} />;
 }
 
 /* ── Badge ─────────────────────────────────────────────────── */
@@ -135,7 +136,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-2xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all [&>svg]:size-3!",
+        "inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-xs font-bold whitespace-nowrap transition-all [&>svg]:size-3!",
         BADGE_VARIANT[variant],
         className,
       )}
@@ -149,7 +150,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[min(var(--radius-4xl),24px)] bg-card py-(--card-spacing) text-sm text-card-foreground shadow-sm ring-1 ring-foreground/5 [--card-spacing:--spacing(5)]",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-border [--card-spacing:--spacing(5)]",
         className,
       )}
       {...props}
@@ -160,7 +161,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return <div className={cn("grid auto-rows-min items-start gap-1.5 px-(--card-spacing)", className)} {...props} />;
 }
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("font-heading text-base font-medium", className)} {...props} />;
+  return <div className={cn("font-heading text-base font-bold", className)} {...props} />;
 }
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("text-sm text-muted-foreground", className)} {...props} />;
@@ -193,13 +194,13 @@ export function TR({ className, ...props }: React.HTMLAttributes<HTMLTableRowEle
 export function TH({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground", className)}
+      className={cn("h-11 px-2 text-left align-middle text-[13px] font-medium whitespace-nowrap text-muted-foreground", className)}
       {...props}
     />
   );
 }
 export function TD({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("p-2 align-middle whitespace-nowrap", className)} {...props} />;
+  return <td className={cn("px-2 py-2.5 align-middle whitespace-nowrap", className)} {...props} />;
 }
 
 /* ── Checkbox ──────────────────────────────────────────────── */
@@ -208,9 +209,9 @@ export function Checkbox({ className, ...props }: React.InputHTMLAttributes<HTML
     <input
       type="checkbox"
       className={cn(
-        "peer relative size-4 shrink-0 cursor-pointer appearance-none rounded-[5px] border border-transparent bg-input/90 transition-shadow outline-none",
+        "peer relative size-5 shrink-0 cursor-pointer appearance-none rounded-[6px] border border-field bg-background transition-shadow outline-none",
         "checked:border-primary checked:bg-primary",
-        "checked:after:absolute checked:after:inset-0 checked:after:grid checked:after:place-content-center checked:after:text-[11px] checked:after:leading-none checked:after:font-bold checked:after:text-primary-foreground checked:after:content-['✓']",
+        "checked:after:absolute checked:after:inset-0 checked:after:grid checked:after:place-content-center checked:after:text-[13px] checked:after:leading-none checked:after:font-bold checked:after:text-primary-foreground checked:after:content-['✓']",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
@@ -240,13 +241,13 @@ export function Dialog({
 
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 isolate z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="no-print fixed inset-0 isolate z-50 m-0! bg-black/30 supports-backdrop-filter:backdrop-blur-sm" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[88vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-[min(var(--radius-4xl),24px)] bg-popover p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 outline-none [&>*]:min-w-0 sm:max-w-md",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[88vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-2xl bg-popover p-5 sm:p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 outline-none [&>*]:min-w-0 sm:max-w-md",
           className,
         )}
       >
@@ -262,7 +263,7 @@ export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLD
   return <div className={cn("flex flex-col gap-1.5", className)} {...props} />;
 }
 export function DialogTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("font-heading text-base leading-none font-medium", className)} {...props} />;
+  return <h2 className={cn("font-heading text-[17px] leading-snug font-bold", className)} {...props} />;
 }
 export function DialogDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
   return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;

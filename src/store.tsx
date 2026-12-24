@@ -243,21 +243,25 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
 
   const reload = React.useCallback(async () => {
     try {
-      setAssessments(await db.listAssessments());
-      setHazardInfos(await db.listHazardInfos());
-      setInspections(await db.listInspections());
-      setSurveys(await db.listSurveys());
-      setStopWorks(await db.listStopWorks());
-      setPriorityActions(await db.listPriorityActions());
-      setTrainings(await db.listTrainings());
-      setAnnualPlans(await db.listAnnualPlans());
-      setJobAssessments(await db.listJobAssessments());
-      setRoutines(await db.listRoutines());
-      setCertReviews(await db.listCertReviews());
-      const s = await db.loadSettings();
-      setSettings(s);
-      setRiskThreshold(s.risk.threshold);
-      setLastBackup((await db.getLastBackup()) ?? null);
+      // 한꺼번에 받는다(2026-12-24) — 하나씩 차례로 받으면 목록이 5초쯤 늦게 떴다
+      await Promise.all([
+        db.loadSettings().then((s) => {
+          setRiskThreshold(s.risk.threshold);
+          setSettings(s);
+        }),
+        db.listAssessments().then(setAssessments),
+        db.listHazardInfos().then(setHazardInfos),
+        db.listInspections().then(setInspections),
+        db.listSurveys().then(setSurveys),
+        db.listStopWorks().then(setStopWorks),
+        db.listPriorityActions().then(setPriorityActions),
+        db.listTrainings().then(setTrainings),
+        db.listAnnualPlans().then(setAnnualPlans),
+        db.listJobAssessments().then(setJobAssessments),
+        db.listRoutines().then(setRoutines),
+        db.listCertReviews().then(setCertReviews),
+        db.getLastBackup().then((v) => setLastBackup(v ?? null)),
+      ]);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "서버에 연결하지 못했습니다");

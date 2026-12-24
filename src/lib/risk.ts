@@ -25,21 +25,14 @@ export function isHighRisk(r: RiskItem): boolean {
   return v !== null && v >= threshold;
 }
 
-/** 위험성 등급 — 표시용 */
-export function riskLevel(v: number | null): { label: string; tone: "low" | "mid" | "high" } {
-  if (v === null) return { label: "-", tone: "low" };
-  if (v >= threshold * 1.5) return { label: "높음", tone: "high" };
-  if (v >= threshold) return { label: "중간", tone: "mid" };
-  return { label: "낮음", tone: "low" };
+/** 위험성 색 — 빨강(고위험군) · 노랑(기준의 절반 이상) · 초록. 대시보드 분포표·배지가 함께 쓴다(2026-12-24) */
+export function riskTone(v: number | null): string {
+  if (v === null) return "bg-secondary text-muted-foreground";
+  if (v >= threshold) return "bg-[#fbe3e3] text-[#a91f1f]";
+  if (v >= threshold / 2) return "bg-[#fff0c7] text-[#7a4b00]";
+  return "bg-[#ddf5ea] text-[#0a6b4b]";
 }
-
-/** 위험성 배지 색 — 토큰만 사용 */
-export function riskBadgeClass(v: number | null): string {
-  const { tone } = riskLevel(v);
-  if (tone === "high") return "bg-destructive/10 text-destructive";
-  if (tone === "mid") return "bg-accent text-accent-foreground";
-  return "bg-secondary text-secondary-foreground";
-}
+export const riskBadgeClass = riskTone;
 
 /**
  * 평가코드 자동 부여 — `YY.공정순-일련번호` (예: 25.2-1)

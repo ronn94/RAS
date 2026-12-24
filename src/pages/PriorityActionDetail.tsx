@@ -35,6 +35,7 @@ import {
   type RiskItem,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const PRIORITY_TONE: Record<string, string> = {
@@ -53,6 +54,7 @@ export function PriorityActionDetail({
   onDone: (saved: boolean) => void;
 }) {
   const { assessments, saveAssessment, savePriorityAction, canEdit, canUploadPhoto } = useStore();
+  useDetailHead();
   const [draft, setDraft] = React.useState<PriorityAction>(action);
   const [saving, setSaving] = React.useState(false);
   const [moveOpen, setMoveOpen] = React.useState(false);
@@ -124,7 +126,7 @@ export function PriorityActionDetail({
             <ArrowLeft />
           </Button>
           <div>
-            <div className="font-heading text-base font-medium">
+            <div className="font-heading text-lg leading-snug font-extrabold break-keep">
               {isNew ? "새 우선조치 요청서" : `발행번호 ${draft.no || "-"}`}
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -145,23 +147,17 @@ export function PriorityActionDetail({
             <>
               <Button
                 variant="outline"
-                size="icon-lg"
                 onClick={() => setPrintTick((t) => t + 1)}
                 aria-label="우선조치 요청서 인쇄"
                 title="인쇄 · PDF"
-              >
-                <Printer />
-              </Button>
+              ><Printer />인쇄</Button>
               <Button
                 variant="outline"
-                size="icon-lg"
                 disabled={!canEdit || moved}
                 onClick={() => setMoveOpen(true)}
                 aria-label="위험성평가표로 이관"
                 title={moved ? "이미 평가표로 옮긴 건입니다" : "위험성평가표로 이관"}
-              >
-                <Send />
-              </Button>
+              ><Send />평가표로 이관</Button>
             </>
           )}
           <Button disabled={!canEdit || saving || missing.length > 0} onClick={() => void submit()}>
@@ -177,7 +173,7 @@ export function PriorityActionDetail({
         </p>
       )}
 
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>발행</CardTitle>
         </CardHeader>
@@ -233,7 +229,7 @@ export function PriorityActionDetail({
         </CardContent>
       </Card>
 
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>점검 결과</CardTitle>
         </CardHeader>
@@ -291,7 +287,7 @@ export function PriorityActionDetail({
         </CardContent>
       </Card>
 
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>조치 및 서명</CardTitle>
         </CardHeader>
@@ -360,7 +356,7 @@ export function PriorityActionDetail({
         </CardContent>
       </Card>
 
-      <Card className="no-print shadow-xs">
+      <Card className="no-print">
         <CardHeader>
           <CardTitle>현장 사진 (조치 전·후)</CardTitle>
         </CardHeader>

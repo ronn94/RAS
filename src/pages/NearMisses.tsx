@@ -4,7 +4,7 @@
  * 관리자는 처리 상태(접수/검토중/조치완료)를 바꾸고 삭제할 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, FileText, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, Trash2, TriangleAlert } from "lucide-react";
 import {
   Button,
   Card,
@@ -23,12 +23,13 @@ import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearM
 import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { PageHead, useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { SummaryChips } from "@/components/mobileList";
 
 
-export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
+export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | null; /** 휴대폰 "제보"에서 바로 새 제보 쓰기 */ startNew?: boolean; onOpen: (id: string | null) => void }) {
   const { identity, canStopWork, settings } = useStore();
   processOrder = (settings.processes ?? []).map((x) => (x || "").trim()).filter(Boolean);
   const isAdmin = identity.role === "admin";
@@ -46,6 +47,13 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
   React.useEffect(load, [load]);
+  /* 접수번호가 목록에 이어 붙으므로 목록을 받은 뒤에 연다. 목록을 못 받으면 열지 않는다 */
+  const started = React.useRef(false);
+  React.useEffect(() => {
+    if (!startNew || started.current || !list || !canStopWork) return;
+    started.current = true;
+    setDraft(emptyNearMiss(nextDocNo(list)));
+  }, [startNew, list, canStopWork]);
 
   const current = list?.find((v) => v.id === openId) ?? null;
   if (draft) return <NearMissForm value={draft} isNew canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { setDraft(null); if (saved) load(); }} />;
@@ -63,15 +71,11 @@ export function NearMissesPage({ openId, onOpen }: { openId: string | null; onOp
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-nowrap items-center gap-2">
-        {showFilter ? <Input className="h-9 min-w-0 flex-1 sm:max-w-xs" placeholder="검색…" title="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} /> : <div className="flex-1" />}
+      <PageHead desc="사고가 날 뻔한 순간이나 고칠 곳을 알립니다.">
+        {showFilter && <Input className="min-w-0 flex-1 md:w-60 md:flex-none" placeholder="검색…" title="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
         <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />
-        {canStopWork && (
-          <Button size="icon" title="아차사고/개선 제보" aria-label="아차사고/개선 제보" onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>
-            <Plus className="size-4" />
-          </Button>
-        )}
-      </div>
+        {canStopWork && <Button onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>새 제보</Button>}
+      </PageHead>
       {error && <p className="text-sm text-destructive">불러오지 못했습니다: {error}</p>}
       {(list?.length ?? 0) > 0 && (
         <SummaryChips
@@ -109,6 +113,7 @@ function NearMissForm({
   onDelete?: () => Promise<void>;
 }) {
   const [v, setV] = React.useState<NearMiss>(value);
+  useDetailHead();
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState("");
   const set = (patch: Partial<NearMiss>) => setV((x) => ({ ...x, ...patch }));
@@ -291,6 +296,7 @@ function useIsMobile() {
 /** 완성본 보기 — PC는 인쇄 서식 그대로, 휴대폰은 카드(2026-12-04). PDF는 어느 쪽이든 인쇄 서식으로 나간다 */
 function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; canEdit: boolean; onBack: () => void; onEdit: () => void }) {
   const mobile = useIsMobile();
+  useDetailHead();
   const near = isNearMiss(value), areas = improveAreasOf(value);
   const st = value.status ?? "접수";
   /* PDF(2026-12-04) — 인쇄 창(window.print)은 휴대폰 앱 화면·일부 브라우저에서 열리지 않는다.

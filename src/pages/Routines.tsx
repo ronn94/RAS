@@ -8,7 +8,7 @@
 import * as React from "react";
 import { TbmsPage } from "@/pages/Tbms";
 import { EducationsPage } from "@/pages/Educations";
-import { cn } from "@/lib/utils";
+import { FilterPills } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 type Sub = "tbm" | "education";
@@ -37,25 +37,14 @@ export function RoutinesPage({ openId, onOpen }: { openId: string | null; onOpen
   return (
     <div className="space-y-4">
       {!detailOpen && (
-        <div className="no-print flex w-fit gap-1 rounded-xl bg-muted/60 p-0.5">
-          {SUBS.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => {
-                setSub(s.key);
-                onOpen(null);
-              }}
-              className={cn(
-                "rounded-lg px-3 py-1 text-xs transition-colors",
-                sub === s.key ? "bg-background font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {s.label}
-              <span className="ml-1.5 tabular-nums text-muted-foreground">{s.count}</span>
-            </button>
-          ))}
-        </div>
+        <FilterPills
+          value={sub}
+          onChange={(k) => {
+            setSub(k);
+            onOpen(null);
+          }}
+          items={SUBS}
+        />
       )}
 
       {sub === "tbm" ? (

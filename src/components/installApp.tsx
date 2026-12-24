@@ -30,7 +30,7 @@ function isIos() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-export function InstallAppButton() {
+export function InstallAppButton({ className }: { className?: string } = {}) {
   const [, tick] = React.useReducer((n: number) => n + 1, 0);
   const [guideOpen, setGuideOpen] = React.useState(false);
 
@@ -57,10 +57,16 @@ export function InstallAppButton() {
 
   return (
     <>
-      <Button variant="outline" size="lg" className="w-full" onClick={() => void onClick()}>
-        <Download className="size-3.5" />
-        앱 설치 · 홈 화면에 추가
-      </Button>
+      {className ? (
+        <button type="button" className={className} onClick={() => void onClick()}>
+          <Download />앱 설치
+        </button>
+      ) : (
+        <Button variant="outline" size="lg" className="w-full" onClick={() => void onClick()}>
+          <Download className="size-4" />
+          앱 설치 · 홈 화면에 추가
+        </Button>
+      )}
 
       <Dialog open={guideOpen} onClose={() => setGuideOpen(false)}>
         <DialogHeader>
