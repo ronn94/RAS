@@ -3,7 +3,7 @@ import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { InlineSigner } from "@/components/signList";
 import { cn } from "@/lib/utils";
 
-type Slot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
+export type SignSlot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
 
 /**
  * 완성본 미리보기 + 문서 위 서명(2026-11-14).
@@ -30,9 +30,8 @@ export function SignablePreview({
   sections?: string[];
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const [slots, setSlots] = React.useState<Slot[]>([]);
-  const [open, setOpen] = React.useState<Slot | null>(null);
-  const [askedName, setAskedName] = React.useState("");
+  const [slots, setSlots] = React.useState<SignSlot[]>([]);
+  const [open, setOpen] = React.useState<SignSlot | null>(null);
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -52,14 +51,13 @@ export function SignablePreview({
     return () => mo.disconnect();
   }, [deps]);
 
-  const pick = (s: Slot) => {
+  const pick = (s: SignSlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
     const why = blocked?.(s.target);
     if (why) return alert(why);
-    setAskedName("");
     setOpen(s);
   };
-  const secs: [string, Slot[]][] = (sections ?? []).map((n) => [n, []]);
+  const secs: [string, SignSlot[]][] = (sections ?? []).map((n) => [n, []]);
   for (const s of slots) {
     const g = secs.find((x) => x[0] === s.sec);
     if (g) g[1].push(s);
@@ -118,35 +116,44 @@ export function SignablePreview({
         ))}
       </aside>
 
-      <Dialog open={!!open} onClose={() => setOpen(null)} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
-        <DialogHeader>
-          <DialogTitle>{open ? `${open.label} 서명` : "서명"}</DialogTitle>
-        </DialogHeader>
-        {open?.askName && (
-          <label className="grid gap-1 text-sm">
-            <span className="text-muted-foreground">'미정' 자리입니다. 서명할 사람의 이름을 적어 주세요.</span>
-            <input className="h-9 rounded-xl border border-input bg-transparent px-3" value={askedName} onChange={(e) => setAskedName(e.target.value)} placeholder="이름" autoFocus />
-          </label>
-        )}
-        {open && (
-          <InlineSigner
-            onCancel={() => setOpen(null)}
-            onSave={async (dataUrl) => {
-              if (open.askName && !askedName.trim()) throw new Error("이름을 먼저 적어 주세요.");
-              await onSign(open.target, dataUrl, open.askName ? askedName.trim() : undefined);
-              setOpen(null);
-            }}
-            onClear={
-              open.signed
-                ? () => {
-                    void onSign(open.target, null);
-                    setOpen(null);
-                  }
-                : undefined
-            }
-          />
-        )}
-      </Dialog>
+      <SignDialog slot={open} onClose={() => setOpen(null)} onSign={onSign} />
     </div>
+  );
+}
+
+/** 서명 창 — 완성본 미리보기와 휴대폰 요약본이 함께 쓴다 */
+export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; onClose: () => void; onSign: (target: string, image: string | null, name?: string) => Promise<void> }) {
+  const [askedName, setAskedName] = React.useState("");
+  React.useEffect(() => setAskedName(""), [slot]);
+  return (
+    <Dialog open={!!slot} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+      <DialogHeader>
+        <DialogTitle>{slot ? `${slot.label} 서명` : "서명"}</DialogTitle>
+      </DialogHeader>
+      {slot?.askName && (
+        <label className="grid gap-1 text-sm">
+          <span className="text-muted-foreground">'미정' 자리입니다. 서명할 사람의 이름을 적어 주세요.</span>
+          <input className="h-11 rounded-xl border border-input bg-transparent px-3 md:h-9" value={askedName} onChange={(e) => setAskedName(e.target.value)} placeholder="이름" autoFocus />
+        </label>
+      )}
+      {slot && (
+        <InlineSigner
+          onCancel={onClose}
+          onSave={async (dataUrl) => {
+            if (slot.askName && !askedName.trim()) throw new Error("이름을 먼저 적어 주세요.");
+            await onSign(slot.target, dataUrl, slot.askName ? askedName.trim() : undefined);
+            onClose();
+          }}
+          onClear={
+            slot.signed
+              ? () => {
+                  void onSign(slot.target, null);
+                  onClose();
+                }
+              : undefined
+          }
+        />
+      )}
+    </Dialog>
   );
 }

@@ -356,6 +356,7 @@ printf "새비밀번호" | npx wrangler secret put ADMIN_PASSWORD
 - **기한 지남**은 화면에서 전체 항목(`overdueAll`)을 센다. 인쇄 보고서와 알림은 예전처럼 고위험군(`overdue`)만 센다.
 - **인쇄 서식**은 글꼴·색을 예전 값으로 고정했다(`index.css`의 `.print-root`, `--font-print`). 화면 바탕색은 `body`에만 준다 — 안쪽 틀에 주면 인쇄물 빈 곳에 회색이 찍힌다.
 - 목록은 한꺼번에 받는다(`store.tsx`의 `reload`).
+- 작업평가를 휴대폰에서 열면 요약본(`src/components/jobSummary.tsx`: 서명 → 작업 개요 → 작업 순서)이 먼저 나오고, `원본 서식`으로 바꿔 볼 수 있다. PC와 인쇄물은 서식 그대로다.
 
 ## 웹 푸시 알림
 

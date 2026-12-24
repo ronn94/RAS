@@ -7,7 +7,7 @@
  * '수정' 버튼으로 넘어간다 — 실수로 값을 건드릴 걱정 없이 훑어볼 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, Pencil, Printer, Signature } from "lucide-react";
+import { ArrowLeft, Lock, Pencil, Printer, Signature } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { JobAssessmentContinuousSheet, JobAssessmentSheet } from "@/print/JobAssessmentSheet";
 import { JobAssessmentSignPopup } from "@/pages/JobAssessmentSignPopup";
@@ -15,13 +15,20 @@ import { SignablePreview } from "@/components/signablePreview";
 import { approverSignEnabled } from "@/lib/jobAssessment";
 import { jraGrade, jraLabel, jraScore, signedParticipants, type JobAssessment } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
-import { useDetailHead } from "@/components/pageHead";
+import { JobSummary } from "@/components/jobSummary";
+import { Segment, useDetailHead, useMedia } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const JRA_TONE: Record<string, string> = {
   "A(고위험)": "bg-destructive/10 text-destructive",
   "B(중위험)": "bg-orange-500/10 text-orange-600",
   "C(저위험)": "text-muted-foreground",
+};
+
+const JRA_PHONE: Record<string, string> = {
+  A: "bg-[#fbe3e3] text-[#a91f1f]",
+  B: "bg-[#fff0c7] text-[#7a4b00]",
+  C: "bg-[#ddf5ea] text-[#0a6b4b]",
 };
 
 export function JobAssessmentPreview({
@@ -37,15 +44,40 @@ export function JobAssessmentPreview({
   onEdit: () => void;
 }) {
   const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
-  useDetailHead();
+  const phone = useMedia("(max-width: 767px)");
+  const [tab, setTab] = React.useState<"summary" | "sheet">("summary");
+  useDetailHead("작업평가", onBack);
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!job.locked || identity.role === "admin");
 
+  const onSign = async (target: string, image: string | null, name?: string) => {
+    // '미정' 자리 — 이름을 먼저 채워 저장한 뒤 서명한다
+    if (name) await saveJobAssessment({ ...job, participants: job.participants.map((p) => (p.id === target ? { ...p, name, undecided: false } : p)) });
+    await signJobAssessment(job.id, target, image);
+  };
+  const blocked = (t: string) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자 서명 후에 승인자가 서명할 수 있습니다." : null);
+
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
+      {/* 휴대폰 머리 — 작업 이름 · 등급 · 요약/원본 고르기 */}
+      <div className="no-print -mx-4 -mt-4 space-y-3 border-b bg-background px-4 py-4 md:hidden">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl leading-snug font-extrabold break-keep wrap-anywhere">{job.content || "작업 내용 미입력"}</h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+              {[job.date?.replaceAll("-", ".") || "일자 미입력", job.team].filter(Boolean).join(" · ")}
+              <span className={cn("rounded-full px-2.5 py-0.5 font-bold", JRA_PHONE[grade[0]])}>JRA {jraLabel(job)}</span>
+              {job.locked && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 font-bold"><Lock className="size-3.5" />잠김</span>}
+            </p>
+          </div>
+          <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-11" onClick={() => window.print()} aria-label="인쇄"><Printer className="size-5" /></Button>
+        </div>
+        <Segment label="보기" value={tab} onChange={setTab} items={[{ key: "summary", label: "요약" }, { key: "sheet", label: "원본 서식" }]} />
+      </div>
+
+      <div className="no-print hidden md:flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label="목록으로">
             <ArrowLeft />
@@ -99,19 +131,21 @@ export function JobAssessmentPreview({
           no-print를 붙여도 인쇄 내용에는 영향이 없다(오히려 화면 전용 프리뷰가 그대로
           찍히는 걸 막아 준다) */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황. 승인자는 다른 서명이 갖춰진 뒤에 */}
-      <SignablePreview
+      {phone && tab === "summary" ? <JobSummary job={job} canSign={canSign} onSign={onSign} blocked={blocked} /> : <SignablePreview
         canSign={canSign}
         deps={job}
         sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}
-        onSign={async (target, image, name) => {
-          // '미정' 자리 — 이름을 먼저 채워 저장한 뒤 서명한다
-          if (name) await saveJobAssessment({ ...job, participants: job.participants.map((p) => (p.id === target ? { ...p, name, undecided: false } : p)) });
-          await signJobAssessment(job.id, target, image);
-        }}
-        blocked={(t) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자 서명 후에 승인자가 서명할 수 있습니다." : null)}
+        onSign={onSign}
+        blocked={blocked}
       >
         <JobAssessmentContinuousSheet job={job} />
-      </SignablePreview>
+      </SignablePreview>}
+
+      {/* 휴대폰 아래 버튼 줄 */}
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
+        <Button variant="outline" size="lg" className="w-28" disabled={!canEdit} onClick={onEdit}>수정</Button>
+        <Button size="lg" className="flex-1" disabled={!canSign} onClick={() => setSignOpen(true)}>서명하기</Button>
+      </div>
 
       {/* 실제 인쇄물은 이쪽이다 — 기본적으로 화면에는 숨겨져 있고(.print-root 규칙)
           인쇄할 때만 A4 여러 장으로 나뉘어 찍힌다. */}
