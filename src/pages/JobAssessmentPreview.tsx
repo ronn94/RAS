@@ -46,7 +46,7 @@ export function JobAssessmentPreview({
   const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<"summary" | "sheet">("summary");
-  useDetailHead("작업평가", onBack);
+  useDetailHead(undefined, onBack);
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
   const [signOpen, setSignOpen] = React.useState(false);

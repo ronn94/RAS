@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Brand } from "@/components/brand";
 import { Ticker } from "@/components/ticker";
 import { Eye, LogIn, TriangleAlert } from "lucide-react";
 import { Button, Card, CardContent, Input, Label } from "@/components/ui";
@@ -45,17 +46,10 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
     <div className="flex min-h-svh items-center justify-center bg-muted/30 p-4">
       <div className="w-full max-w-sm space-y-4">
         {/* 머리 — BP 안전포털과 같은 짜임: 회사 로고 | 세로 구분선 | 서비스 이름 */}
-        <div className="flex items-center justify-center gap-3 py-2">
-          <img src="/renewus-logo.png" alt="renewus" className="h-7 w-auto mix-blend-multiply" />
-          <span className="h-7 w-px bg-foreground/15" aria-hidden="true" />
-          <div className="leading-tight">
-            <h1 className="font-heading text-lg font-bold">RAS</h1>
-            <p className="text-xs text-muted-foreground">위험성평가 시스템</p>
-          </div>
-        </div>
+        <h1 className="flex justify-center py-2"><Brand size="lg" /></h1>
 
         {/* 공지 — 작업중지권과 같은 전광판(2026-12-04) */}
-        {notice && <Ticker text={`📢 공지  ${notice}`} label="공지사항" />}
+        {notice && <Ticker text={`공지  ${notice}`} label="공지사항" mark="" />}
 
         <Card className="shadow-xs">
           <CardContent>

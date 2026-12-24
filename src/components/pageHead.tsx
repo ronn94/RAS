@@ -1,6 +1,6 @@
 /**
  * 화면 머리(2026-12-24) — 목록 화면의 제목 줄과, 문서를 열었을 때 휴대폰 상단바·하단 메뉴를 바꾸는 약속.
- * PC: 제목 · 설명 · 버튼이 한 줄. 휴대폰: 제목은 상단바에 있으므로 버튼 줄만 남긴다.
+ * PC: 제목 · 설명 · 버튼이 한 줄. 휴대폰: 제목은 셸이 본문 맨 위에 그리므로 버튼 줄만 남긴다.
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ export const ShellContext = React.createContext<{ title: string; setDetail: (h: 
 });
 
 /** 문서를 보거나 쓰는 동안 부른다 — 휴대폰 하단 메뉴를 숨겨 잘못 눌러 내용을 잃지 않게 하고,
- *  title·onBack을 주면 상단바가 '← 제목'으로 바뀐다 */
+ *  onBack을 주면 상단바에 '뒤로'가, title을 주면 본문 맨 위에 제목이 나온다 */
 export function useDetailHead(title?: string, onBack?: () => void) {
   const { setDetail } = React.useContext(ShellContext);
   const back = React.useRef(onBack);

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { InstallAppButton } from "@/components/installApp";
 import { SessionTimer, type Session } from "@/components/sessionTimer";
+import { Brand } from "@/components/brand";
 import { ShellContext, type DetailHead } from "@/components/pageHead";
 
 export type ViewKey =
@@ -197,6 +198,8 @@ export function Shell({
       <span className="leading-4">{label}</span>
     </button>
   );
+  /** 휴대폰 화면 이름 — 하단 메뉴에 이름이 있는 화면은 되풀이하지 않는다 */
+  const phoneTitle = detail ? detail.title : ["dashboard", "assessments", "highrisk", "report", "menu"].includes(view) ? "" : title;
   const inReport = view === "report" || view === "surveys" || view === "nearmiss" || view === "stopworks";
 
   return (
@@ -211,13 +214,8 @@ export function Shell({
               <ChevronLeft className="size-6!" />
             </button>
           ) : null}
-          {/* 로고 | 이름 — 작업허가서·BP 상단바와 크기·간격·색이 같다(2026-12-24). 문서를 열어도 로고는 그대로 둔다 */}
-          <img src="/logo-bar.png" alt="renewus" className="w-[88px] shrink-0 md:w-[110px]" />
-          <span className="mx-[10px] h-5 w-px shrink-0 bg-[#dce4e2] md:mx-3 md:h-6" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[13px] font-bold tracking-[-0.2px] text-ink md:text-base md:font-extrabold md:tracking-[-0.04em]">
-            <span className="md:hidden">{(detail?.onBack && detail.title) || title}</span>
-            <span className="hidden md:inline">위험성평가</span>
-          </span>
+          {/* 어느 화면에서나 같은 로고(로그인 화면과 같은 짜임). 화면 이름은 본문 맨 위에 있다 */}
+          <div className="min-w-0 flex-1"><Brand tight={!!detail?.onBack} /></div>
           <SessionTimer session={session} className="max-md:hidden" />
           {refresh}
           <Popup
@@ -244,6 +242,7 @@ export function Shell({
           <SideNav view={view} onSelect={onSelect} open={navOpen} secondary={secondary} />
           <main data-slot="app-main" className="@container/main min-w-0 flex-1">
             <div data-slot="app-content" className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
+              {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
               {view === "menu" ? (
                 <MenuPage groups={NAV_GROUPS} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
               ) : (
