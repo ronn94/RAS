@@ -32,16 +32,16 @@ export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string
     <div className="mx-auto w-full max-w-xl space-y-3">
       <h2 className="text-lg font-extrabold">무엇을 알리시나요?</h2>
       {kinds.map((k) => (
-        <button key={k.v} type="button" disabled={!k.ok || loading} onClick={() => onNew(k.v)} className="flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-card px-3.5 text-left ring-1 ring-border active:bg-muted disabled:opacity-50">
+        <button key={k.v} type="button" disabled={!k.ok || loading} onClick={() => onNew(k.v)} className="flex min-h-20 w-full items-center gap-3.5 rounded-2xl bg-card px-3.5 text-left border active:bg-muted disabled:opacity-50">
           <span className={`grid size-12 shrink-0 place-content-center rounded-[14px] [&_svg]:size-[26px] ${k.c}`}>{k.icon}</span>
           <span className="min-w-0 flex-1"><b className="block text-[17px]">{k.t}</b><span className="text-sm text-muted-foreground">{k.ok ? k.s : "제보 권한이 없습니다"}</span></span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </button>
       ))}
       <h2 className="pt-2 text-lg font-extrabold">최근 들어온 내용</h2>
-      {recent.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">{loading ? "불러오는 중…" : "아직 들어온 내용이 없습니다."}</p>}
+      {recent.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">{loading ? "불러오는 중…" : "아직 들어온 내용이 없습니다."}</p>}
       {recent.map((x) => (
-        <button key={x.v + x.id} type="button" onClick={() => onOpen(x.v, x.id)} className="block w-full rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border active:bg-muted">
+        <button key={x.v + x.id} type="button" onClick={() => onOpen(x.v, x.id)} className="block w-full rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
           <span className="flex items-center gap-2">
             <Badge className={x.kc}>{x.kind}</Badge>
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{x.sub || x.date}</span>
@@ -52,7 +52,7 @@ export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string
       ))}
       <div className="grid grid-cols-3 gap-2 pt-1">
         {([["stopworks", "작업중지 목록"], ["nearmiss", "아차사고 목록"], ["surveys", "의견 목록"]] as const).map(([v, l]) => (
-          <button key={v} type="button" onClick={() => onOpen(v)} className="h-11 rounded-[10px] border border-field bg-background text-sm font-bold whitespace-nowrap">{l}</button>
+          <button key={v} type="button" onClick={() => onOpen(v)} className="h-11 rounded-xl border border-field bg-background text-sm font-bold whitespace-nowrap">{l}</button>
         ))}
       </div>
     </div>

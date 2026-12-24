@@ -34,9 +34,9 @@ import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mo
 /** 검토 상태별 색 — 반영은 확정, 반려는 경고로 읽히게 */
 const REVIEW_TONE: Record<string, string> = {
   접수: "text-muted-foreground",
-  검토중: "text-foreground",
-  반영: "bg-series-1/10 text-series-1",
-  반려: "bg-destructive/10 text-destructive",
+  검토중: "bg-[#fff0c7] text-[#7a4b00]",
+  반영: "bg-[#ddf6ec] text-[#0a6b4b]",
+  반려: "bg-[#fbe3e3] text-[#a91f1f]",
 };
 
 export function SurveysPage({ openId, startNew, onOpen }: { openId: string | null; /** 휴대폰 "제보"에서 바로 새 설문지 쓰기 */ startNew?: boolean; onOpen: (id: string | null) => void }) {
@@ -139,7 +139,7 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
         </div>
       )}
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !surveys.length ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -189,13 +189,13 @@ export function SurveysPage({ openId, startNew, onOpen }: { openId: string | nul
                           <Badge className={riskBadgeClass(risk)}>{risk ?? "-"}</Badge>
                         </TD>
                         <TD className="text-center">
-                          <Badge variant="outline" className={cn("font-normal", REVIEW_TONE[reviewOf(v)])}>
+                          <Badge variant="outline" className={cn(REVIEW_TONE[reviewOf(v)])}>
                             {reviewOf(v)}
                           </Badge>
                         </TD>
                         <TD className="text-center">
                           {inspectionMoved(assessments, v.movedTo) ? (
-                            <Badge variant="outline" className="font-normal">
+                            <Badge variant="outline">
                               이관됨
                             </Badge>
                           ) : (

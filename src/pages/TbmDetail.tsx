@@ -162,12 +162,12 @@ export function TbmDetail({
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {draft.date || "일자 미입력"} {draft.time}
               {draft.team && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   {draft.team}
                 </Badge>
               )}
               {draft.participants.length > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   참석 {draft.participants.length}명
                 </Badge>
               )}
@@ -206,7 +206,7 @@ export function TbmDetail({
 
       <div className="no-print space-y-4">
         {/* 개요 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>TBM 개요</CardTitle>
             <CardDescription>언제·어디서·무슨 작업을 하는지 적습니다.</CardDescription>
@@ -385,7 +385,7 @@ export function TbmDetail({
         </Card>
 
         {/* 위험요인·안전대책 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>위험요인과 안전대책</CardTitle>
             <CardDescription>
@@ -423,7 +423,7 @@ export function TbmDetail({
                         <div className="mb-2 flex items-center gap-2">
                           <span className="text-sm font-medium">{r.label}</span>
                           {!picked && (
-                            <Badge variant="outline" className="font-normal text-destructive">
+                            <Badge variant="outline" className="text-destructive">
                               대책 필요
                             </Badge>
                           )}
@@ -468,7 +468,7 @@ export function TbmDetail({
         </Card>
 
         {/* PMIS */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>작업자 PMIS Check</CardTitle>
             <CardDescription>문제가 있는 항목만 바꿉니다(기본값은 이상 없음).</CardDescription>
@@ -503,7 +503,7 @@ export function TbmDetail({
         </Card>
 
         {/* 리더·참석자 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>TBM 리더와 참석자</CardTitle>
             <CardDescription>

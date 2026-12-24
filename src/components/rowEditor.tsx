@@ -109,7 +109,7 @@ export function RowEditor({ row, process, linked, canEdit, canDelete, canMove, o
       <F label="세부공정"><Textarea rows={1} className={area} disabled={off} value={row.subProcess} onChange={(e) => onPatch({ subProcess: e.target.value })} /></F>
       <F label="현재의 안전보건조치"><Textarea rows={1} className={area} disabled={off} value={row.currentControl} onChange={(e) => onPatch({ currentControl: e.target.value })} /></F>
 
-      <fieldset className="rounded-xl bg-page p-3">
+      <fieldset className="rounded-xl bg-soft p-3">
         <legend className="sr-only">개선 전 위험성</legend>
         <div className="mb-2 flex items-center gap-2 text-sm font-bold">개선 전 위험성<RiskChip value={riskBefore(row)} className="ml-auto" /></div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -125,12 +125,12 @@ export function RowEditor({ row, process, linked, canEdit, canDelete, canMove, o
             {(row.status && !settings.statuses.includes(row.status) ? [...settings.statuses, row.status] : settings.statuses).map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </F>
-        <F label="담당자"><OwnerInput className="h-11 rounded-[10px] border-field bg-background px-3 md:h-10" disabled={off} value={row.owner} onChange={(e) => onPatch({ owner: e.target.value })} /></F>
+        <F label="담당자"><OwnerInput className="h-11 rounded-xl border-field bg-background px-3 md:h-10" disabled={off} value={row.owner} onChange={(e) => onPatch({ owner: e.target.value })} /></F>
         <F label="개선예정일"><Input type="date" disabled={off} value={row.dueDate} onChange={(e) => onPatch({ dueDate: e.target.value })} /></F>
         <F label="개선일자"><Input type="date" disabled={off} value={row.improveDate} onChange={(e) => onPatch({ improveDate: e.target.value })} /></F>
       </div>
 
-      <fieldset className="rounded-xl bg-page p-3">
+      <fieldset className="rounded-xl bg-soft p-3">
         <legend className="sr-only">개선 후 위험성</legend>
         <div className="mb-2 flex items-center gap-2 text-sm font-bold">개선 후 위험성<RiskChip value={riskAfter(row)} className="ml-auto" /></div>
         <div className="grid grid-cols-2 gap-2.5">

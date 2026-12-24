@@ -256,7 +256,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
           {draft.facility || "대상시설 미입력"} · 평가일 {draft.date || "-"} · 항목 {rows.length} · 고위험 {highCount}
         </p>
         <Button variant="outline" onClick={() => setInfoOpen(true)}>문서 정보</Button>
-        <Popup label="엑셀" className="w-52" triggerClassName="h-10 rounded-[10px] border border-field bg-background px-3.5 text-sm font-bold hover:bg-muted" trigger="엑셀">
+        <Popup label="엑셀" className="w-52" triggerClassName="h-10 rounded-xl border border-field bg-background px-3.5 text-sm font-bold hover:bg-muted" trigger="엑셀">
           {(close) => (
             <>
               <button type="button" className={menuRow} disabled={!canEdit} onClick={() => { close(); fileRef.current?.click(); }}><FileUp />엑셀 불러오기</button>
@@ -292,7 +292,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
           {/* 휴대폰·태블릿 세로 카드 */}
           <div className="w-full space-y-2.5 lg:hidden">
             {visible.map((r) => (
-              <button key={r.id} type="button" onClick={() => setRowId(r.id)} className="block w-full space-y-2 rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border active:bg-muted">
+              <button key={r.id} type="button" onClick={() => setRowId(r.id)} className="block w-full space-y-2 rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{[r.hazardClass, r.subProcess].filter(Boolean).join(" · ") || "분류 없음"}</span>
                   <RiskChange row={r} />
@@ -336,7 +336,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             </Table>
           </Card>
           {split && (
-            <section aria-label="고른 항목" className="scroll-slim sticky top-[76px] max-h-[calc(100svh-96px)] w-[400px] shrink-0 overflow-y-auto rounded-2xl bg-card px-5 pb-5 ring-1 ring-border">
+            <section aria-label="고른 항목" className="scroll-slim sticky top-[76px] max-h-[calc(100svh-96px)] w-[400px] shrink-0 overflow-y-auto rounded-2xl bg-card px-5 pb-5 border">
               <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center gap-2 border-b bg-card px-5 py-3">{editorHead}</div>
               {editor}
             </section>
@@ -345,7 +345,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
       )}
 
       {/* 휴대폰 아래 버튼 줄 */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
+      <div className="no-print phone-bar fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
         <Popup label="더보기" className="top-auto right-auto bottom-full left-0 mb-2" triggerClassName="grid size-12 place-content-center rounded-xl border border-field" trigger={<EllipsisVertical className="size-5" />}>
           {(close) => (
             <>

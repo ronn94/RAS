@@ -259,7 +259,7 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
                     </TD>
                     <TD className="text-center">
                       {isMoved(it) ? (
-                        <Badge variant="outline" className="font-normal">
+                        <Badge variant="outline">
                           이관됨
                         </Badge>
                       ) : (

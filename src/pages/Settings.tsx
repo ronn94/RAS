@@ -32,7 +32,7 @@ function SurveyBackfillCard() {
   };
 
   return (
-    <Card className="shadow-xs">
+    <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ListPlus className="size-4" /> 설문지 일괄 등록
@@ -608,7 +608,7 @@ export function SettingsPage() {
       {saved && <p role="status" className="text-sm font-bold text-accent-foreground">{saved}</p>}
 
       {/* 계정 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
           <CardTitle>계정</CardTitle>
@@ -637,7 +637,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 로그인 화면 공지사항 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div>
             <CardTitle>로그인 화면 공지사항</CardTitle>
@@ -651,7 +651,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 작업중지권 전광판 문구(2026-12-04) */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div>
             <CardTitle>작업중지권 전광판 문구</CardTitle>
@@ -668,7 +668,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 기본값 · 조직정보 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
           <CardTitle>기본값 · 조직정보</CardTitle>
@@ -707,7 +707,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 게스트 권한 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>게스트 권한</CardTitle>
           <CardDescription>
@@ -747,7 +747,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 알림 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>알림</CardTitle>
           <CardDescription>
@@ -781,7 +781,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 목록 편집 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>목록 편집</CardTitle>
           <CardDescription>
@@ -810,7 +810,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 유해위험요인 분류표 — 위험분류와 위험코드의 정본 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
           <CardTitle>유해위험요인 분류표</CardTitle>
@@ -841,7 +841,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 직원 명단 — 월간 게시용 보고서의 열람 서명표 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>직원 명단 (열람 명단)</CardTitle>
           <CardDescription>
@@ -920,7 +920,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 팀별 작업명 — TBM 등록 화면에서 토글 버튼으로 뜬다 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>팀별 작업명</CardTitle>
           <CardDescription>
@@ -943,7 +943,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 위험성 기준 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
           <CardTitle>위험성 기준</CardTitle>
@@ -987,7 +987,7 @@ export function SettingsPage() {
       </Card>
 
       {/* TBM 위험요인 — 상시평가(TBM)에서 고르는 위험요인과 그에 딸린 안전대책 후보 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <CardTitle>TBM 위험요인</CardTitle>
@@ -1003,7 +1003,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 일일교육 교육내용 — 상시평가(일일교육) 등록 화면의 기본 교육내용 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <CardTitle>일일교육 교육내용</CardTitle>
@@ -1020,7 +1020,7 @@ export function SettingsPage() {
       </Card>
 
       {/* 일일교육 실시자 기본값 — 늘 같은 사람이 같은 자리에서 하므로 등록 때 미리 채운다 */}
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1.5">
             <CardTitle>일일교육 실시자</CardTitle>

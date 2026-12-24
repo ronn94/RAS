@@ -185,7 +185,7 @@ export function TrainingDetail({
               {draft.date || "일자 미입력"} ·{" "}
               {circular ? draft.facility || "대상시설 미입력" : draft.place || "장소 미입력"}
               {draft.attendees.length > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   서명 {signed}/{draft.attendees.length}
                 </Badge>
               )}

@@ -39,9 +39,9 @@ import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const PRIORITY_TONE: Record<string, string> = {
-  발행: "bg-destructive/10 text-destructive",
-  조치중: "text-foreground",
-  완료: "bg-series-1/10 text-series-1",
+  발행: "bg-[#fbe3e3] text-[#a91f1f]",
+  조치중: "bg-[#fff0c7] text-[#7a4b00]",
+  완료: "bg-[#ddf6ec] text-[#0a6b4b]",
 };
 
 export function PriorityActionDetail({
@@ -131,11 +131,11 @@ export function PriorityActionDetail({
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
               {draft.site || "사업장 미입력"} · {draft.date}
-              <Badge variant="outline" className={cn("font-normal", PRIORITY_TONE[draft.status])}>
+              <Badge variant="outline" className={cn(PRIORITY_TONE[draft.status])}>
                 {draft.status}
               </Badge>
               {moved && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   이관됨
                 </Badge>
               )}

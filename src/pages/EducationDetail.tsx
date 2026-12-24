@@ -152,12 +152,12 @@ export function EducationDetail({
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {draft.date || "일자 미입력"} {draft.startTime}~{draft.endTime}
               {minutes > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   {minutes}분
                 </Badge>
               )}
               {draft.attendees.length > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   참석 {draft.attendees.length}명
                 </Badge>
               )}
@@ -195,7 +195,7 @@ export function EducationDetail({
 
       <div className="no-print space-y-4">
         {/* 교육 개요 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>교육 개요</CardTitle>
             <CardDescription>언제·무슨 교육을 했는지 적습니다. 서식 기본값이 채워져 있습니다.</CardDescription>
@@ -284,7 +284,7 @@ export function EducationDetail({
         </Card>
 
         {/* 교육내용 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>교육내용</CardTitle>
             <CardDescription>
@@ -340,7 +340,7 @@ export function EducationDetail({
         </Card>
 
         {/* 실시자 · 교육인원 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>실시자와 교육인원</CardTitle>
             <CardDescription>
@@ -416,7 +416,7 @@ export function EducationDetail({
         </Card>
 
         {/* 참석자 */}
-        <Card className="shadow-xs">
+        <Card>
           <CardHeader>
             <CardTitle>참석자 명단</CardTitle>
             <CardDescription>

@@ -110,9 +110,9 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, o?: Go)
       {/* 먼저 할 일 — 남은 것이 있는 항목만 */}
       <h2 className="no-print text-lg font-extrabold md:sr-only">먼저 할 일</h2>
       {coreLoading ? (
-        <p className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">불러오는 중…</p>
+        <p className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">불러오는 중…</p>
       ) : todos.length === 0 ? (
-        <p className="no-print flex items-center justify-center gap-2 rounded-2xl bg-card p-6 text-[15px] font-bold text-accent-foreground ring-1 ring-border"><CheckCircle2 className="size-5" />지금 할 일이 없습니다</p>
+        <p className="no-print flex items-center justify-center gap-2 rounded-2xl bg-card p-6 text-[15px] font-bold text-accent-foreground border"><CheckCircle2 className="size-5" />지금 할 일이 없습니다</p>
       ) : (
         <div className="no-print max-md:rounded-2xl max-md:bg-card max-md:py-1 max-md:ring-1 max-md:ring-border md:grid md:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] md:gap-3">
           {todos.map((x) => (

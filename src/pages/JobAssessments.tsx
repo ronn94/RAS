@@ -47,8 +47,8 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** JRA 등급별 색 — 목록에서 위험한 작업이 먼저 눈에 띄어야 한다 */
 const JRA_TONE: Record<string, string> = {
-  "A(고위험)": "bg-destructive/10 text-destructive",
-  "B(중위험)": "bg-orange-500/10 text-orange-600",
+  "A(고위험)": "bg-[#fbe3e3] text-[#a91f1f]",
+  "B(중위험)": "bg-[#fff0c7] text-[#7a4b00]",
   "C(저위험)": "text-muted-foreground",
 };
 
@@ -189,7 +189,7 @@ export function JobAssessmentsPage({
         </div>
       )}
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !jobAssessments.length ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -240,7 +240,7 @@ export function JobAssessmentsPage({
                         </TD>
                         <TD className="whitespace-normal">{v.content || "-"}</TD>
                         <TD className="text-center">
-                          <Badge variant="outline" className={cn("font-normal", JRA_TONE[grade])}>
+                          <Badge variant="outline" className={cn(JRA_TONE[grade])}>
                             {jraLabel(v)}
                           </Badge>
                         </TD>
@@ -262,9 +262,9 @@ export function JobAssessmentsPage({
                         </TD>
                         <TD className="text-center">
                           {v.approvedBySign ? (
-                            <Badge className="bg-series-1/10 font-normal text-series-1">승인</Badge>
+                            <Badge className="bg-[#ddf6ec] text-[#0a6b4b]">승인</Badge>
                           ) : (
-                            <Badge variant="outline" className="font-normal text-muted-foreground">
+                            <Badge variant="outline" className="text-muted-foreground">
                               대기
                             </Badge>
                           )}

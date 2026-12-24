@@ -43,7 +43,7 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
   };
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-muted/30 p-4">
+    <div className="flex min-h-svh items-center justify-center bg-soft p-4">
       <div className="w-full max-w-sm space-y-4">
         {/* 머리 — BP 안전포털과 같은 짜임: 회사 로고 | 세로 구분선 | 서비스 이름 */}
         <h1 className="flex justify-center py-2"><Brand size="lg" /></h1>
@@ -51,7 +51,7 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
         {/* 공지 — 작업중지권과 같은 전광판(2026-12-04) */}
         {notice && <Ticker text={`공지  ${notice}`} label="공지사항" mark="" />}
 
-        <Card className="shadow-xs">
+        <Card>
           <CardContent>
             <form onSubmit={submit} className="grid gap-4">
               <div className="grid gap-1.5">

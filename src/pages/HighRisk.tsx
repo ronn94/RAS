@@ -146,7 +146,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
           {sorted.map((e) => {
             const on = selected.has(e.row.id);
             return (
-              <article key={e.row.id} className={`relative flex flex-col gap-2.5 rounded-2xl bg-card px-4 py-3 ${on ? "ring-2 ring-[#00a875]" : "ring-1 ring-border"}`}>
+              <article key={e.row.id} className={`relative flex flex-col gap-2.5 rounded-2xl bg-card px-4 py-3 ${on ? "border border-[#00a875] ring-1 ring-[#00a875]" : "border"}`}>
                 <div className="flex items-center gap-2">
                   {/* 체크 칸은 누르는 자리를 넓게 둔다 */}
                   <label className="relative z-10 -my-2 -ml-2 grid size-10 shrink-0 cursor-pointer place-content-center">
@@ -236,7 +236,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
                     kind="p"
                     value={editing.row.p2}
                     onChange={(v) => patch(editing, { p2: v })}
-                    className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                    className="h-11 rounded-xl border-field bg-background md:h-10"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -245,7 +245,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
                     kind="s"
                     value={editing.row.s2}
                     onChange={(v) => patch(editing, { s2: v })}
-                    className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                    className="h-11 rounded-xl border-field bg-background md:h-10"
                   />
                 </div>
                 <div className="space-y-1.5">

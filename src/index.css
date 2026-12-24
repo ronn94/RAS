@@ -29,6 +29,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-page: var(--page);
+  --color-soft: var(--soft);
   --color-ink: var(--ink);
   --color-field: var(--field);
   /* 작은 글자도 읽히게 12px → 13px */
@@ -44,13 +45,14 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* 작업허가서와 같은 모서리: 단추·입력칸 12 · 카드 16 · 창 20 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 26px;
 }
 
 /* 작업허가서·BP 안전포털과 같은 초록 계열 팔레트(2026-12-24) */
@@ -84,7 +86,8 @@
   --series-1: #0a7f5a;
   --series-2: #2563c9;
   /* 화면 바탕·진한 선택 칩·입력칸 테두리 — 작업허가서와 같은 값(2026-12-24) */
-  --page: #f4f6f6;
+  --page: #ffffff;
+  --soft: #f4f6f6; /* 문서를 연 화면·카드 안쪽 칸의 옅은 회색 */
   --ink: #36424a;
   --field: #cbd2d6;
   --sidebar: oklch(0.982 0 0);
@@ -113,6 +116,10 @@
   body {
     @apply bg-page text-foreground;
     overscroll-behavior-y: none;
+  }
+  /* 목록·현황은 흰 바탕, 문서를 열면 옅은 회색 위에 카드 — 작업허가서와 같다(2026-12-24) */
+  body:has([data-doc]) {
+    @apply bg-soft;
   }
   /* iOS 확대 방지: 폼 컨트롤 16px 미만 금지 회피용 — 모바일에서만 */
   @media (max-width: 767px) {
@@ -1946,7 +1953,7 @@
 .sign-status { display: none; }
 @media (min-width: 1024px) {
   .signable-split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
-  .sign-status { display: block; position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow: auto; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); padding: 14px; }
+  .sign-status { display: block; position: sticky; top: 72px; max-height: calc(100vh - 96px); overflow: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--card); padding: 14px; }
 }
 .signable [data-sign] { cursor: pointer; position: relative; }
 .signable [data-sign][data-signed="0"] { background: #ffe08a !important; outline: 3px solid #f59f00; outline-offset: -3px; animation: ras-sign-pulse 1.6s ease-in-out infinite; }
@@ -1987,3 +1994,8 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 /* QR이 제목 줄 위로 삐져나오지 않게 — 제목 줄 높이를 QR 크기로 맞춘다(측정·인쇄 모두 같은 높이) */
 .sheet-job .sheet-title { min-height: 14mm; display: flex; align-items: center; justify-content: center; gap: 0; }
 .sheet-job .p-qr { top: 0; transform: none; }
+
+/* 휴대폰 아래 고정 단추 — 작업허가서와 같은 크기(높이 52 · 모서리 14 · 16px) */
+@media (max-width: 767px) {
+  .phone-bar > button, .phone-bar > div > button { height: 52px; border-radius: 14px; font-size: 16px; }
+}

@@ -44,15 +44,15 @@ export function TbmPreview({
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {tbm.date || "일자 미입력"} {tbm.time} · {tbm.location || "장소 미입력"}
               {tbm.team && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   {tbm.team}
                 </Badge>
               )}
-              <Badge variant="outline" className="font-normal">
+              <Badge variant="outline">
                 서명 {signed}/{tbm.participants.length}
               </Badge>
               {tbmFullySigned(tbm) && (
-                <Badge className="bg-series-1/10 font-normal text-series-1">서명 완료</Badge>
+                <Badge className="bg-[#ddf6ec] text-[#0a6b4b]">서명 완료</Badge>
               )}
             </p>
           </div>

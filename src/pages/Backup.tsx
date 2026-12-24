@@ -116,7 +116,7 @@ export function BackupPage() {
       </p>
 
       {!!localCount && (
-        <Card className="shadow-xs ring-1 ring-ring/30" data-size="sm">
+        <Card className="border-ring/40" data-size="sm">
           <CardContent className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm">
               이 브라우저에 서버로 옮기지 않은 예전 데이터가 <strong>{localCount}건</strong> 남아 있습니다.
@@ -129,14 +129,14 @@ export function BackupPage() {
       )}
 
       {stale && (
-        <Card className="shadow-xs ring-1 ring-destructive/20" data-size="sm">
+        <Card className="border-destructive/30" data-size="sm">
           <CardContent className="text-sm text-destructive">
             마지막 백업이 7일이 넘었습니다. 지금 백업해 두는 것을 권합니다.
           </CardContent>
         </Card>
       )}
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>현재 저장된 내용</CardTitle>
           <CardDescription>마지막 백업: {fmtTime(lastBackup)}</CardDescription>
@@ -151,7 +151,7 @@ export function BackupPage() {
         </CardContent>
       </Card>
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>백업 · 복원</CardTitle>
           <CardDescription>
@@ -182,7 +182,7 @@ export function BackupPage() {
         </CardContent>
       </Card>
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <HardDrive className="size-4" /> 저장소 정리

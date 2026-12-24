@@ -48,10 +48,10 @@ import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const STOP_TONE: Record<string, string> = {
-  중지: "bg-destructive/10 text-destructive",
-  조치중: "text-foreground",
-  재개: "bg-series-1/10 text-series-1",
-  중단: "bg-destructive/10 text-destructive",
+  중지: "bg-[#fbe3e3] text-[#a91f1f]",
+  조치중: "bg-[#fff0c7] text-[#7a4b00]",
+  재개: "bg-[#ddf6ec] text-[#0a6b4b]",
+  중단: "bg-[#fbe3e3] text-[#a91f1f]",
 };
 
 export function StopWorkDetail({
@@ -163,11 +163,11 @@ export function StopWorkDetail({
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
               {[draft.process, draft.workName].filter(Boolean).join(" · ") || "공정명 미입력"} · {draft.date}
-              <Badge variant="outline" className={cn("font-normal", STOP_TONE[draft.status])}>
+              <Badge variant="outline" className={cn(STOP_TONE[draft.status])}>
                 {draft.status}
               </Badge>
               {moved && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   이관됨
                 </Badge>
               )}

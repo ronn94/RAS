@@ -140,7 +140,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
         </div>
       )}
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !routines.length ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -203,9 +203,9 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                         </TD>
                         <TD className="text-center">
                           {done ? (
-                            <Badge className="bg-series-1/10 font-normal text-series-1">완료</Badge>
+                            <Badge className="bg-[#ddf6ec] text-[#0a6b4b]">완료</Badge>
                           ) : (
-                            <Badge variant="outline" className="font-normal text-muted-foreground">
+                            <Badge variant="outline" className="text-muted-foreground">
                               진행
                             </Badge>
                           )}

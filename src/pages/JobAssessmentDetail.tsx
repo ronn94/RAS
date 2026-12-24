@@ -280,11 +280,11 @@ export function JobAssessmentDetail({
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
               {draft.date || "일자 미입력"} ·{" "}
               {[draft.mainCategory, draft.subCategory].filter(Boolean).join(" · ") || "분류 미입력"}
-              <Badge variant="outline" className="font-normal">
+              <Badge variant="outline">
                 JRA {jraLabel(draft)}
               </Badge>
               {draft.participants.length > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   서명 {signed}/{draft.participants.length}
                 </Badge>
               )}
@@ -495,7 +495,7 @@ function StepBasic({
 }) {
   return (
     <div className="space-y-4">
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>기본 정보</CardTitle>
           <CardDescription>어떤 작업을 어디서 하는지 적습니다.</CardDescription>
@@ -574,7 +574,7 @@ function StepBasic({
         </CardContent>
       </Card>
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>JRA 평가 설정</CardTitle>
           <CardDescription>
@@ -683,7 +683,7 @@ function StepParticipants({
 
   return (
     <div className="space-y-4">
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>평가 정보</CardTitle>
         </CardHeader>
@@ -743,7 +743,7 @@ function StepParticipants({
         </CardContent>
       </Card>
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>참여자 명단</CardTitle>
           <CardDescription>
@@ -805,7 +805,7 @@ function StepParticipants({
                     <TR key={p.id}>
                       <TD className="text-center tabular-nums text-muted-foreground">{i + 1}</TD>
                       <TD>
-                        <Badge variant="outline" className={cn("font-normal", p.external && "bg-series-2/10 text-series-2")}>
+                        <Badge variant="outline" className={cn(p.external && "bg-[#e3eeff] text-[#1d46b8]")}>
                           {p.external ? "외부" : "내부"}
                         </Badge>
                       </TD>
@@ -1383,7 +1383,7 @@ function StepPreJob({
   toggleIn: (list: string[], v: string) => string[];
 }) {
   return (
-    <Card className="shadow-xs">
+    <Card>
       <CardHeader>
         <CardTitle>작업 전 준비사항</CardTitle>
         <CardDescription>작업을 시작하기 전에 한 번 훑습니다. 해당 없는 항목만 끄세요.</CardDescription>
@@ -1460,7 +1460,7 @@ function StepReview({
 
   return (
     <div className="space-y-4">
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>확인</CardTitle>
           <CardDescription>등록하기 전에 빠진 것이 없는지 봅니다.</CardDescription>
@@ -1474,7 +1474,7 @@ function StepReview({
         </CardContent>
       </Card>
 
-      <Card className="shadow-xs">
+      <Card>
         <CardHeader>
           <CardTitle>빈칸 점검</CardTitle>
           <CardDescription>

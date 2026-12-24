@@ -41,8 +41,8 @@ import { useStore } from "@/store";
 import { MobileList, shortDate } from "@/components/mobileList";
 
 const RESULT_TONE: Record<string, string> = {
-  인정: "bg-series-1/10 text-series-1",
-  불인정: "bg-destructive/10 text-destructive",
+  인정: "bg-[#ddf6ec] text-[#0a6b4b]",
+  불인정: "bg-[#fbe3e3] text-[#a91f1f]",
   보류: "bg-muted text-muted-foreground",
 };
 
@@ -80,7 +80,7 @@ export function CertReviewsPage() {
         </Button>
       </PageHead>
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !certReviews.length ? (
             <EmptyState>불러오는 중…</EmptyState>

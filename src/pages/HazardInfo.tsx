@@ -54,7 +54,7 @@ export function HazardInfoPage({
         </Button>
       </PageHead>
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !hazardInfos.length ? (
             <EmptyState>불러오는 중…</EmptyState>

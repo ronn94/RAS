@@ -47,15 +47,15 @@ import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mo
 
 /** 상태별 색 — '중지'는 지금 멈춰 있다는 뜻이라 가장 강하게 */
 const STOP_TONE: Record<string, string> = {
-  중지: "bg-destructive/10 text-destructive",
-  조치중: "text-foreground",
-  재개: "bg-series-1/10 text-series-1",
-  중단: "bg-destructive/10 text-destructive",
+  중지: "bg-[#fbe3e3] text-[#a91f1f]",
+  조치중: "bg-[#fff0c7] text-[#7a4b00]",
+  재개: "bg-[#ddf6ec] text-[#0a6b4b]",
+  중단: "bg-[#fbe3e3] text-[#a91f1f]",
 };
 const PRIORITY_TONE: Record<string, string> = {
-  발행: "bg-destructive/10 text-destructive",
-  조치중: "text-foreground",
-  완료: "bg-series-1/10 text-series-1",
+  발행: "bg-[#fbe3e3] text-[#a91f1f]",
+  조치중: "bg-[#fff0c7] text-[#7a4b00]",
+  완료: "bg-[#ddf6ec] text-[#0a6b4b]",
 };
 
 type Tab = "stop" | "priority";
@@ -230,7 +230,7 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
           items={[{ key: "", label: "전체", count: isStop ? stopWorks.length : priorityActions.length }, ...(isStop ? STOP_STATUSES : PRIORITY_STATUSES).map((st) => ({ key: st, label: st, count: (isStop ? stopWorks : priorityActions).filter((x) => x.status === st).length, tone: ({ 중지: "red", 발행: "red", 조치중: "amber", 재개: "green", 완료: "green", 중단: "gray" } as const)[st as "중지"] ?? "gray" }))]}
         />
       )}
-      <Card className="no-print py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="no-print py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && empty ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -287,13 +287,13 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
                       </TD>
                       <TD className="whitespace-normal break-words">{v.reason || "-"}</TD>
                       <TD className="text-center">
-                        <Badge variant="outline" className={cn("font-normal", STOP_TONE[v.status])}>
+                        <Badge variant="outline" className={cn(STOP_TONE[v.status])}>
                           {v.status}
                         </Badge>
                       </TD>
                       <TD className="text-center">
                         {inspectionMoved(assessments, v.movedTo) ? (
-                          <Badge variant="outline" className="font-normal">
+                          <Badge variant="outline">
                             이관됨
                           </Badge>
                         ) : (
@@ -366,13 +366,13 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
                       <TD className="whitespace-normal break-words">{v.finding || "-"}</TD>
                       <TD className="tabular-nums text-muted-foreground">{v.dueDate || "-"}</TD>
                       <TD className="text-center">
-                        <Badge variant="outline" className={cn("font-normal", PRIORITY_TONE[v.status])}>
+                        <Badge variant="outline" className={cn(PRIORITY_TONE[v.status])}>
                           {v.status}
                         </Badge>
                       </TD>
                       <TD className="text-center">
                         {inspectionMoved(assessments, v.movedTo) ? (
-                          <Badge variant="outline" className="font-normal">
+                          <Badge variant="outline">
                             이관됨
                           </Badge>
                         ) : (

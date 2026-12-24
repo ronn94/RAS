@@ -47,9 +47,9 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** 구분별 색 — 세 서식을 목록에서 한눈에 가르기 위한 것 */
 const KIND_TONE: Record<TrainingKind, string> = {
-  "사전 교육·회의": "bg-series-1/10 text-series-1",
+  "사전 교육·회의": "bg-[#ddf6ec] text-[#0a6b4b]",
   "결과 교육": "text-foreground",
-  "공람표": "bg-series-2/10 text-series-2",
+  "공람표": "bg-[#e3eeff] text-[#1d46b8]",
 };
 
 export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -128,7 +128,7 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
         </div>
       )}
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !trainings.length ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -166,7 +166,7 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
                       <TR key={v.id} className="cursor-pointer" onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date || "-"}</TD>
                         <TD>
-                          <Badge variant="outline" className={cn("font-normal", KIND_TONE[v.kind])}>
+                          <Badge variant="outline" className={cn(KIND_TONE[v.kind])}>
                             {trainingLabel(v)}
                           </Badge>
                         </TD>

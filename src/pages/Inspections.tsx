@@ -59,7 +59,7 @@ export function InspectionsPage({
         </Button>
       </PageHead>
 
-      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:ring-0">
+      <Card className="py-0 max-md:overflow-visible max-md:rounded-none max-md:bg-transparent max-md:border-0">
         <CardContent className="p-0">
           {loading && !inspections.length ? (
             <EmptyState>불러오는 중…</EmptyState>
@@ -102,7 +102,7 @@ export function InspectionsPage({
                         </TD>
                         <TD className="text-center">
                           {moved > 0 ? (
-                            <Badge variant="outline" className="font-normal tabular-nums">
+                            <Badge variant="outline" className="tabular-nums">
                               {moved}건
                             </Badge>
                           ) : (

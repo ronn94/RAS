@@ -83,7 +83,7 @@ function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect:
       aria-label={x.title}
       title={open ? undefined : x.title}
       className={cn(
-        "flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
+        "flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] whitespace-nowrap transition-colors outline-none [@media(min-height:940px)]:h-11 focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
         open ? "px-3" : "justify-center",
         view === x.key ? "bg-accent font-bold text-accent-foreground" : "font-medium hover:bg-muted",
       )}
@@ -193,7 +193,7 @@ export function Shell({
 
   const tab = (key: ViewKey, label: string, icon: React.ReactNode, on: boolean) => (
     <button key={key} type="button" onClick={() => onSelect(key)} aria-current={on ? "page" : undefined}
-      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs [&_svg]:size-[22px]", on ? "font-bold text-accent-foreground" : key === "report" ? "font-bold" : "font-medium text-muted-foreground")}>
+      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] [&_svg]:size-[22px]", on ? "font-bold text-accent-foreground" : key === "report" ? "font-bold" : "font-medium text-muted-foreground")}>
       {icon}
       <span className="leading-4">{label}</span>
     </button>
@@ -205,7 +205,7 @@ export function Shell({
   return (
     <ShellContext.Provider value={ctx}>
       <div className="min-h-svh">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center border-b bg-background pr-1.5 pl-4 md:px-3 [&>:nth-last-child(-n+3)]:ml-1">
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center border-b bg-background pr-1.5 pl-4 md:px-3 [&>:nth-last-child(-n+3)]:ml-1 md:[&>:nth-last-child(-n+3)]:ml-2">
           <button type="button" className={cn(ICON_BTN, "mr-1 max-md:hidden")} onClick={toggleNav} aria-label={navOpen ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={navOpen}>
             <Menu />
           </button>
@@ -216,12 +216,12 @@ export function Shell({
           ) : null}
           {/* 어느 화면에서나 같은 로고(로그인 화면과 같은 짜임). 화면 이름은 본문 맨 위에 있다 */}
           <div className="min-w-0 flex-1"><Brand tight={!!detail?.onBack} /></div>
-          <SessionTimer session={session} className="max-md:hidden" />
-          {refresh}
+          <SessionTimer session={session} className="h-10 gap-[7px] overflow-hidden rounded-[10px] border border-field pl-3 font-bold text-foreground max-md:hidden [&>button]:ml-1.5 [&>button]:rounded-none [&>button]:border-l [&>button]:px-3.5" />
+          <span className="md:[&>button]:rounded-[10px] md:[&>button]:border-field">{refresh}</span>
           <Popup
             label="계정 메뉴"
-            triggerClassName="hidden h-10 items-center gap-2 rounded-[10px] px-2.5 text-sm font-bold hover:bg-muted md:flex"
-            trigger={<><UserRound className="size-5" />{user.name}<span className="font-medium text-muted-foreground">{user.role}</span><ChevronDown className="size-4" /></>}
+            triggerClassName="hidden h-10 items-center gap-2 rounded-[10px] border border-field px-3 text-sm font-bold hover:bg-muted md:flex"
+            trigger={<><UserRound className="size-5" />{user.name}<span className="rounded-md bg-accent px-[7px] py-0.5 text-xs text-accent-foreground">{user.role}</span><ChevronDown className="size-4" /></>}
           >
             {accountRows}
           </Popup>
@@ -241,7 +241,7 @@ export function Shell({
         <div className="flex">
           <SideNav view={view} onSelect={onSelect} open={navOpen} secondary={secondary} />
           <main data-slot="app-main" className="@container/main min-w-0 flex-1">
-            <div data-slot="app-content" className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
+            <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
               {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
               {view === "menu" ? (
                 <MenuPage groups={NAV_GROUPS} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
@@ -275,7 +275,7 @@ export function Shell({
 function MenuPage({ groups, user, session, onSelect, onQr, rows }: { groups: typeof NAV_GROUPS; user: User; session: Session; onSelect: (v: ViewKey) => void; onQr: () => void; rows: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-xl space-y-3">
-      <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-2.5 ring-1 ring-border">
+      <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-2.5 border">
         <span className="grid size-10 shrink-0 place-content-center rounded-full bg-accent text-accent-foreground"><UserRound className="size-5" /></span>
         <span className="min-w-0 flex-1"><b className="block truncate">{user.name}</b><span className="text-xs text-muted-foreground">{user.role}</span></span>
         <SessionTimer session={session} />
@@ -285,7 +285,7 @@ function MenuPage({ groups, user, session, onSelect, onQr, rows }: { groups: typ
           <h2 className="text-sm font-bold text-muted-foreground">{g.label}</h2>
           <div className="grid grid-cols-2 gap-2">
             {g.items.map((x) => (
-              <button key={x.key} type="button" onClick={() => onSelect(x.key)} className="flex h-12 items-center gap-2.5 rounded-xl bg-card px-3.5 text-left text-[15px] font-bold whitespace-nowrap ring-1 ring-border active:bg-muted max-[359px]:px-2.5 max-[359px]:text-sm [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-accent-foreground">
+              <button key={x.key} type="button" onClick={() => onSelect(x.key)} className="flex h-12 items-center gap-2.5 rounded-xl bg-card px-3.5 text-left text-[15px] font-bold whitespace-nowrap border active:bg-muted max-[359px]:px-2.5 max-[359px]:text-sm [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-accent-foreground">
                 {x.icon}
                 {x.title}
               </button>
@@ -293,7 +293,7 @@ function MenuPage({ groups, user, session, onSelect, onQr, rows }: { groups: typ
           </div>
         </section>
       ))}
-      <div className="rounded-2xl bg-card p-1 ring-1 ring-border">
+      <div className="rounded-2xl bg-card p-1 border">
         <button type="button" className={ROW} onClick={onQr}><QrCode />접속 QR코드</button>
         {rows}
       </div>

@@ -47,11 +47,11 @@ export function EducationPreview({
             <div className="font-heading text-lg leading-snug font-extrabold break-keep">교육일지 미리보기</div>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {education.date || "일자 미입력"} {education.startTime}~{education.endTime}
-              <Badge variant="outline" className="font-normal">
+              <Badge variant="outline">
                 서명 {signed}/{education.attendees.length}
               </Badge>
               {educationFullySigned(education) && (
-                <Badge className="bg-series-1/10 font-normal text-series-1">서명 완료</Badge>
+                <Badge className="bg-[#ddf6ec] text-[#0a6b4b]">서명 완료</Badge>
               )}
             </p>
           </div>

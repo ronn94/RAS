@@ -48,7 +48,7 @@ export function SummaryChips({ items, value, onChange, extra }: { items: { key: 
 }
 
 export function MobileList({ items, empty }: { items: MobileItem[]; empty?: React.ReactNode }) {
-  if (!items.length) return <div className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border md:hidden">{empty ?? "항목이 없습니다."}</div>;
+  if (!items.length) return <div className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border md:hidden">{empty ?? "항목이 없습니다."}</div>;
   const out: React.ReactNode[] = [];
   let last: string | undefined;
   for (const it of items) {
@@ -57,7 +57,7 @@ export function MobileList({ items, empty }: { items: MobileItem[]; empty?: Reac
       last = it.group;
     }
     out.push(
-      <button key={it.key} type="button" onClick={it.onClick} className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border active:bg-muted">
+      <button key={it.key} type="button" onClick={it.onClick} className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
             {it.chips?.map((c, i) => (

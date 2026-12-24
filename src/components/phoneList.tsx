@@ -48,7 +48,7 @@ export function PhoneListHead({
     <div className="no-print -mt-2 md:hidden">
       {searching ? (
         <div className="flex h-12 items-center gap-1">
-          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-field bg-background px-3 text-muted-foreground focus-within:border-ring">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-field bg-background px-3 text-muted-foreground focus-within:border-ring">
             <Search className="size-[18px] shrink-0" />
             <input
               type="search"
@@ -135,7 +135,7 @@ function FilterSheet({ filters, shown, onClose }: { filters: PhoneFilter[]; show
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 m-0! bg-black/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="골라 보기" onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[85dvh] space-y-4 overflow-y-auto rounded-t-[18px] bg-background px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <div role="dialog" aria-modal="true" aria-label="골라 보기" onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[85dvh] space-y-4 overflow-y-auto rounded-t-[20px] bg-background px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
         <div className="flex items-center">
           <b className="flex-1 text-lg font-extrabold">골라 보기</b>
           <button type="button" className={cn(ICON, "-mr-2.5")} onClick={onClose} aria-label="닫기"><X /></button>

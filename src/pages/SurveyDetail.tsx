@@ -259,7 +259,7 @@ export function SurveyDetail({
               <Label>위험분류</Label>
               {/* 분류를 바꾸면 그 분류에 없는 위험코드는 남겨둘 수 없다 */}
               <HazardClassSelect
-                className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                className="h-11 rounded-xl border-field bg-background md:h-10"
                 disabled={!canWrite}
                 value={draft.hazardClass}
                 onChange={(e) =>
@@ -270,7 +270,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>위험코드</Label>
               <HazardCodeSelect
-                className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                className="h-11 rounded-xl border-field bg-background md:h-10"
                 disabled={!canWrite}
                 hazardClass={draft.hazardClass}
                 value={draft.hazardCode}
@@ -311,7 +311,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>가능성</Label>
               <ScoreSelect
-                className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                className="h-11 rounded-xl border-field bg-background md:h-10"
                 kind="p"
                 disabled={!canWrite}
                 value={draft.p}
@@ -321,7 +321,7 @@ export function SurveyDetail({
             <div className="space-y-1.5">
               <Label>중대성</Label>
               <ScoreSelect
-                className="h-11 rounded-[10px] border-field bg-background md:h-10"
+                className="h-11 rounded-xl border-field bg-background md:h-10"
                 kind="s"
                 disabled={!canWrite}
                 value={draft.s}

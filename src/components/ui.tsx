@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /* ── Button ────────────────────────────────────────────────── */
 const BTN_BASE =
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[10px] border border-transparent bg-clip-padding text-sm font-bold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "group/button inline-flex shrink-0 items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-bold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 const BTN_VARIANT = {
   default: "bg-primary text-primary-foreground hover:bg-primary/80",
@@ -19,7 +19,7 @@ const BTN_VARIANT = {
   secondary:
     "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]",
   ghost: "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
-  destructive: "bg-destructive/10 text-destructive hover:bg-destructive/20",
+  destructive: "bg-[#fbe3e3] text-[#a91f1f] hover:bg-destructive/20",
   link: "text-accent-foreground underline-offset-4 hover:underline",
 } as const;
 
@@ -46,7 +46,7 @@ export function Button({ className, variant = "default", size = "default", ...pr
 
 /* ── Input / Textarea ──────────────────────────────────────── */
 const FIELD_BASE =
-  "w-full min-w-0 rounded-[10px] border border-field bg-background text-base transition-[color,box-shadow] duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
+  "w-full min-w-0 rounded-xl border border-field bg-background text-base transition-[color,box-shadow] duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...props }, ref) {
@@ -86,7 +86,7 @@ export function WrapSelect({ className, value, children, placeholder = "선택�
       <div
         aria-hidden="true"
         className={cn(
-          "flex min-h-10 w-full items-center justify-between gap-1 rounded-[10px] border border-field bg-background px-2.5 py-1.5 text-xs leading-snug break-keep",
+          "flex min-h-10 w-full items-center justify-between gap-1 rounded-xl border border-field bg-background px-2.5 py-1.5 text-xs leading-snug break-keep",
           props.disabled && "opacity-50",
           !label && "text-muted-foreground",
         )}
@@ -106,7 +106,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "flex h-11 items-center justify-between gap-1.5 rounded-[10px] border border-field bg-background px-2.5 md:h-10 text-base whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        "flex h-11 items-center justify-between gap-1.5 rounded-xl border border-field bg-background px-2.5 md:h-10 text-base whitespace-nowrap transition-[color,box-shadow] duration-200 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
         className,
       )}
       {...props}
@@ -123,8 +123,8 @@ export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLab
 const BADGE_VARIANT = {
   default: "bg-primary text-primary-foreground",
   secondary: "bg-secondary text-secondary-foreground",
-  destructive: "bg-destructive/10 text-destructive",
-  outline: "border-border text-foreground",
+  destructive: "bg-[#fbe3e3] text-[#a91f1f]",
+  outline: "bg-[#eef1f2] text-[#46525a]",
   ghost: "hover:bg-muted hover:text-muted-foreground",
 } as const;
 
@@ -150,7 +150,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-border [--card-spacing:--spacing(5)]",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-2xl bg-card py-(--card-spacing) text-sm text-card-foreground border [--card-spacing:--spacing(5)]",
         className,
       )}
       {...props}
@@ -241,13 +241,13 @@ export function Dialog({
 
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 isolate z-50 m-0! bg-black/30 supports-backdrop-filter:backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="no-print fixed inset-0 isolate z-50 m-0! bg-black/45" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         onMouseDown={(e) => e.stopPropagation()}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[88vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-2xl bg-popover p-5 sm:p-6 text-sm text-popover-foreground shadow-xl ring-1 ring-foreground/5 outline-none [&>*]:min-w-0 sm:max-w-md",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[88vh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-3xl bg-popover p-5 sm:p-6 text-sm text-popover-foreground shadow-[0_20px_50px_rgba(0,0,0,.3)] outline-none [&>*]:min-w-0 sm:max-w-md",
           className,
         )}
       >

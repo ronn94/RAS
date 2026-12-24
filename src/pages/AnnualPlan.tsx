@@ -343,13 +343,13 @@ function MonthView({ plan, auto }: { plan: AnnualPlan; auto: Partial<Record<Plan
     <>
       <div role="group" aria-label="월 고르기" className="grid grid-cols-6 gap-1.5">
         {MONTHS.map((x) => (
-          <button key={x} type="button" aria-pressed={x === m} onClick={() => setM(x)} className={cn("h-11 rounded-[10px] text-sm font-bold", x === m ? "bg-ink text-white" : "bg-card ring-1 ring-border")}>{x}월</button>
+          <button key={x} type="button" aria-pressed={x === m} onClick={() => setM(x)} className={cn("h-11 rounded-[10px] text-sm font-bold", x === m ? "bg-ink text-white" : "bg-card border")}>{x}월</button>
         ))}
       </div>
       <h2 className="pt-1 text-lg font-extrabold">{m}월 계획 {plannedN}건{plannedN > 0 && ` · ${doneN === plannedN ? "모두 실시" : `${doneN}건 실시`}`}</h2>
-      {items.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-border">이 달에는 계획이 없습니다.</p>}
+      {items.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">이 달에는 계획이 없습니다.</p>}
       {items.map((x) => (
-        <div key={x.key} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-border">
+        <div key={x.key} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3 border">
           <span className={cn("grid size-7 shrink-0 place-content-center rounded-full", x.done ? "bg-[#00a875] text-white" : "border-2 border-field")}>{x.done && <Check className="size-4" />}</span>
           <span className="min-w-0 flex-1">
             <span className="block text-xs text-muted-foreground">{x.group}{x.step && x.step !== x.group && x.step !== x.title ? ` · ${x.step}` : ""}</span>

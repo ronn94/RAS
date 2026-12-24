@@ -20,8 +20,8 @@ import { Segment, useDetailHead, useMedia } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 const JRA_TONE: Record<string, string> = {
-  "A(고위험)": "bg-destructive/10 text-destructive",
-  "B(중위험)": "bg-orange-500/10 text-orange-600",
+  "A(고위험)": "bg-[#fbe3e3] text-[#a91f1f]",
+  "B(중위험)": "bg-[#fff0c7] text-[#7a4b00]",
   "C(저위험)": "text-muted-foreground",
 };
 
@@ -87,11 +87,11 @@ export function JobAssessmentPreview({
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               {job.date || "일자 미입력"} ·{" "}
               {[job.mainCategory, job.subCategory].filter(Boolean).join(" · ") || "분류 미입력"}
-              <Badge variant="outline" className={cn("font-normal", JRA_TONE[grade])}>
+              <Badge variant="outline" className={cn(JRA_TONE[grade])}>
                 JRA {jraLabel(job)}
               </Badge>
               {job.participants.length > 0 && (
-                <Badge variant="outline" className="font-normal">
+                <Badge variant="outline">
                   서명 {signed}/{job.participants.length}
                 </Badge>
               )}
@@ -142,7 +142,7 @@ export function JobAssessmentPreview({
       </SignablePreview>}
 
       {/* 휴대폰 아래 버튼 줄 */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
+      <div className="no-print phone-bar fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
         <Button variant="outline" size="lg" className="w-28" disabled={!canEdit} onClick={onEdit}>수정</Button>
         <Button size="lg" className="flex-1" disabled={!canSign} onClick={() => setSignOpen(true)}>서명하기</Button>
       </div>

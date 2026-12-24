@@ -52,7 +52,7 @@ export function PageHead({ desc, children, className }: { desc?: React.ReactNode
 /** 여러 갈래 가운데 하나 고르기 — 위험성평가(정기·작업·상시), 작업중지권(작업중지·우선조치) */
 export function Segment<K extends string>({ items, value, onChange, label, className }: { items: { key: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void; label: string; className?: string }) {
   return (
-    <div role="group" aria-label={label} className={cn("no-print flex w-full rounded-xl bg-[#e6eaec] p-1 md:w-fit", className)}>
+    <div role="group" aria-label={label} className={cn("no-print flex w-full rounded-xl bg-[#eef1f2] p-1 md:w-fit", className)}>
       {items.map((t) => (
         <button
           key={t.key}
@@ -60,8 +60,8 @@ export function Segment<K extends string>({ items, value, onChange, label, class
           aria-pressed={value === t.key}
           onClick={() => onChange(t.key)}
           className={cn(
-            "h-10 flex-1 rounded-[9px] px-2 text-sm whitespace-nowrap transition-colors md:h-9 md:flex-none md:px-4",
-            value === t.key ? "bg-background font-bold shadow-xs" : "font-medium text-muted-foreground hover:text-foreground",
+            "h-11 flex-1 rounded-[9px] px-2 text-[15px] md:text-sm whitespace-nowrap transition-colors md:h-9 md:flex-none md:px-4",
+            value === t.key ? "bg-background font-bold" : "font-medium text-muted-foreground hover:text-foreground",
           )}
         >
           {t.label}

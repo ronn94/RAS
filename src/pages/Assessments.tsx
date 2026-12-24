@@ -131,7 +131,7 @@ export function AssessmentsPage({
           {/* 휴대폰 — 2열 계기판(2026-12-24, 시안 5안). 공정 10곳이 한 화면에 들어온다 */}
           <div className="grid grid-cols-2 gap-2 md:hidden">
             {list.map(({ a, left, pct }) => (
-              <button key={a.id} type="button" onClick={() => onOpen(a.id)} className="min-w-0 space-y-1.5 rounded-[14px] bg-card px-3 py-2.5 text-left ring-1 ring-border active:bg-muted max-[374px]:px-2.5">
+              <button key={a.id} type="button" onClick={() => onOpen(a.id)} className="min-w-0 space-y-1.5 rounded-2xl bg-card px-3 py-2.5 text-left border active:bg-muted max-[374px]:px-2.5">
                 <b className="block truncate text-sm tracking-[-0.3px]">{a.process || a.facility || "(공정명 없음)"}</b>
                 <span className="flex items-center gap-2">
                   <span className="min-w-0 flex-1"><Gauge value={a.rows.length ? pct : null} className="w-full max-w-[68px]" /></span>
