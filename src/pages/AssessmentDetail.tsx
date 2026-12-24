@@ -45,9 +45,9 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
   const [q, setQ] = React.useState("");
   const [fClass, setFClass] = React.useState("");
   const [show, setShow] = React.useState<Show>("all");
-  /** 고치는 줄 — PC(1024px 이상)는 오른쪽 칸, 그보다 좁으면 화면 전체로 뜬다 */
+  /** 고치는 줄 — 넓은 PC(1320px 이상)는 오른쪽 칸, 그보다 좁으면 화면 전체로 뜬다 */
   const [rowId, setRowId] = React.useState<string | null>(focusRow ?? null);
-  const split = useMedia("(min-width: 1024px)");
+  const split = useMedia("(min-width: 1320px)");
   const [saving, setSaving] = React.useState<"" | "저장 중…" | "저장했습니다" | "저장하지 못했습니다">("");
   useDetailHead(draft.process || "공정명 미입력", onBack);
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -252,7 +252,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
           <ArrowLeft />
         </Button>
         <h1 className="min-w-0 truncate text-[22px] font-extrabold">{draft.process || "공정명 미입력"}</h1>
-        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground max-lg:invisible">
           {draft.facility || "대상시설 미입력"} · 평가일 {draft.date || "-"} · 항목 {rows.length} · 고위험 {highCount}
         </p>
         <Button variant="outline" onClick={() => setInfoOpen(true)}>문서 정보</Button>
@@ -289,8 +289,8 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
         </Card>
       ) : (
         <div className="no-print flex items-start gap-4">
-          {/* 휴대폰 카드 */}
-          <div className="w-full space-y-2.5 md:hidden">
+          {/* 휴대폰·태블릿 세로 카드 */}
+          <div className="w-full space-y-2.5 lg:hidden">
             {visible.map((r) => (
               <button key={r.id} type="button" onClick={() => setRowId(r.id)} className="block w-full space-y-2 rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border active:bg-muted">
                 <span className="flex items-center gap-2">
@@ -308,7 +308,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             ))}
           </div>
           {/* PC 목록 */}
-          <Card className="hidden min-w-0 flex-1 py-0 md:block">
+          <Card className="hidden min-w-0 flex-1 py-0 lg:block">
             <Table className="table-fixed [&_:is(th,td)]:px-3.5">
               <THead>
                 <TR className="hover:bg-transparent">

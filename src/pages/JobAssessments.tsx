@@ -179,7 +179,7 @@ export function JobAssessmentsPage({
             </Select>
           )}
           <Input
-            type="search" className="min-w-0 flex-1 md:max-w-sm"
+            type="search" className="min-w-40 flex-1 md:max-w-sm"
             placeholder="분류·내용·평가자 검색…"
             value={q}
             onChange={(e) => setQ(e.target.value)}

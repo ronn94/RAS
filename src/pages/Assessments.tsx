@@ -25,7 +25,7 @@ import type { Assessment } from "@/lib/types";
 import { TabActions } from "@/components/TabActions";
 import { useStore } from "@/store";
 import { shortDate } from "@/components/mobileList";
-import { ProgressBar } from "@/components/pageHead";
+import { Gauge } from "@/components/charts";
 import { Popup } from "@/components/shell";
 
 export function AssessmentsPage({
@@ -82,7 +82,7 @@ export function AssessmentsPage({
               e.target.value = "";
             }}
           />
-          <Input type="search" className="min-w-0 flex-1 md:w-60 md:flex-none" placeholder="공정 이름 찾기" aria-label="공정 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input type="search" className="min-w-0 flex-1 md:w-40 md:flex-none lg:w-60" placeholder="공정 이름 찾기" aria-label="공정 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
           <Button
             variant="outline"
             className="max-md:w-11 max-md:px-0"
@@ -118,16 +118,17 @@ export function AssessmentsPage({
         </Card>
       ) : (
         <>
-          <div className="space-y-2.5 md:hidden">
-            {list.map(({ a, left, high, pct }) => (
-              <button key={a.id} type="button" onClick={() => onOpen(a.id)} className="block w-full space-y-2 rounded-2xl bg-card px-4 py-3 text-left ring-1 ring-border active:bg-muted">
+          {/* 휴대폰 — 2열 계기판(2026-12-24, 시안 5안). 공정 10곳이 한 화면에 들어온다 */}
+          <div className="grid grid-cols-2 gap-2 md:hidden">
+            {list.map(({ a, left, pct }) => (
+              <button key={a.id} type="button" onClick={() => onOpen(a.id)} className="min-w-0 space-y-1.5 rounded-[14px] bg-card px-3 py-2.5 text-left ring-1 ring-border active:bg-muted max-[374px]:px-2.5">
+                <b className="block truncate text-sm tracking-[-0.3px]">{a.process || a.facility || "(공정명 없음)"}</b>
                 <span className="flex items-center gap-2">
-                  <b className="min-w-0 flex-1 truncate text-base">{a.process || a.facility || "(공정명 없음)"}</b>
-                  {leftBadge(left, a.rows.length)}
-                </span>
-                <span className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <ProgressBar value={pct} className="flex-1" />
-                  <span className="min-w-[104px] text-right tabular-nums">항목 {a.rows.length} · 고위험 {high}</span>
+                  <span className="min-w-0 flex-1"><Gauge value={a.rows.length ? pct : null} className="w-full max-w-[68px]" /></span>
+                  <span className="flex shrink-0 flex-col items-end gap-0.5">
+                    <Badge className={`px-2 text-xs ${!a.rows.length ? "bg-secondary text-foreground" : left ? "bg-[#fbe3e3] text-[#a91f1f]" : "bg-[#ddf5ea] text-[#0a6b4b]"}`}>{!a.rows.length ? "비어 있음" : left ? `${left}건 남음` : "완료"}</Badge>
+                    <span className="text-xs text-muted-foreground tabular-nums">항목 {a.rows.length}</span>
+                  </span>
                 </span>
               </button>
             ))}
@@ -135,37 +136,34 @@ export function AssessmentsPage({
           {/* 줄 끝 ⋮ 메뉴가 표 밖으로 펼쳐져야 해서 overflow를 자르지 않는다 */}
           <Card className="hidden overflow-visible py-0 md:block">
             <CardContent className="p-0">
-              <Table className="[&_:is(th,td)]:px-3.5">
+              <Table className="[&_:is(th,td)]:px-3 @3xl/main:[&_:is(th,td)]:px-3.5">
                 <THead>
                   <TR className="hover:bg-transparent">
-                    <TH className="w-14 text-center">순번</TH>
+                    <TH className="hidden @3xl/main:table-cell w-14 text-center">순번</TH>
                     <TH>공정</TH>
-                    <TH className="w-24 text-right">평가 항목</TH>
+                    <TH className="w-20 text-right">항목</TH>
                     <TH className="w-20 text-right">고위험군</TH>
-                    <TH className="w-[26%] pl-8!">개선 진행</TH>
+                    <TH className="w-[16%] @3xl/main:pl-8!">개선 진행</TH>
                     <TH className="w-28">남은 항목</TH>
-                    <TH className="w-20">평가일</TH>
+                    <TH className="hidden @3xl/main:table-cell w-20">평가일</TH>
                     <TH className="w-14" />
                   </TR>
                 </THead>
                 <TBody>
                   {list.map(({ a, left, high, pct }) => (
                     <TR key={a.id} className="h-[58px] cursor-pointer" onClick={() => onOpen(a.id)}>
-                      <TD className="text-center text-muted-foreground tabular-nums">{a.processNo}</TD>
+                      <TD className="hidden @3xl/main:table-cell text-center text-muted-foreground tabular-nums">{a.processNo}</TD>
                       <TD>
                         <button type="button" className="text-left text-base font-bold">{a.process || "(공정명 없음)"}</button>
                         {facilities.size > 1 && <span className="block text-xs text-muted-foreground">{a.facility}</span>}
                       </TD>
                       <TD className="text-right text-[15px] tabular-nums">{a.rows.length}</TD>
                       <TD className={`text-right text-[15px] font-bold tabular-nums ${high ? "text-[#a91f1f]" : "text-muted-foreground"}`}>{high}</TD>
-                      <TD className="pl-8!">
-                        <span className="flex items-center gap-3">
-                          <ProgressBar value={pct} className="flex-1" />
-                          <b className="w-11 text-right tabular-nums">{a.rows.length ? `${pct}%` : "-"}</b>
-                        </span>
+                      <TD className="@3xl/main:pl-8!">
+                        <Gauge value={a.rows.length ? pct : null} className="w-[68px]" />
                       </TD>
                       <TD>{leftBadge(left, a.rows.length)}</TD>
-                      <TD className="text-muted-foreground tabular-nums" title={a.date}>{shortDate(a.date) || "-"}</TD>
+                      <TD className="hidden @3xl/main:table-cell text-muted-foreground tabular-nums" title={a.date}>{shortDate(a.date) || "-"}</TD>
                       <TD className="px-1!" onClick={(e) => e.stopPropagation()}>
                         <Popup label={`${a.process} 더보기`} className="w-40" triggerClassName="grid size-10 place-content-center rounded-[10px] text-muted-foreground hover:bg-muted" trigger={<EllipsisVertical className="size-5" />}>
                           {(close) => (

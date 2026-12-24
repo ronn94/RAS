@@ -102,8 +102,8 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
                   : "발행은 관리자만 할 수 있습니다"
               }
             >
-              <span className="sm:hidden">{kind.split(" ")[0]} 발행</span>
-              <span className="hidden sm:inline">{kind} 발행</span>
+              <span className="lg:hidden">{kind.split(" ")[0]} 발행</span>
+              <span className="hidden lg:inline">{kind} 발행</span>
             </Button>
           ))}
       </PageHead>

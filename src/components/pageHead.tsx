@@ -42,7 +42,8 @@ export function PageHead({ desc, children, className }: { desc?: React.ReactNode
   return (
     <div className={cn("no-print flex items-center gap-3", !children && "max-md:hidden", className)}>
       <h1 className="hidden shrink-0 text-[22px] leading-tight font-extrabold md:block">{title}</h1>
-      <p className="hidden min-w-0 flex-1 text-sm text-muted-foreground md:block">{desc}</p>
+      {/* 태블릿 세로처럼 좁으면 설명은 빼고 자리만 둔다 — 한 글자씩 세로로 접히지 않게 */}
+      <p className="hidden min-w-0 flex-1 text-sm text-muted-foreground md:block"><span className="hidden lg:inline">{desc}</span></p>
       <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 md:flex-none">{children}</div>
     </div>
   );

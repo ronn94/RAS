@@ -144,7 +144,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
             </Select>
           )}
           <Input
-            type="search" className="min-w-0 flex-1 md:max-w-sm"
+            type="search" className="min-w-40 flex-1 md:max-w-sm"
             placeholder="장소·작업내용·리더 검색…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
