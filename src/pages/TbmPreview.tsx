@@ -10,8 +10,9 @@ import { Badge, Button } from "@/components/ui";
 import { TbmContinuousSheet, TbmSheet } from "@/print/TbmSheet";
 import { TbmSignPopup } from "@/pages/TbmSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
-import { signedTbmParticipants, tbmFullySigned, type Tbm } from "@/lib/routine";
+import { signedTbmParticipants, tbmFullySigned, tbmWorkLine, type Tbm } from "@/lib/routine";
 import { useDetailHead } from "@/components/pageHead";
+import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 
 export function TbmPreview({
@@ -19,18 +20,48 @@ export function TbmPreview({
   canEdit,
   onBack,
   onEdit,
+  split,
 }: {
   tbm: Tbm;
   /** 게스트도 TBM은 직접 관리하므로 canRoutine을 그대로 받는다 */
   canEdit: boolean;
   onBack: () => void;
   onEdit: () => void;
+  /** PC 2열 — 목록 옆 칸에 맞춘 모양으로 그린다 */
+  split?: SplitMenu;
 }) {
   const { signRoutine, identity } = useStore();
-  useDetailHead();
+  useDetailHead(undefined, undefined, !!split);
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!tbm.locked || identity.role === "admin");
   const signed = signedTbmParticipants(tbm);
+
+  if (split)
+    return (
+      <>
+        <DocPane
+          title={tbmWorkLine(tbm) || "작업내용 미입력"}
+          sub={[`${shortDay(tbm.date)} ${tbm.time}`, tbm.leaderName && `리더 ${tbm.leaderName}`].filter(Boolean).join(" · ")}
+          canSign={canSign}
+          onSign={() => setSignOpen(true)}
+          canEdit={canEdit}
+          onEdit={onEdit}
+          menu={split}
+        >
+          <SignablePreview
+        fit="page" canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
+        <TbmContinuousSheet tbm={tbm} />
+      </SignablePreview>
+        </DocPane>
+      <TbmSignPopup
+        tbm={tbm}
+        open={signOpen}
+        onClose={() => setSignOpen(false)}
+        onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}
+      />
+        <TbmSheet tbm={tbm} />
+      </>
+    );
 
   return (
     <div className="space-y-4">

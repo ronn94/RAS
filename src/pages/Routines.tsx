@@ -7,13 +7,14 @@
  */
 import { TbmsPage } from "@/pages/Tbms";
 import { EducationsPage } from "@/pages/Educations";
-import { FilterPills } from "@/components/pageHead";
+import { FilterPills, useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export type Sub = "tbm" | "education";
 
 export function RoutinesPage({ sub, onSub: setSub, openId, onOpen }: { sub: Sub; onSub: (s: Sub) => void; openId: string | null; onOpen: (id: string | null) => void }) {
   const { routines } = useStore();
+  const split = useSplit(); // PC 2열은 맨 윗줄(AssessmentTabs)에서 고른다
 
   const tbmCount = routines.filter((v) => v.kind === "tbm").length;
   const educationCount = routines.filter((v) => v.kind === "education").length;
@@ -25,8 +26,8 @@ export function RoutinesPage({ sub, onSub: setSub, openId, onOpen }: { sub: Sub;
   ];
 
   return (
-    <div className="space-y-4">
-      {!detailOpen && (
+    <div className={split ? undefined : "space-y-4"}>
+      {!split && !detailOpen && (
         <FilterPills
           className="max-md:hidden"
           value={sub}

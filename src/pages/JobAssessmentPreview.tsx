@@ -17,6 +17,7 @@ import { jraGrade, jraLabel, jraScore, signedParticipants, type JobAssessment } 
 import { cn } from "@/lib/utils";
 import { JobSummary } from "@/components/jobSummary";
 import { Segment, useDetailHead, useMedia } from "@/components/pageHead";
+import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 
 const JRA_TONE: Record<string, string> = {
@@ -36,17 +37,20 @@ export function JobAssessmentPreview({
   canEdit,
   onBack,
   onEdit,
+  split,
 }: {
   job: JobAssessment;
   /** 게스트도 작업평가는 직접 관리하므로 canJobAssessment를 그대로 받는다 */
   canEdit: boolean;
   onBack: () => void;
   onEdit: () => void;
+  /** PC 2열 — 목록 옆 칸에 맞춘 모양으로 그린다 */
+  split?: SplitMenu;
 }) {
   const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<"summary" | "sheet">("summary");
-  useDetailHead(undefined, onBack);
+  useDetailHead(undefined, onBack, !!split);
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
   const [signOpen, setSignOpen] = React.useState(false);
@@ -58,6 +62,40 @@ export function JobAssessmentPreview({
     await signJobAssessment(job.id, target, image);
   };
   const blocked = (t: string) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자 서명 후에 승인자가 서명할 수 있습니다." : null);
+
+  if (split)
+    return (
+      <>
+        <DocPane
+          title={job.content || "작업 내용 미입력"}
+          sub={[shortDay(job.date), `JRA ${jraLabel(job)}`, job.evaluator && `평가자 ${job.evaluator}`].filter(Boolean).join(" · ")}
+          canSign={canSign}
+          onSign={() => setSignOpen(true)}
+          canEdit={canEdit}
+          onEdit={onEdit}
+          menu={split}
+        >
+          <SignablePreview
+        fit="width"
+        canSign={canSign}
+        deps={job}
+        sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}
+        onSign={onSign}
+        blocked={blocked}
+      >
+        <JobAssessmentContinuousSheet job={job} />
+      </SignablePreview>
+        </DocPane>
+      <JobAssessmentSignPopup
+        job={job}
+        open={signOpen}
+        onClose={() => setSignOpen(false)}
+        approverRequireAll={settings.jobAssessment.approverRequireAll}
+        onSign={(target, image) => signJobAssessment(job.id, target, image).then(() => undefined)}
+      />
+        <JobAssessmentSheet job={job} />
+      </>
+    );
 
   return (
     <div className="space-y-4">

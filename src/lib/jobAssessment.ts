@@ -320,6 +320,12 @@ export function handSignaturesComplete(v: JobAssessment): boolean {
   return jobFullySigned(v);
 }
 
+/** 받아야 할 서명 전체(평가자·승인자·참여자·담당자) 집계 — PC 2열 목록 */
+export function jobSignTally(v: JobAssessment): { signed: number; total: number } {
+  const all = [v.evaluatorSign, v.approvedBySign, ...v.participants.map((p) => p.sign), ...v.rows.filter((r) => r.owner.trim()).map((r) => r.ownerSign)];
+  return { signed: all.filter(Boolean).length, total: all.length };
+}
+
 /** 받아야 할 서명이 모두 모였는지(잠금 여부와 별개) — 목록에서 미완료 행을 붉게 표시할 때 쓴다(2026-11-29) */
 export function jobFullySigned(v: JobAssessment): boolean {
   if (!v.evaluatorSign) return false;

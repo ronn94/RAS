@@ -13,23 +13,28 @@ export const ShellContext = React.createContext<{ title: string; setDetail: (h: 
 
 /** 문서를 보거나 쓰는 동안 부른다 — 휴대폰 하단 메뉴를 숨겨 잘못 눌러 내용을 잃지 않게 하고,
  *  onBack을 주면 상단바에 '뒤로'가, title을 주면 본문 맨 위에 제목이 나온다 */
-export function useDetailHead(title?: string, onBack?: () => void) {
+export function useDetailHead(title?: string, onBack?: () => void, off = false) {
   const { setDetail } = React.useContext(ShellContext);
   const back = React.useRef(onBack);
   back.current = onBack;
   const hasBack = !!onBack;
   React.useEffect(() => {
+    if (off) return;
     setDetail({ title, onBack: hasBack ? () => back.current?.() : undefined });
     return () => setDetail(null);
-  }, [title, hasBack, setDetail]);
+  }, [title, hasBack, off, setDetail]);
 }
+
+/** 목록 옆에 서식을 나란히 두는 PC 폭(2026-12-25) — 작업평가·상시평가. 좁으면 예전처럼 목록 → 문서로 넘어간다 */
+export const useSplit = () => useMedia("(min-width: 1200px)");
 
 /** 화면 폭 조건 */
 export function useMedia(query: string) {
   const [on, setOn] = React.useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   React.useEffect(() => {
     const mq = window.matchMedia(query);
-    const f = () => setOn(mq.matches);
+    // 인쇄하는 동안에는 종이 폭으로 바뀌어 판정된다 — 화면 짜임이 뒤집혀 엉뚱한 것이 찍히지 않게 그대로 둔다
+    const f = () => !window.matchMedia("print").matches && setOn(mq.matches);
     f();
     mq.addEventListener("change", f);
     return () => mq.removeEventListener("change", f);

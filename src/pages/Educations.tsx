@@ -40,6 +40,8 @@ import { cn, formatDateWithDow } from "@/lib/utils";
 import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
+import { SplitDocs, shortDay } from "@/components/splitDocs";
+import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function EducationsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -52,6 +54,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   const [fYear, setFYear] = React.useState("");
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
+  const split = useSplit();
 
   const educations = React.useMemo(() => routines.filter(isEducation), [routines]);
   const years = [...new Set(educations.map((v) => (v.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) =>
@@ -65,7 +68,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
         isNew
         onDone={(saved) => {
           setDraft(null);
-          if (saved) onOpen(null);
+          if (saved) onOpen(split ? draft.id : null);
         }}
       />
     );
@@ -85,7 +88,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   }
 
   const current = educations.find((v) => v.id === openId) ?? null;
-  if (openId && current) {
+  if (!split && openId && current) {
     return (
       <EducationPreview
         education={current}
@@ -106,9 +109,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
       return [v.title, v.instructorName, v.place].some((t) => (t || "").toLowerCase().includes(query));
     });
 
-  return (
-    <div className="space-y-4">
-      <TabActions>
+  const newButton = (
           <Button
             disabled={!canEducationWrite}
             onClick={() => setDraft(createEducation())}
@@ -116,6 +117,92 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
           >
             새 교육일지
           </Button>
+  );
+  const deleteDialog = (
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+        <DialogHeader>
+          <DialogTitle>이 교육일지를 삭제할까요?</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          {deleteTarget?.date || "-"} · {deleteTarget?.title || "-"}
+          <br />
+          받아 둔 서명 {deleteTarget ? signedEducationAttendees(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수
+          없습니다.
+        </p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            취소
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              if (deleteTarget) await removeRoutine(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            삭제
+          </Button>
+        </DialogFooter>
+      </Dialog>
+  );
+
+  /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
+  if (split && educations.length > 0) {
+    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    return (
+      <>
+        <TabActions>{newButton}</TabActions>
+        <SplitDocs
+          items={sorted.map((v) => {
+            return {
+              id: v.id,
+              title: v.title || "(제목 없음)",
+              sub: [shortDay(v.date), v.place, v.instructorName].filter(Boolean).join(" · "),
+              signed: signedEducationAttendees(v),
+              total: v.attendees.length,
+              done: educationFullySigned(v),
+            };
+          })}
+          selected={view?.id ?? null}
+          onSelect={onOpen}
+          filters={[
+            { label: "연도", value: fYear, onChange: setFYear, all: "연도 전체", options: years.map((y) => ({ value: y, label: `${y}년` })) },
+          ]}
+          query={q}
+          onQuery={setQ}
+          placeholder="교육 찾기"
+          empty="조건에 맞는 교육일지가 없습니다."
+        >
+          {view && (
+            <EducationPreview
+              key={view.id}
+              education={view}
+              canWrite={canEducationWrite}
+              canSign={canRoutine}
+              onBack={() => undefined}
+              onEdit={() => {
+                onOpen(view.id);
+                setEditId(view.id);
+              }}
+              split={{
+                locked: !!view.locked,
+                canLock: isAdmin,
+                onLock: () => void saveRoutine({ ...view, locked: !view.locked }),
+                canDelete: canEducationWrite && (!view.locked || isAdmin),
+                onDelete: () => setDeleteTarget(view),
+              }}
+            />
+          )}
+        </SplitDocs>
+        {deleteDialog}
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <TabActions>
+          {newButton}
       </TabActions>
       <PhoneListHead query={q} onQuery={setQ} placeholder="교육제목·실시자·장소 검색" shown={sorted.length} filters={[{ label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
@@ -270,31 +357,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
       </Card>
       <NewFab label="새 교육일지" disabled={!canEducationWrite} onClick={() => setDraft(createEducation())} />
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
-        <DialogHeader>
-          <DialogTitle>이 교육일지를 삭제할까요?</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {deleteTarget?.date || "-"} · {deleteTarget?.title || "-"}
-          <br />
-          받아 둔 서명 {deleteTarget ? signedEducationAttendees(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수
-          없습니다.
-        </p>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            취소
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={async () => {
-              if (deleteTarget) await removeRoutine(deleteTarget.id);
-              setDeleteTarget(null);
-            }}
-          >
-            삭제
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      {deleteDialog}
     </div>
   );
 }

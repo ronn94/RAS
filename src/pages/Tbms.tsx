@@ -35,6 +35,8 @@ import { cn, formatDateWithDow } from "@/lib/utils";
 import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
+import { SplitDocs, shortDay } from "@/components/splitDocs";
+import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
 
 export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
@@ -47,6 +49,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   const [fYear, setFYear] = React.useState("");
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
+  const split = useSplit();
 
   const tbms = React.useMemo(() => routines.filter((v) => v.kind === "tbm"), [routines]);
   const years = [...new Set(tbms.map((v) => (v.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) =>
@@ -60,7 +63,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
         isNew
         onDone={(saved) => {
           setDraft(null);
-          if (saved) onOpen(null);
+          if (saved) onOpen(split ? draft.id : null);
         }}
       />
     );
@@ -80,7 +83,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   }
 
   const current = tbms.find((v) => v.id === openId) ?? null;
-  if (openId && current) {
+  if (!split && openId && current) {
     return (
       <TbmPreview
         tbm={current}
@@ -103,9 +106,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
       );
     });
 
-  return (
-    <div className="space-y-4">
-      <TabActions>
+  const newButton = (
           <Button
             disabled={!canRoutine}
             onClick={() => setDraft(createTbm())}
@@ -113,6 +114,90 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
           >
             새 TBM
           </Button>
+  );
+  const deleteDialog = (
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+        <DialogHeader>
+          <DialogTitle>이 TBM을 삭제할까요?</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          {deleteTarget?.date || "-"} {deleteTarget?.time} · {deleteTarget ? tbmWorkLine(deleteTarget) || "-" : "-"}
+          <br />
+          받아 둔 서명 {deleteTarget ? signedTbmParticipants(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수 없습니다.
+        </p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            취소
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              if (deleteTarget) await removeRoutine(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            삭제
+          </Button>
+        </DialogFooter>
+      </Dialog>
+  );
+
+  /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
+  if (split && tbms.length > 0) {
+    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    return (
+      <>
+        <TabActions>{newButton}</TabActions>
+        <SplitDocs
+          items={sorted.map((v) => {
+            return {
+              id: v.id,
+              title: tbmWorkLine(v) || "(작업내용 없음)",
+              sub: [shortDay(v.date), v.location === "기타" ? v.otherLocation || "기타" : v.location, v.team].filter(Boolean).join(" · "),
+              ...tbmSignTally(v),
+              done: tbmFullySigned(v),
+            };
+          })}
+          selected={view?.id ?? null}
+          onSelect={onOpen}
+          filters={[
+            { label: "팀", value: fTeam, onChange: setFTeam, all: "팀 전체", options: JOB_TEAMS.map((t) => ({ value: t, label: `${t} ${tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}` })) },
+            { label: "연도", value: fYear, onChange: setFYear, all: "연도 전체", options: years.map((y) => ({ value: y, label: `${y}년` })) },
+          ]}
+          query={q}
+          onQuery={setQ}
+          placeholder="TBM 찾기"
+          empty="조건에 맞는 TBM이 없습니다."
+        >
+          {view && (
+            <TbmPreview
+              key={view.id}
+              tbm={view}
+              canEdit={canRoutine}
+              onBack={() => undefined}
+              onEdit={() => {
+                onOpen(view.id);
+                setEditId(view.id);
+              }}
+              split={{
+                locked: !!view.locked,
+                canLock: isAdmin,
+                onLock: () => void saveRoutine({ ...view, locked: !view.locked }),
+                canDelete: canRoutine && (!view.locked || isAdmin),
+                onDelete: () => setDeleteTarget(view),
+              }}
+            />
+          )}
+        </SplitDocs>
+        {deleteDialog}
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <TabActions>
+          {newButton}
       </TabActions>
       <PhoneListHead query={q} onQuery={setQ} placeholder="장소·작업내용·리더 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
@@ -284,30 +369,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
       </Card>
       <NewFab label="새 TBM" disabled={!canRoutine} onClick={() => setDraft(createTbm())} />
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
-        <DialogHeader>
-          <DialogTitle>이 TBM을 삭제할까요?</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {deleteTarget?.date || "-"} {deleteTarget?.time} · {deleteTarget ? tbmWorkLine(deleteTarget) || "-" : "-"}
-          <br />
-          받아 둔 서명 {deleteTarget ? signedTbmParticipants(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수 없습니다.
-        </p>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            취소
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={async () => {
-              if (deleteTarget) await removeRoutine(deleteTarget.id);
-              setDeleteTarget(null);
-            }}
-          >
-            삭제
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      {deleteDialog}
     </div>
   );
 }

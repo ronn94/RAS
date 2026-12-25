@@ -37,11 +37,14 @@ import {
   JOB_TEAMS,
   signedParticipants,
   jobFullySigned,
+  jobSignTally,
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
 import { NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
+import { SplitDocs, shortDay } from "@/components/splitDocs";
+import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
@@ -50,6 +53,13 @@ const JRA_TONE: Record<string, string> = {
   "A(고위험)": "bg-[#fbe3e3] text-[#a91f1f]",
   "B(중위험)": "bg-[#fff0c7] text-[#7a4b00]",
   "C(저위험)": "text-muted-foreground",
+};
+
+/** PC 2열 목록의 등급 칩 */
+const SPLIT_TONE: Record<string, string> = {
+  A: "bg-[#fbe3e3] text-[#a91f1f]",
+  B: "bg-[#fff0c7] text-[#7a4b00]",
+  C: "bg-secondary text-muted-foreground",
 };
 
 export function JobAssessmentsPage({
@@ -86,6 +96,7 @@ export function JobAssessmentsPage({
   }, []);
   /** 행을 클릭하면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 — 서로 다른 상태다 */
   const [editId, setEditId] = React.useState<string | null>(null);
+  const split = useSplit();
 
   if (draft) {
     return (
@@ -94,7 +105,7 @@ export function JobAssessmentsPage({
         isNew
         onDone={(saved) => {
           setDraft(null);
-          if (saved) onOpen(null);
+          if (saved) onOpen(split ? draft.id : null);
         }}
       />
     );
@@ -114,7 +125,7 @@ export function JobAssessmentsPage({
   }
 
   const current = jobAssessments.find((v) => v.id === openId) ?? null;
-  if (openId && current) {
+  if (!split && openId && current) {
     return (
       <JobAssessmentPreview
         job={current}
@@ -137,9 +148,7 @@ export function JobAssessmentsPage({
       );
     });
 
-  return (
-    <div className="space-y-4">
-      <TabActions>
+  const newButton = (
           <Button
             disabled={!canJobAssessment}
             onClick={() => setDraft(createJobAssessment())}
@@ -147,6 +156,95 @@ export function JobAssessmentsPage({
           >
             새 작업평가
           </Button>
+  );
+  const deleteDialog = (
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+        <DialogHeader>
+          <DialogTitle>이 작업평가를 삭제할까요?</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          {deleteTarget?.date || "-"} ·{" "}
+          {[deleteTarget?.mainCategory, deleteTarget?.subCategory].filter(Boolean).join(" · ") || "-"}
+          <br />
+          받아 둔 서명 {deleteTarget ? signedParticipants(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수 없습니다.
+        </p>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            취소
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={async () => {
+              if (deleteTarget) await removeJobAssessment(deleteTarget.id);
+              setDeleteTarget(null);
+            }}
+          >
+            삭제
+          </Button>
+        </DialogFooter>
+      </Dialog>
+  );
+
+  /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
+  if (split && jobAssessments.length > 0) {
+    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    return (
+      <>
+        <TabActions>{newButton}</TabActions>
+        <SplitDocs
+          items={sorted.map((v) => {
+            const grade = jraGrade(jraScore(v));
+            const none = v.jraI === null || v.jraF === null || v.jraP === null;
+            return {
+              id: v.id,
+              title: v.content || "(작업내용 없음)",
+              sub: [shortDay(v.date), v.mainCategory, v.team].filter(Boolean).join(" · "),
+              chip: none ? { label: "JRA 미입력", className: "bg-secondary text-muted-foreground" } : { label: `${grade[0]} ${jraScore(v)}점`, className: SPLIT_TONE[grade[0]] },
+              bp: bpLinked.has(v.id),
+              ...jobSignTally(v),
+              done: jobFullySigned(v),
+            };
+          })}
+          selected={view?.id ?? null}
+          onSelect={onOpen}
+          filters={[
+            { label: "팀", value: fTeam, onChange: setFTeam, all: "팀 전체", options: JOB_TEAMS.map((t) => ({ value: t, label: `${t} ${jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}` })) },
+            { label: "연도", value: fYear, onChange: setFYear, all: "연도 전체", options: years.map((y) => ({ value: y, label: `${y}년` })) },
+          ]}
+          query={q}
+          onQuery={setQ}
+          placeholder="작업 찾기"
+          empty="조건에 맞는 작업평가가 없습니다."
+        >
+          {view && (
+            <JobAssessmentPreview
+              key={view.id}
+              job={view}
+              canEdit={canJobAssessment}
+              onBack={() => undefined}
+              onEdit={() => {
+                onOpen(view.id);
+                setEditId(view.id);
+              }}
+              split={{
+                locked: !!view.locked,
+                canLock: isAdmin,
+                onLock: () => void saveJobAssessment({ ...view, locked: !view.locked }),
+                canDelete: canJobAssessment && (!view.locked || isAdmin),
+                onDelete: () => setDeleteTarget(view),
+              }}
+            />
+          )}
+        </SplitDocs>
+        {deleteDialog}
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <TabActions>
+          {newButton}
       </TabActions>
       <PhoneListHead query={q} onQuery={setQ} placeholder="분류·내용·평가자 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
 
@@ -332,31 +430,7 @@ export function JobAssessmentsPage({
       </Card>
       <NewFab label="새 작업평가" disabled={!canJobAssessment} onClick={() => setDraft(createJobAssessment())} />
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
-        <DialogHeader>
-          <DialogTitle>이 작업평가를 삭제할까요?</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {deleteTarget?.date || "-"} ·{" "}
-          {[deleteTarget?.mainCategory, deleteTarget?.subCategory].filter(Boolean).join(" · ") || "-"}
-          <br />
-          받아 둔 서명 {deleteTarget ? signedParticipants(deleteTarget) : 0}건도 함께 사라집니다. 되돌릴 수 없습니다.
-        </p>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            취소
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={async () => {
-              if (deleteTarget) await removeJobAssessment(deleteTarget.id);
-              setDeleteTarget(null);
-            }}
-          >
-            삭제
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      {deleteDialog}
     </div>
   );
 }

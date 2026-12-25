@@ -18,6 +18,7 @@ export function SignablePreview({
   blocked,
   deps,
   sections,
+  fit,
 }: {
   children: React.ReactNode;
   canSign: boolean;
@@ -28,6 +29,8 @@ export function SignablePreview({
   deps: unknown;
   /** 서명 현황에 늘 보일 구역(순서대로) — 칸이 0개면 '해당 없음'으로 표시 */
   sections?: string[];
+  /** PC 2열 — 서식을 자리에 맞춰 줄인다. width: 폭에 맞춤(가로 서식), page: 한 장이 다 보이게(세로 서식) */
+  fit?: "width" | "page";
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [slots, setSlots] = React.useState<SignSlot[]>([]);
@@ -51,11 +54,38 @@ export function SignablePreview({
     return () => mo.disconnect();
   }, [deps]);
 
+  const wrap = React.useRef<HTMLDivElement>(null);
+  const [box, setBox] = React.useState({ k: 0.6, w: 0, h: 0, aside: false });
+  React.useLayoutEffect(() => {
+    const el = ref.current, page = el?.querySelector<HTMLElement>(".print-page");
+    if (!fit || !el || !page || !wrap.current) return;
+    const outer = wrap.current;
+    const calc = () => {
+      const W = page.offsetWidth, H = page.offsetHeight;
+      if (!W || !outer.clientWidth) return;
+      const aside = outer.clientWidth >= (fit === "width" ? 1040 : 680);
+      // 스크롤 막대 자리(14)를 늘 빼 두어 폭이 흔들리지 않게 한다
+      const kw = (outer.clientWidth - (aside ? 240 : 0) - 24 - 14) / W;
+      const k = Math.min(1.4, kw, fit === "page" ? Math.max(0.7, (outer.clientHeight - 24) / H) : 9);
+      setBox((b) => (b.k === k && b.w === W && b.h === H && b.aside === aside ? b : { k, w: W, h: H, aside }));
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(outer);
+    ro.observe(page);
+    return () => ro.disconnect();
+  }, [fit]);
+
   const pick = (s: SignSlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
     const why = blocked?.(s.target);
     if (why) return alert(why);
     setOpen(s);
+  };
+  const onCell = (e: React.MouseEvent) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-sign]");
+    const s = cell && slots.find((x) => x.target === cell.dataset.sign);
+    if (s) pick(s);
   };
   const secs: [string, SignSlot[]][] = (sections ?? []).map((n) => [n, []]);
   for (const s of slots) {
@@ -65,17 +95,42 @@ export function SignablePreview({
   }
   const done = slots.filter((s) => s.signed).length;
 
+  if (fit)
+    return (
+      <div ref={wrap} className="no-print flex min-h-0 flex-1">
+        <div ref={ref} className={cn("fit-stage", canSign && "signable")} onClick={onCell}>
+          <div style={{ width: box.w * box.k || undefined, height: box.h * box.k || undefined }}>
+            <div style={{ transform: `scale(${box.k})` }}>{children}</div>
+          </div>
+        </div>
+        {box.aside && (
+          <aside className="scroll-slim flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l p-4" aria-label="서명 현황">
+            <div className="flex items-center justify-between font-extrabold">
+              <span>서명</span>
+              <span className={cn("text-sm tabular-nums", done === slots.length ? "text-accent-foreground" : "text-[#a34a00]")}>{done} / {slots.length}</span>
+            </div>
+            {!slots.length && <p className="text-sm text-muted-foreground">서명 칸이 없습니다.</p>}
+            {[...slots.filter((s) => !s.signed), ...slots.filter((s) => s.signed)].map((s) => (
+              <button key={s.target} type="button" onClick={() => pick(s)} className={cn("flex min-h-13 shrink-0 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left", s.signed ? "bg-background hover:bg-muted" : "border-[#f0b429] bg-[#fff8e1] hover:bg-[#ffefc2]")}>
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-sm leading-snug">{s.label || "이름 없음"}</b>
+                  <span className="block truncate text-xs text-muted-foreground">{s.sec}</span>
+                </span>
+                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : "서명"}</b>
+              </button>
+            ))}
+          </aside>
+        )}
+        <SignDialog slot={open} onClose={() => setOpen(null)} onSign={onSign} />
+      </div>
+    );
+
   return (
     <div className="signable-split">
       <div
         ref={ref}
         className={cn("screen-preview rounded-2xl no-print", canSign && "signable")}
-        onClick={(e) => {
-          const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-sign]");
-          if (!cell) return;
-          const s = slots.find((x) => x.target === cell.dataset.sign);
-          if (s) pick(s);
-        }}
+        onClick={onCell}
       >
         {children}
       </div>

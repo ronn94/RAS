@@ -12,6 +12,7 @@ import { EducationSignPopup } from "@/pages/EducationSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
 import { educationFullySigned, signedEducationAttendees, type Education } from "@/lib/routine";
 import { useDetailHead } from "@/components/pageHead";
+import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 
 export function EducationPreview({
@@ -20,6 +21,7 @@ export function EducationPreview({
   canSign: canSignPermission,
   onBack,
   onEdit,
+  split,
 }: {
   education: Education;
   /** '수정' 버튼 — canEducationWrite(기본 관리자 전용)를 받는다 */
@@ -29,12 +31,41 @@ export function EducationPreview({
   canSign: boolean;
   onBack: () => void;
   onEdit: () => void;
+  /** PC 2열 — 목록 옆 칸에 맞춘 모양으로 그린다 */
+  split?: SplitMenu;
 }) {
   const { signRoutine, identity } = useStore();
-  useDetailHead();
+  useDetailHead(undefined, undefined, !!split);
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canSignPermission && (!education.locked || identity.role === "admin");
   const signed = signedEducationAttendees(education);
+
+  if (split)
+    return (
+      <>
+        <DocPane
+          title={education.title || "제목 없음"}
+          sub={[`${shortDay(education.date)} ${education.startTime}~${education.endTime}`, education.instructorName && `실시자 ${education.instructorName}`].filter(Boolean).join(" · ")}
+          canSign={canSign}
+          onSign={() => setSignOpen(true)}
+          canEdit={canWrite}
+          onEdit={onEdit}
+          menu={split}
+        >
+          <SignablePreview
+        fit="page" canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
+        <EducationContinuousSheet education={education} />
+      </SignablePreview>
+        </DocPane>
+      <EducationSignPopup
+        education={education}
+        open={signOpen}
+        onClose={() => setSignOpen(false)}
+        onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}
+      />
+        <EducationSheet education={education} />
+      </>
+    );
 
   return (
     <div className="space-y-4">

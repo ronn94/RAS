@@ -16,7 +16,8 @@ import { RoutinesPage, type Sub } from "@/pages/Routines";
 import { PhoneKindContext } from "@/components/phoneList";
 import { useStore } from "@/store";
 import { TAB_ACTIONS_ID } from "@/components/TabActions";
-import { PageHead, Segment } from "@/components/pageHead";
+import { FilterPills, Segment, useSplit } from "@/components/pageHead";
+import { cn } from "@/lib/utils";
 
 type Tab = "regular" | "job" | "routine";
 
@@ -61,27 +62,46 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
       { key: "education", label: "일일교육", count: loading && !routines.length ? undefined : routines.length - tbms.length },
     ],
   };
-  const slot = <div id={TAB_ACTIONS_ID} className="flex w-full min-w-0 items-center justify-end gap-2" />;
+  /** PC 2열 — 머리를 한 줄로 줄이고, 문서를 골라도 목록과 함께 그대로 둔다(작성 화면에서만 감춘다 — .split-head) */
+  const split = useSplit();
+  const showHead = !detailOpen || (split && tab !== "regular");
 
   return (
     <PhoneKindContext.Provider value={phoneKinds}>
     <div className="space-y-4">
-      {!detailOpen && (
-        <div className="hidden flex-col gap-4 md:flex">
-          <PageHead desc={settings.org.facility}>{slot}</PageHead>
-          <Segment
-            label="평가 종류"
-            value={tab}
-            onChange={(k) => {
-              setTab(k);
-              onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
-            }}
-            items={[
-              { key: "regular", label: "정기평가", count: n(assessments) },
-              { key: "job", label: "작업평가", count: n(jobAssessments) },
-              { key: "routine", label: "상시평가", count: n(routines) },
-            ]}
-          />
+      {showHead && (
+        <div className={cn("no-print hidden items-center md:flex", split ? "split-head h-11 gap-4" : "flex-wrap gap-x-3 gap-y-4")}>
+          <h1 className="shrink-0 text-[22px] leading-tight font-extrabold">위험성평가</h1>
+          <p className={cn("min-w-0 flex-1 text-sm text-muted-foreground", split && "hidden")}><span className="hidden lg:inline">{settings.org.facility}</span></p>
+          <div className={split ? undefined : "order-last basis-full"}>
+            <Segment
+              label="평가 종류"
+              value={tab}
+              onChange={(k) => {
+                setTab(k);
+                onOpen(null); // 탭을 바꾸면 열려 있던 문서는 닫는다(다른 종류의 id가 남지 않게)
+              }}
+              items={[
+                { key: "regular", label: "정기평가", count: n(assessments) },
+                { key: "job", label: "작업평가", count: n(jobAssessments) },
+                { key: "routine", label: "상시평가", count: n(routines) },
+              ]}
+            />
+          </div>
+          {split && tab === "routine" && (
+            <FilterPills
+              value={sub}
+              onChange={(k) => {
+                setSub(k);
+                onOpen(null);
+              }}
+              items={[
+                { key: "tbm", label: "TBM", count: tbms.length },
+                { key: "education", label: "일일교육", count: routines.length - tbms.length },
+              ]}
+            />
+          )}
+          <div id={TAB_ACTIONS_ID} className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2" />
         </div>
       )}
 
