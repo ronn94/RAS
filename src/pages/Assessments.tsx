@@ -44,14 +44,14 @@ export function AssessmentsPage({
   const fileRef = React.useRef<HTMLInputElement>(null);
 
   const [q, setQ] = React.useState("");
-  /** 개선이 덜 된 공정부터, 같으면 공정순번대로 — '남은 항목'은 대시보드와 같이 조치상태로 센다 */
+  /** 공정순번 오름차순, 같으면 공정 이름순(2026-12-25) — '남은 항목'은 대시보드와 같이 조치상태로 센다 */
   const list = assessments
     .filter((a) => !q.trim() || `${a.facility} ${a.process}`.toLowerCase().includes(q.trim().toLowerCase()))
     .map((a) => {
       const left = a.rows.filter((r) => r.status !== "개선완료").length;
       return { a, left, high: a.rows.filter(isHighRisk).length, pct: a.rows.length ? Math.floor(((a.rows.length - left) / a.rows.length) * 100) : 0 };
     })
-    .sort((x, y) => y.left - x.left || x.a.processNo - y.a.processNo);
+    .sort((x, y) => Number(x.a.processNo) - Number(y.a.processNo) || x.a.process.localeCompare(y.a.process, "ko"));
   const facilities = new Set(assessments.map((a) => a.facility));
   const leftBadge = (n: number, total: number) =>
     !total ? <Badge variant="secondary">항목 없음</Badge> : n ? <Badge className="bg-[#fbe3e3] text-[#a91f1f]">{n}건 남음</Badge> : <Badge className="bg-[#ddf5ea] text-[#0a6b4b]">개선 완료</Badge>;
