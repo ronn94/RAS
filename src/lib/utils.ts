@@ -14,3 +14,9 @@ export function formatDateWithDow(date: string): string {
   if (Number.isNaN(d.getTime())) return date;
   return `${date}(${DOW[d.getDay()]})`;
 }
+
+/** 본문을 맨 위로 — PC는 본문 칸(app-main)이, 휴대폰은 창이 스크롤된다 */
+export function scrollPageTop(behavior: ScrollBehavior = "auto") {
+  document.querySelector('[data-slot="app-main"]')?.scrollTo({ top: 0, behavior });
+  window.scrollTo({ top: 0, behavior });
+}

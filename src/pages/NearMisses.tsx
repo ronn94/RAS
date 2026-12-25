@@ -22,7 +22,7 @@ import { deleteNearMiss, listNearMisses, putNearMiss } from "@/lib/db";
 import { IMPROVE_AREAS, RANKS, donePair, emptyNearMiss, hasResult, improveAreasOf, isDone, isImprove, isNearMiss, nearMissPhotos, today, type NearMiss } from "@/lib/nearMiss";
 import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, scrollPageTop } from "@/lib/utils";
 import { NewFab } from "@/components/phoneList";
 import { PageHead, useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
@@ -519,7 +519,7 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
   const pick = (id: string | null) => { setSel(id); setFront(false); };
   const picked = rows.find((v) => v.id === sel) ?? null;
   const rest = picked ? rows.filter((v) => v.id !== picked.id) : rows;
-  React.useEffect(() => { if (sel) window.scrollTo({ top: 0, behavior: "smooth" }); }, [sel]);
+  React.useEffect(() => { if (sel) scrollPageTop("smooth"); }, [sel]);
   const [cols, setCols] = React.useState(2);
   React.useEffect(() => { const mq = window.matchMedia("(min-width: 1280px)"); const on = () => setCols(mq.matches ? 3 : 2); on(); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
   // 겹친 카드 한 장 — 아래 카드가 위 카드의 아랫부분을 덮는다

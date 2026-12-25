@@ -17,7 +17,7 @@ import { PhoneKindContext } from "@/components/phoneList";
 import { useStore } from "@/store";
 import { TAB_ACTIONS_ID } from "@/components/TabActions";
 import { FilterPills, Segment, useSplit } from "@/components/pageHead";
-import { cn } from "@/lib/utils";
+import { cn, scrollPageTop } from "@/lib/utils";
 
 type Tab = "regular" | "job" | "routine";
 
@@ -53,7 +53,7 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
         setSub(k);
       } else setTab(k as Tab);
       onOpen(null);
-      window.scrollTo(0, 0);
+      scrollPageTop();
     },
     items: [
       { key: "regular", label: "정기평가", count: n(assessments) },

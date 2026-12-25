@@ -1,3 +1,4 @@
+import { scrollPageTop } from "@/lib/utils";
 import { CheckJobPage } from "@/pages/CheckJob";
 import * as React from "react";
 import { AlertTriangle } from "lucide-react";
@@ -75,7 +76,7 @@ function Router({ identity }: { identity: Identity }) {
     setView(v);
     setOpenId(id);
     setHint(h);
-    window.scrollTo(0, 0);
+    scrollPageTop();
   };
 
   React.useEffect(() => {
@@ -125,7 +126,7 @@ function Router({ identity }: { identity: Identity }) {
         <DashboardPage onNavigate={(v, o) => go(v, o?.id ?? null, { row: o?.row, filter: o?.filter })} />
       )}
       {activeView === "report" && <ReportPage onOpen={(v, id) => go(v, id ?? null)} onNew={(v) => go(v, null, { create: v })} />}
-      {activeView === "assessments" && <AssessmentTabs openId={openId} focusRow={hint.row} onOpen={(id) => { setHint({}); setOpenId(id); window.scrollTo(0, 0); }} />}
+      {activeView === "assessments" && <AssessmentTabs openId={openId} focusRow={hint.row} onOpen={(id) => { setHint({}); setOpenId(id); scrollPageTop(); }} />}
       {activeView === "highrisk" && <HighRiskPage initialFilter={hint.filter} />}
       {activeView === "hazardinfo" && <HazardInfoPage openId={openId} onOpen={setOpenId} />}
       {activeView === "inspections" && <InspectionsPage openId={openId} onOpen={setOpenId} />}

@@ -54,7 +54,7 @@ import {
 } from "@/lib/jobAssessment";
 import { actionsForCode, allTypes, codeLabel } from "@/lib/settings";
 import { riskBadgeClass, riskOf } from "@/lib/risk";
-import { cn } from "@/lib/utils";
+import { cn, scrollPageTop } from "@/lib/utils";
 import { Segment, useDetailHead, useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
 
@@ -256,7 +256,7 @@ export function JobAssessmentDetail({
     if (b.rowId) openRow(b.rowId, b.part);
   };
   // 화면이 바뀌면 맨 위부터 보인다
-  React.useEffect(() => { window.scrollTo(0, 0); }, [step, rowId, part]);
+  React.useEffect(() => { scrollPageTop(); }, [step, rowId, part]);
 
   /* ── 참여자 ────────────────────────────────────────────── */
   // 소속(설정 → 직원 명단 → 소속) 순서 → 이름 순서. 소속이 없는 사람은 맨 뒤

@@ -169,6 +169,12 @@ export function Shell({
   const [navOpen, setNavOpen] = React.useState(() => localStorage.getItem("ras.sidebarOpen") !== "0");
   const [detail, setDetail] = React.useState<DetailHead | null>(null);
   const [qr, setQr] = React.useState(false);
+  /** 화면이 바뀌면 본문에 초점을 둔다 — 스크롤되는 칸이라야 키보드(스페이스 · PageDown)가 바로 듣는다 */
+  const main = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const el = main.current;
+    if (el && !el.contains(document.activeElement) && window.matchMedia("(min-width: 768px)").matches) el.focus({ preventScroll: true });
+  }, [view]);
   const secondary = NAV_SECONDARY.filter((x) => !hiddenViews?.has(x.key));
   const ctx = React.useMemo(() => ({ title, setDetail }), [title]);
   const toggleNav = () => {
@@ -240,7 +246,7 @@ export function Shell({
 
         <div className="flex">
           <SideNav view={view} onSelect={onSelect} open={navOpen} secondary={secondary} />
-          <main data-slot="app-main" className="@container/main min-w-0 flex-1">
+          <main ref={main} tabIndex={-1} data-slot="app-main" className="@container/main min-w-0 flex-1 outline-none">
             <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
               {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
               {view === "menu" ? (
