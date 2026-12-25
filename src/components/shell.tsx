@@ -5,7 +5,7 @@
  */
 import * as React from "react";
 import {
-  BadgeCheck, CalendarRange, ChartNoAxesColumn, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
+  BadgeCheck, CalendarRange, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
   GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, TriangleAlert, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,14 @@ import { InstallAppButton } from "@/components/installApp";
 import { SessionTimer, type Session } from "@/components/sessionTimer";
 import { Brand } from "@/components/brand";
 import { ShellContext, type DetailHead } from "@/components/pageHead";
+
+/** 대시보드(타일)·할 일(네모 체크) — 대시보드는 작업허가서 메뉴와 같은 그림 */
+const DashIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="10" rx="1.6" /><rect x="14" y="3" width="7" height="5.5" rx="1.6" /><rect x="14" y="12" width="7" height="9" rx="1.6" /><rect x="3" y="16.5" width="7.5" height="4.5" rx="1.6" /></svg>
+);
+const TodoIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="m8 12.3 2.8 2.8L16 9.6" /></svg>
+);
 
 export type ViewKey =
   | "dashboard"
@@ -39,7 +47,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "평가",
     items: [
-      { key: "dashboard", title: "대시보드", icon: <ChartNoAxesColumn /> },
+      { key: "dashboard", title: "대시보드", icon: <DashIcon /> },
       { key: "assessments", title: "위험성평가", icon: <ListChecks /> },
       { key: "highrisk", title: "고위험군", icon: <ShieldAlert /> },
       { key: "hazardinfo", title: "유해위험정보", icon: <ClipboardList /> },
@@ -260,7 +268,7 @@ export function Shell({
 
         {!detail && (
           <nav aria-label="주 메뉴" className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center border-t bg-background px-2 pt-0.5 pb-[calc(2px+max(0px,env(safe-area-inset-bottom)-12px))] md:hidden">
-            {tab("dashboard", "할 일", <ChartNoAxesColumn />, view === "dashboard")}
+            {tab("dashboard", "할 일", <TodoIcon />, view === "dashboard")}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
             {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><TriangleAlert /></span>, inReport)}
             {tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
