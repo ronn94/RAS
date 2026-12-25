@@ -518,11 +518,15 @@ const LINK = "-my-1.5 ml-auto inline-flex min-h-9 items-center gap-1 text-sm fon
 const CHIP = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-[15px] whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm";
 const chip = (on: boolean) => cn(CHIP, on ? "border-[#00a875] bg-accent font-bold text-accent-foreground" : "border-field bg-background font-medium hover:bg-muted");
 
-function Field({ label, note, action, children }: { label: string; note?: string; action?: React.ReactNode; children: React.ReactNode }) {
+/** 아직 비어 있는 필수 칸 — 이름 옆에 붙고, 채우면 사라진다. 줄 높이는 바꾸지 않는다 */
+const Need = () => <span className="-my-0.5 h-5 shrink-0 rounded-md bg-[#fde8e8] px-1.5 text-xs leading-5 font-bold text-[#b42318]">필수</span>;
+
+function Field({ label, need, note, action, children }: { label: string; need?: boolean; note?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label} className="min-w-0 space-y-1.5">
       <div className="flex items-center gap-2 text-sm leading-snug">
         <span className="shrink-0 font-bold">{label}</span>
+        {need && <Need />}
         {note && <span className="min-w-0 text-[13px] text-muted-foreground">{note}</span>}
         {action}
       </div>
@@ -532,7 +536,7 @@ function Field({ label, note, action, children }: { label: string; note?: string
 }
 
 /** 이름 고르기 — 명단에 없으면 직접 적는다 */
-function NamePick({ label, value, options, others = [], disabled, required, onChange }: { label: string; value: string; options: string[]; others?: string[]; disabled?: boolean; required?: boolean; onChange: (v: string) => void }) {
+function NamePick({ label, value, options, others = [], disabled, onChange }: { label: string; value: string; options: string[]; others?: string[]; disabled?: boolean; onChange: (v: string) => void }) {
   const [free, setFree] = React.useState(false);
   const rest = others.filter((n) => !options.includes(n));
   if (free)
@@ -543,7 +547,7 @@ function NamePick({ label, value, options, others = [], disabled, required, onCh
       </div>
     );
   return (
-    <Select aria-label={label} className="w-full" data-req={required && !value.trim() ? "empty" : undefined} disabled={disabled} value={value} onChange={(e) => (e.target.value === "\u0000" ? setFree(true) : onChange(e.target.value))}>
+    <Select aria-label={label} className="w-full" disabled={disabled} value={value} onChange={(e) => (e.target.value === "\u0000" ? setFree(true) : onChange(e.target.value))}>
       <option value="">고르세요</option>
       {value && !options.includes(value) && !rest.includes(value) && <option value={value}>{value}</option>}
       {options.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -557,8 +561,8 @@ function NamePick({ label, value, options, others = [], disabled, required, onCh
 function ScoreButtons({ label, options, value, disabled, hint, required, clearable, onChange }: { label: string; options: readonly { value: number; label: string }[]; value: number | null; disabled?: boolean; hint?: string; required?: boolean; clearable?: boolean; onChange: (v: number | null) => void }) {
   const note = hint ?? options.find((o) => o.value === value)?.label.replace(/^-?\d점 · /, "").split(" — ")[0];
   return (
-    <Field label={label} note={note}>
-      <div className="flex gap-1.5 rounded-xl" data-req={required && value === null ? "empty" : undefined}>
+    <Field label={label} need={required && value === null} note={note}>
+      <div className="flex gap-1.5">
         {options.map((o) => (
           <button
             key={o.value}
@@ -591,10 +595,11 @@ function RiskGrid({ s, p, disabled, threshold, onPick }: { s: number | null; p: 
     <div role="group" aria-label="위험도" className="space-y-2.5">
       <div className="flex min-h-9 items-center gap-2">
         <span className="shrink-0 text-sm font-bold">위험도</span>
+        {risk === null && <Need />}
         <button type="button" aria-expanded={guide} onClick={() => setGuide(!guide)} className="mr-auto inline-flex min-h-9 shrink-0 items-center text-[13px] font-bold text-accent-foreground">기준 {guide ? "접기" : "보기"}<ChevronDown className={cn("size-4", guide && "rotate-180")} /></button>
         {risk !== null && <span className={cn("rounded-xl px-2 py-1 text-[15px] font-extrabold whitespace-nowrap", riskBadgeClass(risk))}>{risk}점 {risk >= threshold ? "허용 불가능" : "허용 가능"}</span>}
       </div>
-      <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] items-center gap-[5px] rounded-xl" data-req={risk === null ? "empty" : undefined}>
+      <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] items-center gap-[5px]">
         <span className="text-xs leading-tight text-muted-foreground">강도<br />＼ 빈도</span>
         {[1, 2, 3, 4, 5].map((n) => (
           <span key={n} className="self-start text-center text-xs leading-tight break-keep text-muted-foreground"><b className="block text-sm text-foreground">{n}</b>{FREQ_SHORT[n]}</span>
@@ -645,8 +650,8 @@ function CheckLine({ checked, disabled, onChange, children }: { checked: boolean
 /* ── 1단계: 작업 정보 ───────────────────────────────────── */
 function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft: JobAssessment; patch: (p: Partial<JobAssessment>) => void; canWrite: boolean; processes: string[]; staff: string[]; onLoad?: () => void }) {
   const text = (label: string, key: "content" | "subCategory" | "detailCategory", placeholder: string) => (
-    <Field label={label}>
-      <Input aria-label={label} disabled={!canWrite} data-req={!draft[key].trim() ? "empty" : undefined} value={draft[key]} onChange={(e) => patch({ [key]: e.target.value })} placeholder={placeholder} />
+    <Field label={label} need={!draft[key].trim()}>
+      <Input aria-label={label} disabled={!canWrite} value={draft[key]} onChange={(e) => patch({ [key]: e.target.value })} placeholder={placeholder} />
     </Field>
   );
   return (
@@ -661,9 +666,9 @@ function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft:
           {text("작업내용", "content", "예: 탈수기 감속기 교체")}
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 lg:grid-cols-3">
             <div className="max-lg:col-span-2">
-              <Field label="대분류">
+              <Field label="대분류" need={!draft.mainCategory}>
                 {/* 설정의 공정명 목록을 그대로 쓴다 — 다른 메뉴와 같은 이름을 쓰기 위해서다 */}
-                <Select aria-label="대분류" className="w-full" disabled={!canWrite} data-req={!draft.mainCategory ? "empty" : undefined} value={draft.mainCategory} onChange={(e) => patch({ mainCategory: e.target.value })}>
+                <Select aria-label="대분류" className="w-full" disabled={!canWrite} value={draft.mainCategory} onChange={(e) => patch({ mainCategory: e.target.value })}>
                   <option value="">고르세요</option>
                   {(draft.mainCategory && !processes.includes(draft.mainCategory) ? [...processes, draft.mainCategory] : processes).map((p) => <option key={p} value={p}>{p}</option>)}
                 </Select>
@@ -672,26 +677,26 @@ function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft:
             {text("중분류", "subCategory", "예: 탈수기")}
             {text("세분류", "detailCategory", "예: 감속기")}
           </div>
-          <Field label="팀">
-            <div className="flex gap-1.5 rounded-xl" data-req={!draft.team ? "empty" : undefined}>
+          <Field label="팀" need={!draft.team}>
+            <div className="flex gap-1.5">
               {JOB_TEAMS.map((t) => <button key={t} type="button" disabled={!canWrite} aria-pressed={draft.team === t} onClick={() => patch({ team: t })} className={cn(chip(draft.team === t), "min-w-0 flex-1 px-0 md:min-h-10")}>{t}</button>)}
             </div>
           </Field>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
-            <Field label="평가일자">
-              <Input type="date" aria-label="평가일자" className="max-md:px-2" disabled={!canWrite} data-req={!draft.date ? "empty" : undefined} value={draft.date} onChange={(e) => patch({ date: e.target.value })} />
+            <Field label="평가일자" need={!draft.date}>
+              <Input type="date" aria-label="평가일자" className="max-md:px-2" disabled={!canWrite} value={draft.date} onChange={(e) => patch({ date: e.target.value })} />
             </Field>
             <Field label="평가 구분">
               <Select aria-label="평가 구분" className="w-full" disabled={!canWrite} value={draft.evalType} onChange={(e) => patch({ evalType: e.target.value as JobAssessment["evalType"] })}>
                 {JOB_EVAL_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </Select>
             </Field>
-            <Field label="평가자">
-              <NamePick label="평가자" required options={staff} disabled={!canWrite} value={draft.evaluator} onChange={(evaluator) => patch({ evaluator })} />
+            <Field label="평가자" need={!draft.evaluator}>
+              <NamePick label="평가자" options={staff} disabled={!canWrite} value={draft.evaluator} onChange={(evaluator) => patch({ evaluator })} />
             </Field>
-            <Field label="승인자">
+            <Field label="승인자" need={!draft.approvedBy.trim()}>
               {/* 설정 → 직원 명단에서 '승인자'로 지정한 사람만 고른다 */}
-              <ApproverSelect className={`w-full${!draft.approvedBy.trim() ? " req-empty" : ""}`} disabled={!canWrite} value={draft.approvedBy} onChange={(approvedBy) => patch({ approvedBy })} />
+              <ApproverSelect className="w-full" disabled={!canWrite} value={draft.approvedBy} onChange={(approvedBy) => patch({ approvedBy })} />
             </Field>
           </div>
         </section>
@@ -888,8 +893,8 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
   const noAction = row.actions.length + row.customActions.filter(Boolean).length === 0;
 
   const owner = (
-    <Field label="담당자">
-      <NamePick label="담당자" required={needsOwner(row)} options={people} others={staff} disabled={off} value={row.owner} onChange={(v) => patch({ owner: v })} />
+    <Field label="담당자" need={!row.owner.trim() && needsOwner(row)}>
+      <NamePick label="담당자" options={people} others={staff} disabled={off} value={row.owner} onChange={(v) => patch({ owner: v })} />
     </Field>
   );
   const opinionBox = opinion || row.opinion ? (
@@ -912,16 +917,16 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
 
   const hazard = (
     <>
-      <Field label="작업순서"><Textarea rows={1} className="min-h-11 md:min-h-10 md:py-2" aria-label="작업순서" disabled={off} data-req={!row.stepName.trim() ? "empty" : undefined} value={row.stepName} onChange={(e) => patch({ stepName: e.target.value })} placeholder="예: 밸브 개폐 조작" /></Field>
-      <Field label="위험분류">
+      <Field label="작업순서" need={!row.stepName.trim()}><Textarea rows={1} className="min-h-11 md:min-h-10 md:py-2" aria-label="작업순서" disabled={off} value={row.stepName} onChange={(e) => patch({ stepName: e.target.value })} placeholder="예: 밸브 개폐 조작" /></Field>
+      <Field label="위험분류" need={!row.hazardCode}>
         {/* 설정 분류표의 위험코드 — 바꾸면 조치 체크를 비운다(실제로 한 조치만 사람이 체크, 2026-11-14) */}
-        <Select aria-label="위험분류" className="w-full" disabled={off} data-req={!row.hazardCode ? "empty" : undefined} value={row.hazardCode} onChange={(e) => patch({ hazardCode: e.target.value, actions: [] })}>
+        <Select aria-label="위험분류" className="w-full" disabled={off} value={row.hazardCode} onChange={(e) => patch({ hazardCode: e.target.value, actions: [] })}>
           <option value="">고르세요</option>
           {row.hazardCode && !codes.some((c) => c.code === row.hazardCode) && <option value={row.hazardCode}>{codeLabel(settings, row.hazardCode)}</option>}
           {codes.map((t) => <option key={t.code} value={t.code}>{t.code} {t.label}</option>)}
         </Select>
       </Field>
-      <Field label="위험요인"><Textarea rows={2} className="min-h-16" aria-label="위험요인" disabled={off} data-req={!row.factor.trim() ? "empty" : undefined} value={row.factor} onChange={(e) => patch({ factor: e.target.value })} placeholder="예: 줄걸이 이탈로 낙하" /></Field>
+      <Field label="위험요인" need={!row.factor.trim()}><Textarea rows={2} className="min-h-16" aria-label="위험요인" disabled={off} value={row.factor} onChange={(e) => patch({ factor: e.target.value })} placeholder="예: 줄걸이 이탈로 낙하" /></Field>
       <Field label="보호구" action={canWrite && before && <button type="button" className={LINK} onClick={() => patch({ ppes: [...before.ppes], ppeEtc: before.ppeEtc })}>앞 순서와 같게</button>}>
         <div className="flex flex-wrap gap-1.5">
           {PPE_ITEMS.filter((x) => morePpe || row.ppes.includes(x)).map((x) => <button key={x} type="button" disabled={off} aria-pressed={row.ppes.includes(x)} onClick={() => patch({ ppes: toggleIn(row.ppes, x) })} className={chip(row.ppes.includes(x))}>{x}</button>)}
@@ -933,11 +938,11 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
   );
   const score = (
     <>
-      <Field label="현재 조치사항" note="지금 하는 것만" action={canWrite && <button type="button" className={LINK} onClick={() => patch({ customActions: [...row.customActions, ""] })}>직접 적기</button>}>
+      <Field label="현재 조치사항" need={noAction} note="지금 하는 것만" action={canWrite && <button type="button" className={LINK} onClick={() => patch({ customActions: [...row.customActions, ""] })}>직접 적기</button>}>
         {candidates.length > 0 ? (
-          <div className="rounded-lg" data-req={noAction ? "empty" : undefined}>{candidates.map((x) => <CheckLine key={x} disabled={off} checked={row.actions.includes(x)} onChange={() => patch({ actions: toggleIn(row.actions, x) })}>{x}</CheckLine>)}</div>
+          <div>{candidates.map((x) => <CheckLine key={x} disabled={off} checked={row.actions.includes(x)} onChange={() => patch({ actions: toggleIn(row.actions, x) })}>{x}</CheckLine>)}</div>
         ) : (
-          <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground" data-req={noAction ? "empty" : undefined}>{row.hazardCode ? "이 분류에는 준비된 항목이 없습니다. 직접 적어 주세요." : "위험분류를 먼저 고르세요."}</p>
+          <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">{row.hazardCode ? "이 분류에는 준비된 항목이 없습니다. 직접 적어 주세요." : "위험분류를 먼저 고르세요."}</p>
         )}
         {row.customActions.map((text, i) => (
           <div key={i} className="flex items-center gap-1">
@@ -953,13 +958,12 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
   const canPost = row.measure.trim().length > 0;
   const measure = (
     <>
-      <Field label="감소대책" note={over ? `${risk}점이라 꼭 적어야 합니다` : undefined}>
+      <Field label="감소대책" need={!canPost && over} note={over ? `${risk}점이라 꼭 적어야 합니다` : undefined}>
         <Textarea
           rows={2}
           className="min-h-20"
           aria-label="감소대책"
           disabled={off}
-          data-req={!canPost && over ? "empty" : undefined}
           value={row.measure}
           // 감소대책을 지우면 조치 후 점수도 함께 비운다(근거 없는 점수가 남지 않게)
           onChange={(e) => patch(e.target.value.trim() ? { measure: e.target.value } : { measure: e.target.value, s2: null, p2: null })}
