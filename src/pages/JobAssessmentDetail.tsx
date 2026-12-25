@@ -578,7 +578,7 @@ function ScoreButtons({ label, options, value, disabled, hint, required, clearab
   );
 }
 
-const SEV_SHORT = ["", "휴업 없음", "휴업 1월 미만", "휴업 1일 이상", "사망재해"];
+const SEV_SHORT = ["", "휴업 없음", "휴업 1개월 미만", "휴업 1개월 이상", "사망재해"];
 const FREQ_SHORT = ["", "없음", "낮음", "있음", "높음", "매우 높음"];
 
 /** 위험도 표 — 한 칸을 누르면 강도와 빈도가 함께 정해진다 */
@@ -594,7 +594,7 @@ function RiskGrid({ s, p, disabled, threshold, onPick }: { s: number | null; p: 
         <button type="button" aria-expanded={guide} onClick={() => setGuide(!guide)} className="mr-auto inline-flex min-h-9 shrink-0 items-center text-[13px] font-bold text-accent-foreground">기준 {guide ? "접기" : "보기"}<ChevronDown className={cn("size-4", guide && "rotate-180")} /></button>
         {risk !== null && <span className={cn("rounded-xl px-2 py-1 text-[15px] font-extrabold whitespace-nowrap", riskBadgeClass(risk))}>{risk}점 {risk >= threshold ? "허용 불가능" : "허용 가능"}</span>}
       </div>
-      <div className="grid grid-cols-[58px_repeat(5,minmax(0,1fr))] items-center gap-[5px] rounded-xl" data-req={risk === null ? "empty" : undefined}>
+      <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] items-center gap-[5px] rounded-xl" data-req={risk === null ? "empty" : undefined}>
         <span className="text-xs leading-tight text-muted-foreground">강도<br />＼ 빈도</span>
         {[1, 2, 3, 4, 5].map((n) => (
           <span key={n} className="self-start text-center text-xs leading-tight break-keep text-muted-foreground"><b className="block text-sm text-foreground">{n}</b>{FREQ_SHORT[n]}</span>

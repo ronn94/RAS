@@ -105,8 +105,8 @@ export const FINISH_ITEMS = [
    설정의 척도 라벨(짧은 낱말)보다 자세해서, 작업평가 화면에서는 이 설명을 곁들인다 */
 export const SEVERITY_GUIDE = [
   { value: 1, label: "휴업이 수반되지 않는 재해" },
-  { value: 2, label: "휴업 1월 미만인 재해" },
-  { value: 3, label: "휴업 1일 이상인 재해" },
+  { value: 2, label: "휴업 1개월 미만인 재해" },
+  { value: 3, label: "휴업 1개월 이상인 재해" },
   { value: 4, label: "사망재해" },
 ] as const;
 
