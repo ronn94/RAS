@@ -1999,3 +1999,11 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 @media (max-width: 767px) {
   .phone-bar > button, .phone-bar > div > button { height: 52px; border-radius: 14px; font-size: 16px; }
 }
+
+/* 아차사고 조치완료 카드(2026-12-25) — 도장은 처음 볼 때 한 번, 카드는 뒤집을 때 한 번 움직인다 */
+.nm-stamp { transform: rotate(-14deg); pointer-events: none; }
+.nm-stamp.fresh { animation: nm-stamp 0.42s cubic-bezier(0.3, 0, 0.3, 1) both; }
+@keyframes nm-stamp { 0% { transform: rotate(-14deg) scale(2.6); opacity: 0; } 62% { transform: rotate(-14deg) scale(0.9); opacity: 1; } 100% { transform: rotate(-14deg) scale(1); opacity: 1; } }
+.nm-flip { animation: nm-flip 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+@keyframes nm-flip { from { transform: perspective(1100px) rotateY(-90deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nm-stamp.fresh, .nm-flip { animation: none; } }

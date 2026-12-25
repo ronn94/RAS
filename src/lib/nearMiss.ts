@@ -36,13 +36,19 @@ export type NearMiss = {
   morePhotos?: string[];
   /** 처리 상태(관리자) */
   status?: "접수" | "검토중" | "조치완료";
+  /** 조치 결과(2026-12-25) — 조치완료로 바꿀 때 관리자가 적는다. 예전에 완료한 제보에는 없다 */
+  doneDate?: string;
+  doneBy?: string;
+  doneNote?: string;
+  /** 아차사고의 '조치 후' 사진 — 개선 제보는 afterPhoto('개선 후')를 쓴다. 고아 사진 정리·백업에서 반드시 센다 */
+  donePhoto?: string;
   /** 목록·검색용(collection 공통 칼럼) */
   facility?: string;
   process?: string;
   updatedAt: number;
 };
 
-const today = () => {
+export const today = () => {
   const d = new Date(Date.now() + 9 * 3600e3);
   return d.toISOString().slice(0, 10);
 };
@@ -51,9 +57,25 @@ export function emptyNearMiss(no: string): NearMiss {
   return { id: crypto.randomUUID(), no, date: today(), dept: "용인사업소", rank: "", name: "", location: "", fields: [], situation: "", status: "접수", updatedAt: Date.now() };
 }
 
-/** 현장사진 목록(최대 4장) — [사진 id, 설명]. 개선 제보면 1·2번은 개선 전·후 */
-export function nearMissPhotos(v: Pick<NearMiss, "beforePhoto" | "afterPhoto" | "morePhotos" | "fields">): [string, string][] {
+/** 현장사진 목록(최대 4장 + 조치 후 1장) — [사진 id, 설명]. 개선 제보면 1·2번은 개선 전·후 */
+export function nearMissPhotos(v: Pick<NearMiss, "beforePhoto" | "afterPhoto" | "morePhotos" | "donePhoto" | "fields">): [string, string][] {
   const near = isNearMiss(v);
-  const all: [string | undefined, string][] = [[v.beforePhoto, near ? "" : "개선 전"], [v.afterPhoto, near ? "" : "개선 후"], ...(v.morePhotos ?? []).slice(0, 2).map((id) => [id, ""] as [string, string])];
+  const all: [string | undefined, string][] = [[v.beforePhoto, near ? "" : "개선 전"], [v.afterPhoto, near ? "" : "개선 후"], ...(v.morePhotos ?? []).slice(0, 2).map((id) => [id, ""] as [string, string]), [v.donePhoto, "조치 후"]];
   return all.filter((x): x is [string, string] => !!x[0]);
+}
+
+export const isDone = (v: NearMiss) => v.status === "조치완료";
+/** 견줄 수 있는 [조치 전, 조치 후] 사진. 아차사고의 현장사진은 전후 구분이 없으므로 따로 넣은 '조치 후' 사진이 있을 때만 */
+export function donePair(v: NearMiss): [string, string] | null {
+  const near = isNearMiss(v);
+  const before = v.beforePhoto || (near ? v.afterPhoto || v.morePhotos?.[0] : undefined);
+  const after = near ? v.donePhoto : v.afterPhoto || v.donePhoto;
+  return before && after ? [before, after] : null;
+}
+/** 뒤집어 보여 줄 조치 결과가 있는가 */
+export const hasResult = (v: NearMiss) => isDone(v) && (!!v.doneNote?.trim() || !!donePair(v));
+/** 제보부터 조치까지 걸린 날수. 날짜가 없거나 앞뒤가 바뀌면 null */
+export function doneDays(v: NearMiss): number | null {
+  const n = Math.round((Date.parse(v.doneDate ?? "") - Date.parse(v.date)) / 864e5);
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }

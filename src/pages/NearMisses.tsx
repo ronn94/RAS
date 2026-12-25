@@ -4,7 +4,7 @@
  * 관리자는 처리 상태(접수/검토중/조치완료)를 바꾸고 삭제할 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, FileText, Loader2, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import {
   Button,
   Card,
@@ -19,7 +19,7 @@ import {
 import { PhotoSlot, PhotoThumb } from "@/components/photo";
 import { SignatureField } from "@/components/signature";
 import { deleteNearMiss, listNearMisses, putNearMiss } from "@/lib/db";
-import { IMPROVE_AREAS, RANKS, emptyNearMiss, improveAreasOf, isImprove, isNearMiss, nearMissPhotos, type NearMiss } from "@/lib/nearMiss";
+import { IMPROVE_AREAS, RANKS, donePair, emptyNearMiss, hasResult, improveAreasOf, isDone, isImprove, isNearMiss, nearMissPhotos, today, type NearMiss } from "@/lib/nearMiss";
 import { NearMissSheet } from "@/print/NearMissSheet";
 import { nextDocNo } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ import { PageHead, useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { SummaryChips } from "@/components/mobileList";
+import { DoneBack, DoneStamp } from "@/components/doneCard";
 
 
 export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | null; /** 휴대폰 "제보"에서 바로 새 제보 쓰기 */ startNew?: boolean; onOpen: (id: string | null) => void }) {
@@ -267,12 +268,35 @@ function NearMissForm({
           {isAdmin && !isNew && (
             <div className="grid gap-1.5 sm:max-w-xs">
               <Label>처리 상태</Label>
-              <Select value={v.status ?? "접수"} onChange={(e) => set({ status: e.target.value as NearMiss["status"] })}>
+              <Select
+                value={v.status ?? "접수"}
+                onChange={(e) => {
+                  const status = e.target.value as NearMiss["status"];
+                  // 지금 조치완료로 바꾸면 오늘 날짜와 담당자를 미리 채운다(예전에 완료한 제보의 빈 날짜는 건드리지 않는다)
+                  set(status === "조치완료" && !isDone(value) ? { status, doneDate: today(), doneBy: v.doneBy || settings.profile.name } : { status });
+                }}
+              >
                 <option value="접수">접수</option>
                 <option value="검토중">검토중</option>
                 <option value="조치완료">조치완료</option>
               </Select>
             </div>
+          )}
+
+          {isAdmin && !isNew && isDone(v) && (
+            <fieldset className="space-y-3 rounded-2xl bg-soft p-4">
+              <legend className="float-left mb-3 w-full text-sm font-bold">조치 결과 <span className="font-normal text-muted-foreground">(목록에서 카드를 뒤집으면 보입니다)</span></legend>
+              <div className="clear-both grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-1.5"><Label htmlFor="nm-done-date">조치완료일</Label><Input id="nm-done-date" type="date" value={v.doneDate ?? ""} onChange={(e) => set({ doneDate: e.target.value || undefined })} /></div>
+                <div className="grid gap-1.5"><Label htmlFor="nm-done-by">조치 담당자</Label><Input id="nm-done-by" value={v.doneBy ?? ""} placeholder="이름" onChange={(e) => set({ doneBy: e.target.value })} /></div>
+              </div>
+              <div className="grid gap-1.5"><Label htmlFor="nm-done-note">조치 내용</Label><Textarea id="nm-done-note" value={v.doneNote ?? ""} placeholder="무엇을 어떻게 고쳤는지 적어 주세요." onChange={(e) => set({ doneNote: e.target.value })} /></div>
+              {near ? (
+                <div className="max-w-60"><PhotoSlot label="조치 후 사진" photoId={v.donePhoto} disabled={disabled} onChange={(id) => set({ donePhoto: id })} /></div>
+              ) : (
+                <p className="text-sm text-muted-foreground">전후 비교에는 위의 '개선 전'·'개선 후' 사진을 씁니다.</p>
+              )}
+            </fieldset>
           )}
 
           {err && <p className="text-sm text-destructive">{err}</p>}
@@ -386,6 +410,12 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
                 </div>
               </section>
             )}
+            {isDone(value) && (value.doneNote?.trim() || value.doneDate) && (
+              <section className="p-4">
+                <h3 className="mb-1.5 text-xs font-semibold text-muted-foreground">조치 결과{value.doneDate ? ` · ${value.doneDate}` : ""}{value.doneBy ? ` · ${value.doneBy}` : ""}</h3>
+                {value.doneNote?.trim() && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{value.doneNote}</p>}
+              </section>
+            )}
             <section className="flex items-center gap-3 p-4">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold">{(value.name || "?").slice(0, 1)}</div>
               <div className="min-w-0 flex-1">
@@ -436,11 +466,15 @@ function NearMissHead({ v, compact }: { v: NearMiss; compact?: boolean }) {
       <div className="mt-2.5 text-xs opacity-80">위치</div>
       <div className="truncate text-xl font-bold leading-tight">{v.location || "(위치 없음)"}</div>
       <div className="mt-1.5 text-xs opacity-90">{v.date} · 접수 {v.no}</div>
+      {/* 조치가 끝난 카드 — 도장이 앉을 자리만큼 키가 크다 */}
+      {compact && isDone(v) && (
+        <div className="mt-3 flex h-10 items-start gap-1.5 text-sm font-bold">{hasResult(v) && <><RefreshCw className="mt-0.5 size-4" />{donePair(v) ? "뒤집어서 전후 보기" : "뒤집어서 결과 보기"}</>}</div>
+      )}
     </header>
   );
 }
 
-function NearMissBody({ v, onOpen }: { v: NearMiss; onOpen: () => void }) {
+function NearMissBody({ v, onOpen, onFlip }: { v: NearMiss; onOpen: () => void; /** 조치 결과가 있으면 뒤집기 */ onFlip?: () => void }) {
   const near = isNearMiss(v);
   return (
     <div className="divide-y divide-foreground/5 bg-card">
@@ -469,8 +503,9 @@ function NearMissBody({ v, onOpen }: { v: NearMiss; onOpen: () => void }) {
         </div>
         {v.sign && <PhotoThumb id={v.sign} className="h-10 w-20 rounded-md bg-white object-contain" />}
       </section>
-      <section className="p-3">
-        <Button className="w-full" variant="outline" onClick={onOpen}><FileText className="size-4" /> 상세 · PDF · 편집</Button>
+      <section className="flex gap-2 p-3">
+        {onFlip && <Button className="flex-1" onClick={onFlip}><RefreshCw className="size-4" /> 조치 결과</Button>}
+        <Button className="flex-1" variant="outline" onClick={onOpen}><FileText className="size-4" /> {onFlip ? "상세 · PDF" : "상세 · PDF · 편집"}</Button>
       </section>
     </div>
   );
@@ -478,6 +513,9 @@ function NearMissBody({ v, onOpen }: { v: NearMiss; onOpen: () => void }) {
 
 function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: string) => void }) {
   const [sel, setSel] = React.useState<string | null>(null);
+  /** 펼친 카드가 앞면(처음 상황)인가 — 조치 결과가 있는 카드는 뒷면부터 보여 준다 */
+  const [front, setFront] = React.useState(false);
+  const pick = (id: string | null) => { setSel(id); setFront(false); };
   const picked = rows.find((v) => v.id === sel) ?? null;
   const rest = picked ? rows.filter((v) => v.id !== picked.id) : rows;
   React.useEffect(() => { if (sel) window.scrollTo({ top: 0, behavior: "smooth" }); }, [sel]);
@@ -485,32 +523,45 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
   React.useEffect(() => { const mq = window.matchMedia("(min-width: 1280px)"); const on = () => setCols(mq.matches ? 3 : 2); on(); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
   // 겹친 카드 한 장 — 아래 카드가 위 카드의 아랫부분을 덮는다
   const stackCard = (v: NearMiss, i: number) => (
-    <button key={v.id} type="button" onClick={() => setSel(v.id)}
+    <button key={v.id} type="button" onClick={() => pick(v.id)}
       className={cn("nm-card relative block w-full overflow-hidden rounded-[22px] text-left shadow-[0_-4px_14px_rgba(0,0,0,.10)] ring-1 ring-black/5 transition-transform active:scale-[.99]", i > 0 && "-mt-9")}
       style={{ zIndex: i + 1 }}>
       <NearMissHead v={v} compact />
+      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-11 right-3 w-[104px]" />}
     </button>
   );
   if (picked) {
     const peek = rest.slice(0, 6);
     return (
       <div className="space-y-4">
-        <article className="nm-open mx-auto max-w-2xl overflow-hidden rounded-[22px] shadow-lg ring-1 ring-black/5">
-          <button type="button" className="block w-full text-left" onClick={() => setSel(null)} title="접기"><NearMissHead v={picked} /></button>
-          <NearMissBody v={picked} onOpen={() => onOpen(picked.id)} />
+        {/* key가 바뀔 때마다 카드가 한 번 뒤집힌다 */}
+        <article key={`${picked.id}-${front}`} className={cn("nm-open mx-auto max-w-2xl overflow-hidden rounded-[22px] shadow-lg ring-1 ring-black/5", hasResult(picked) && "nm-flip")}>
+          {hasResult(picked) && !front ? (
+            <DoneBack v={picked} tone={headTone(picked)} onClose={() => pick(null)}>
+              <div className="flex gap-2">
+                <Button className="flex-1" variant="outline" onClick={() => setFront(true)}><RefreshCw className="size-4" /> 처음 상황</Button>
+                <Button className="flex-1" variant="outline" onClick={() => onOpen(picked.id)}><FileText className="size-4" /> 상세 · PDF</Button>
+              </div>
+            </DoneBack>
+          ) : (
+            <>
+              <button type="button" className="block w-full text-left" onClick={() => pick(null)} title="접기"><NearMissHead v={picked} /></button>
+              <NearMissBody v={picked} onOpen={() => onOpen(picked.id)} onFlip={hasResult(picked) ? () => setFront(false) : undefined} />
+            </>
+          )}
         </article>
         {peek.length > 0 && (
           // 나머지 카드 — 아래에 얇게 겹쳐 모은다(누르면 그 카드로 바뀐다)
           <div className="mx-auto max-w-2xl">
             {peek.map((v) => (
               // 접힌 카드 — 잘린 띠 대신 둥근 작은 카드로(위치·날짜가 보이게)
-              <button key={v.id} type="button" onClick={() => setSel(v.id)} title={v.location}
+              <button key={v.id} type="button" onClick={() => pick(v.id)} title={v.location}
                 className={cn("mt-2 flex w-full items-center justify-between gap-3 overflow-hidden rounded-2xl px-4 py-3 text-left text-white shadow-sm ring-1 ring-black/5 transition-transform active:scale-[.99]", headTone(v))}>
                 <span className="min-w-0 truncate text-[15px] font-bold">{v.location || "위치 미기재"}</span>
                 <span className="shrink-0 text-xs opacity-90">{v.date}</span>
               </button>
             ))}
-            <button type="button" onClick={() => setSel(null)} className="mt-2 w-full text-center text-sm text-muted-foreground">전체 목록 {rows.length}건 보기</button>
+            <button type="button" onClick={() => pick(null)} className="mt-2 w-full text-center text-sm text-muted-foreground">전체 목록 {rows.length}건 보기</button>
           </div>
         )}
       </div>

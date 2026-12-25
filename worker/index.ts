@@ -874,8 +874,8 @@ app.get("/api/backup", adminOnly, async (c) => {
 
   // 아차사고 — 현장사진(전·후·추가)과 요청인 서명
   for (const row of nearMisses.results) {
-    const v = JSON.parse(row.data) as { beforePhoto?: string; afterPhoto?: string; morePhotos?: string[]; sign?: string };
-    for (const id of [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.sign]) if (id) usedPhotoIds.add(id);
+    const v = JSON.parse(row.data) as { beforePhoto?: string; afterPhoto?: string; morePhotos?: string[]; donePhoto?: string; sign?: string };
+    for (const id of [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.donePhoto, v.sign]) if (id) usedPhotoIds.add(id);
   }
 
   const photos: Record<string, string> = {};

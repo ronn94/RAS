@@ -3,7 +3,7 @@
  * 칸: 구분 · 요청일자 · 접수번호 · 요청인(소속·직급·성명·서명) · 위치 · 현재상황 · 현장사진 · 처리 상태
  */
 import { usePhotoUrl } from "@/components/photo";
-import { improveAreasOf, isImprove, isNearMiss, nearMissPhotos, type NearMiss } from "@/lib/nearMiss";
+import { improveAreasOf, isDone, isImprove, isNearMiss, nearMissPhotos, type NearMiss } from "@/lib/nearMiss";
 
 function Img({ id, cap }: { id?: string; cap: string }) {
   const url = usePhotoUrl(id);
@@ -39,6 +39,7 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
 .sheet-nearmiss .nm-cap{text-align:center;font-weight:700;margin-bottom:1.5mm}
 .sheet-nearmiss .nm-frame{height:62mm;border:1px solid #999;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .sheet-nearmiss .nm-phs4 .nm-frame{height:42mm}
+.sheet-nearmiss .nm-phs5 .nm-frame{height:27mm}
 .sheet-nearmiss .nm-frame img{max-width:100%;max-height:100%;object-fit:contain}
 .sheet-nearmiss .nm-frame span,.sheet-nearmiss .nm-muted{color:#999;font-size:9pt}
 .sheet-nearmiss .nm-sign{max-height:12mm;max-width:100%}
@@ -64,13 +65,14 @@ export function NearMissSheet({ value: v }: { value: NearMiss }) {
               <th>현장사진</th>
               <td colSpan={3}>
                 {hasPhoto ? (
-                  <div className={phs.length > 2 ? "nm-phs nm-phs4" : "nm-phs"}>
+                  <div className={phs.length > 4 ? "nm-phs nm-phs5" : phs.length > 2 ? "nm-phs nm-phs4" : "nm-phs"}>
                     {phs.map(([id, cap]) => <Img key={id} id={id} cap={cap} />)}
                   </div>
                 ) : <span className="nm-muted">첨부된 사진이 없습니다</span>}
               </td>
             </tr>
-            <tr><th>처리 상태</th><td colSpan={3}>{v.status ?? "접수"}</td></tr>
+            <tr><th>처리 상태</th><td colSpan={3}>{v.status ?? "접수"}{isDone(v) && (v.doneDate || v.doneBy) ? ` (${[v.doneDate, v.doneBy].filter(Boolean).join(" · ")})` : ""}</td></tr>
+            {isDone(v) && v.doneNote?.trim() && <tr><th>조치 내용</th><td colSpan={3} style={{ whiteSpace: "pre-wrap", lineHeight: 1.5 }}>{v.doneNote}</td></tr>}
           </tbody>
         </table>
       </div>
