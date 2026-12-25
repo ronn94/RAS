@@ -46,6 +46,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 const STOP_TONE: Record<string, string> = {
   중지: "bg-[#fbe3e3] text-[#a91f1f]",
@@ -73,7 +74,7 @@ export function StopWorkDetail({
   const [sheet, setSheet] = React.useState<"request" | "order">("request");
   const [printTick, setPrintTick] = React.useState(0);
   React.useEffect(() => {
-    if (printTick > 0) window.print();
+    if (printTick > 0) printDoc();
   }, [printTick]);
   const print = (kind: "request" | "order") => {
     setSheet(kind);

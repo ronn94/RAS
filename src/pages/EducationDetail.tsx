@@ -37,6 +37,7 @@ import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 export function EducationDetail({
   education,
@@ -168,7 +169,7 @@ export function EducationDetail({
           <Button
             variant="outline"
             disabled={isNew}
-            onClick={() => window.print()}
+            onClick={() => printDoc()}
             aria-label="교육일지 인쇄"
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "안전보건교육일지 인쇄 (A4 세로)"}
           ><Printer />인쇄</Button>

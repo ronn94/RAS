@@ -19,6 +19,7 @@ import { JobSummary } from "@/components/jobSummary";
 import { Segment, useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 const JRA_TONE: Record<string, string> = {
   "A(고위험)": "bg-[#fbe3e3] text-[#a91f1f]",
@@ -110,7 +111,7 @@ export function JobAssessmentPreview({
               {job.locked && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 font-bold"><Lock className="size-3.5" />잠김</span>}
             </p>
           </div>
-          <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-11" onClick={() => window.print()} aria-label="인쇄"><Printer className="size-5" /></Button>
+          <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-11" onClick={() => printDoc()} aria-label="인쇄"><Printer className="size-5" /></Button>
         </div>
         <Segment label="보기" value={tab} onChange={setTab} items={[{ key: "summary", label: "요약" }, { key: "sheet", label: "원본 서식" }]} />
       </div>
@@ -144,7 +145,7 @@ export function JobAssessmentPreview({
           >
             <Signature className="size-3.5" /> 서명하기
           </Button>
-          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
+          <Button variant="outline" onClick={() => printDoc()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
           <Button
             variant="outline"
             onClick={onEdit}

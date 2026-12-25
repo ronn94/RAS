@@ -23,6 +23,7 @@ import { HazardInfoSheet } from "@/print/HazardInfoSheet";
 import { emptyStep, type HazardExtra, type HazardInfo, type YesNo } from "@/lib/types";
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 function YesNoSelect({ value, onChange }: { value: YesNo; onChange: (v: YesNo) => void }) {
   return (
@@ -130,7 +131,7 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄 · PDF"><Printer />인쇄</Button>
+          <Button variant="outline" onClick={() => printDoc()} aria-label="인쇄 · PDF"><Printer />인쇄</Button>
           <Button
             disabled={!canEdit}
             onClick={addStep}

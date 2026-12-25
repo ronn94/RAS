@@ -55,6 +55,7 @@ import { PdfAttachmentCell } from "@/components/pdfAttachment";
 import { PageHead, ProgressBar } from "@/components/pageHead";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
@@ -175,7 +176,7 @@ export function AnnualPlanPage() {
             {draft && !editing && (
               <Button
                 variant="outline"
-                onClick={() => window.print()}
+                onClick={() => printDoc()}
                 aria-label="연간계획표 인쇄"
                 title="연간계획표 인쇄 (A4 가로 1장)"
               ><Printer />인쇄</Button>

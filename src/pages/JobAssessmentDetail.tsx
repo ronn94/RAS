@@ -57,6 +57,7 @@ import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { cn, scrollPageTop } from "@/lib/utils";
 import { Segment, useDetailHead, useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 const STEPS = ["작업 정보", "참여자", "위험성평가", "확인"] as const;
 const PARTS = ["위험", "점수", "대책"] as const;
@@ -327,13 +328,13 @@ export function JobAssessmentDetail({
           <>
             {canWrite && <button type="button" className={MENU_ROW} disabled={saving || must.length > 0} onClick={() => { close(); void submit(); }}><Check />{isNew ? "등록" : "저장"}</button>}
             {isNew && canWrite && <button type="button" className={MENU_ROW} onClick={() => { close(); setLoadOpen(true); }}><FileDown />불러오기</button>}
-            <button type="button" className={MENU_ROW} disabled={isNew} onClick={() => { close(); window.print(); }}><Printer />인쇄</button>
+            <button type="button" className={MENU_ROW} disabled={isNew} onClick={() => { close(); printDoc(); }}><Printer />인쇄</button>
           </>
         )}
         actions={
           <>
             {isNew && canWrite && <Button variant="outline" onClick={() => setLoadOpen(true)}><FileDown />불러오기</Button>}
-            <Button variant="outline" size="icon" disabled={isNew} onClick={() => window.print()} aria-label="작업평가 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "작업 위험성평가 인쇄 (A4 가로)"}><Printer /></Button>
+            <Button variant="outline" size="icon" disabled={isNew} onClick={() => printDoc()} aria-label="작업평가 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "작업 위험성평가 인쇄 (A4 가로)"}><Printer /></Button>
             {saveButton}
           </>
         }

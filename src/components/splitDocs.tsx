@@ -7,6 +7,7 @@ import { Ellipsis, Lock, LockOpen, Maximize, Pencil, Printer, Search, Trash2 } f
 import { Button, Select } from "@/components/ui";
 import { Popup } from "@/components/shell";
 import { cn } from "@/lib/utils";
+import { printDoc } from "@/lib/printDoc";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 /** '12.24 목' */
@@ -123,7 +124,7 @@ export function DocPane({ title, sub, canSign, onSign, canEdit, onEdit, menu, ch
           <p className="flex items-center gap-1 truncate text-[13px] text-muted-foreground">{menu.locked && <Lock className="size-3.5 shrink-0" aria-label="잠긴 문서" />}{sub}</p>
         </div>
         {!big && <Button variant="outline" size="icon" aria-label="크게 보기" title="크게 보기" onClick={() => setBig(true)}><Maximize /></Button>}
-        <Button variant="outline" size="icon" aria-label="인쇄" title="인쇄" onClick={() => window.print()}><Printer /></Button>
+        <Button variant="outline" size="icon" aria-label="인쇄" title="인쇄" onClick={() => printDoc()}><Printer /></Button>
         <Button variant="outline" onClick={onEdit} disabled={!canEdit || locked} title={!canEdit ? "수정 권한이 없습니다 (설정 → 게스트 권한)" : locked ? "잠긴 문서입니다 — 서명 접수가 끝나면 저절로 잠깁니다" : "작성화면에서 고칩니다"}><Pencil />수정</Button>
         {(menu.canLock || menu.canDelete) && (
           <Popup label="잠금·삭제" className="w-44" triggerClassName="grid size-10 place-content-center rounded-xl border border-field bg-background hover:bg-muted [&_svg]:size-5" trigger={<Ellipsis />}>

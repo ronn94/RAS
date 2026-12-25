@@ -32,6 +32,7 @@ import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { cn, scrollPageTop } from "@/lib/utils";
 import { useDetailHead, useMedia, useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 const STEPS = ["작업 정보", "참석자", "위험·대책", "확인"] as const;
 
@@ -234,12 +235,12 @@ export function TbmDetail({
         menu={(close) => (
           <>
             {canWrite && <button type="button" className={MENU_ROW} disabled={saving || blanks.length > 0} onClick={() => { close(); void submit(); }}><Check />{isNew ? "등록" : "저장"}</button>}
-            <button type="button" className={MENU_ROW} disabled={isNew} onClick={() => { close(); window.print(); }}><Printer />인쇄</button>
+            <button type="button" className={MENU_ROW} disabled={isNew} onClick={() => { close(); printDoc(); }}><Printer />인쇄</button>
           </>
         )}
         actions={
           <>
-            <Button variant="outline" size="icon" disabled={isNew} onClick={() => window.print()} aria-label="TBM 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "TBM 회의록 인쇄 (A4 세로)"}><Printer /></Button>
+            <Button variant="outline" size="icon" disabled={isNew} onClick={() => printDoc()} aria-label="TBM 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "TBM 회의록 인쇄 (A4 세로)"}><Printer /></Button>
             {saveButton}
           </>
         }

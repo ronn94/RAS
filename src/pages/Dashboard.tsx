@@ -12,6 +12,7 @@ import { riskAfter, riskBefore } from "@/lib/risk";
 import { reviewOf } from "@/lib/types";
 import { useStore } from "@/store";
 import type { ViewKey } from "@/components/shell";
+import { printDoc } from "@/lib/printDoc";
 
 type Go = { id?: string; row?: string; filter?: HighRiskFilter };
 
@@ -55,7 +56,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (v: ViewKey, o?: Go)
   const [month, setMonth] = React.useState(monthKey());
   const months = React.useMemo(() => availableMonths(m.entries), [m.entries]);
   React.useEffect(() => {
-    if (printTick > 0) window.print();
+    if (printTick > 0) printDoc();
   }, [printTick]);
   const print = (kind: "detail" | "monthly") => {
     setSheet(kind);

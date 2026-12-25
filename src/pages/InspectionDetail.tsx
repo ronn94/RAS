@@ -34,6 +34,7 @@ import { emptyAttendee, emptyInspectionItem, emptyRow, type Inspection, type Ris
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
 import { cn } from "@/lib/utils";
+import { printDoc } from "@/lib/printDoc";
 
 export function InspectionDetail({ inspection, onBack }: { inspection: Inspection; onBack: () => void }) {
   const { assessments, saveAssessment, saveInspection, settings, canEdit, canDelete } = useStore();
@@ -47,7 +48,7 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
   const [sheet, setSheet] = React.useState<"form" | PhotoLayout>("form");
   const [printTick, setPrintTick] = React.useState(0);
   React.useEffect(() => {
-    if (printTick > 0) window.print();
+    if (printTick > 0) printDoc();
   }, [printTick]);
   const print = (kind: "form" | PhotoLayout) => {
     setSheet(kind);

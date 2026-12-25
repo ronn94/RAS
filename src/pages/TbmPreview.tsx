@@ -14,6 +14,7 @@ import { signedTbmParticipants, tbmFullySigned, tbmWorkLine, type Tbm } from "@/
 import { useDetailHead } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 export function TbmPreview({
   tbm,
@@ -96,7 +97,7 @@ export function TbmPreview({
           >
             <Signature className="size-3.5" /> 서명하기
           </Button>
-          <Button variant="outline" onClick={() => window.print()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
+          <Button variant="outline" onClick={() => printDoc()} aria-label="인쇄" title="인쇄"><Printer />인쇄</Button>
           <Button
             variant="outline"
             onClick={onEdit}

@@ -30,6 +30,7 @@ import { isHighRisk, reassignCodes } from "@/lib/risk";
 import { emptyRow, type Assessment, type RiskItem } from "@/lib/types";
 import { classNames } from "@/lib/settings";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 /** 인쇄할 내용이 바뀔 때만 다시 그린다 */
 const PrintSheet = React.memo(AssessmentSheet);
@@ -279,7 +280,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             </>
           )}
         </Popup>
-        <Button variant="outline" onClick={() => window.print()}><Printer />인쇄</Button>
+        <Button variant="outline" onClick={() => printDoc(draft.process)}><Printer />인쇄</Button>
         <Button disabled={!canEdit} onClick={addRow} title={canEdit ? undefined : "보기 전용 계정입니다"}>항목 추가</Button>
       </div>
 
@@ -370,7 +371,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             </>
           )}
         </Popup>
-        <Button variant="outline" size="lg" onClick={() => window.print()}><Printer />인쇄</Button>
+        <Button variant="outline" size="lg" onClick={() => printDoc(draft.process)}><Printer />인쇄</Button>
         <Button size="lg" className="flex-1" disabled={!canEdit} onClick={addRow}>항목 추가</Button>
       </div>
 

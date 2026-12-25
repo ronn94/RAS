@@ -58,6 +58,7 @@ import { cn } from "@/lib/utils";
 import { ApproverSelect } from "@/components/approver";
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 export function TrainingDetail({
   training,
@@ -196,7 +197,7 @@ export function TrainingDetail({
           <Button
             variant="outline"
             disabled={isNew}
-            onClick={() => window.print()}
+            onClick={() => printDoc()}
             aria-label={circular ? "공람표 인쇄" : "실시서 인쇄"}
             title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : circular ? "공람표 인쇄" : "실시서 인쇄 (본문 + 참석자 명단)"}
           ><Printer />인쇄</Button>

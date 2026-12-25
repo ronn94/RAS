@@ -38,6 +38,7 @@ import {
 } from "@/lib/types";
 import { useDetailHead } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 /** 사진을 뺀 나머지는 전부 채워야 제출할 수 있다 */
 const REQUIRED: { key: keyof Survey; label: string }[] = [
@@ -197,7 +198,7 @@ export function SurveyDetail({
                   : "위험성평가표로 이관"
             }
           ><ArrowRightLeft />평가표로 이관</Button>
-          <Button variant="outline" disabled={isNew} onClick={() => window.print()} aria-label="설문지 인쇄" title={isNew ? "제출한 뒤에 인쇄할 수 있습니다" : "설문지 인쇄"}><Printer />인쇄</Button>
+          <Button variant="outline" disabled={isNew} onClick={() => printDoc()} aria-label="설문지 인쇄" title={isNew ? "제출한 뒤에 인쇄할 수 있습니다" : "설문지 인쇄"}><Printer />인쇄</Button>
         </div>
       </div>
 

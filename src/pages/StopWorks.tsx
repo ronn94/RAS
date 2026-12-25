@@ -44,6 +44,7 @@ import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { Ticker } from "@/components/ticker";
 import { MobileList, SummaryChips, monthGroup, shortDate } from "@/components/mobileList";
+import { printDoc } from "@/lib/printDoc";
 
 /** 상태별 색 — '중지'는 지금 멈춰 있다는 뜻이라 가장 강하게 */
 const STOP_TONE: Record<string, string> = {
@@ -91,7 +92,7 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
   const [half, setHalf] = React.useState(halves[0]);
   const [printTick, setPrintTick] = React.useState(0);
   React.useEffect(() => {
-    if (printTick > 0) window.print();
+    if (printTick > 0) printDoc();
   }, [printTick]);
 
   if (stopDraft) {

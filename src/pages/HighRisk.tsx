@@ -23,6 +23,7 @@ import { getRiskThreshold, isHighRisk } from "@/lib/risk";
 import type { RiskItem } from "@/lib/types";
 import { classNames } from "@/lib/settings";
 import { useStore } from "@/store";
+import { printDoc } from "@/lib/printDoc";
 
 export type HighRiskFilter = "all" | "open" | "nophoto" | "nomeasure";
 const TEST: Record<HighRiskFilter, (r: RiskItem) => boolean> = {
@@ -107,7 +108,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
     <div className="space-y-3 md:space-y-4">
       <PageHead desc={`위험성 ${getRiskThreshold()}점 이상 ${all.length}건 · 사진을 넣고 골라서 사진대지로 인쇄합니다`} className="max-md:hidden">
         <Button variant="outline" disabled={!sorted.length} onClick={toggleAll}>{allSelected ? "전체 해제" : "전체 선택"}</Button>
-        <Button disabled={printEntries.length === 0} onClick={() => window.print()}>
+        <Button disabled={printEntries.length === 0} onClick={() => printDoc()}>
           <Printer />
           {printEntries.length ? `사진대지 인쇄 ${printEntries.length}건` : "사진대지 인쇄"}
         </Button>
@@ -177,7 +178,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
         <div className="no-print m-0! fixed inset-x-3 bottom-[calc(62px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-2xl bg-ink p-2 pl-4 text-white shadow-xl md:hidden">
           <b className="flex-1 text-sm">{printEntries.length}건 선택</b>
           <button type="button" className="h-11 px-2 text-sm font-bold" onClick={() => setSelected(new Set())}>해제</button>
-          <Button onClick={() => window.print()}><Printer />사진대지</Button>
+          <Button onClick={() => printDoc()}><Printer />사진대지</Button>
         </div>
       )}
 
