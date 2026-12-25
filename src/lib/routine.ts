@@ -357,7 +357,7 @@ export function tbmMissing(v: Tbm): string[] {
   const missing: string[] = [];
   if (!v.date) missing.push("TBM 일자");
   if (!v.time) missing.push("시각");
-  if (!v.team) missing.push("구분");
+  if (!v.team) missing.push("팀");
   if (!v.location) missing.push("장소");
   else if (v.location === TBM_OTHER_LOCATION && !v.otherLocation.trim()) missing.push("장소 직접 입력");
   if (v.workTypes.length === 0) missing.push("작업유형");

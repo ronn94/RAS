@@ -2016,7 +2016,8 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 [data-doc] .split-head { display: none !important; }
 @media print { .split-docs { display: block; height: auto; } }
 
-/* 작업평가 작성(2026-12-25) — 휴대폰은 상단바 대신 작업 이름·단계 줄만 보인다 */
+/* 작업평가·TBM 작성(2026-12-25) — 평가 종류 탭을 감춘다(잘못 눌러 쓰던 내용을 잃지 않게). 휴대폰은 상단바 대신 작업 이름·단계 줄만 보인다 */
+body:has([data-write]) .write-hide { display: none !important; }
 @media (max-width: 767px) { body:has([data-write]) header.sticky { display: none; } }
 
 /* PC는 상단바 아래 본문만 스크롤된다(2026-12-25) — 스크롤막대가 상단바를 밀지 않고, 막대 자리를 늘 비워 두어 어느 페이지나 폭이 같다.

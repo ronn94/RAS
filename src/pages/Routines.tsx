@@ -29,7 +29,7 @@ export function RoutinesPage({ sub, onSub: setSub, openId, onOpen }: { sub: Sub;
     <div className={split ? undefined : "space-y-4"}>
       {!split && !detailOpen && (
         <FilterPills
-          className="max-md:hidden"
+          className="write-hide max-md:hidden"
           value={sub}
           onChange={(k) => {
             setSub(k);

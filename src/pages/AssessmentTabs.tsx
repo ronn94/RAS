@@ -70,7 +70,7 @@ export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | 
     <PhoneKindContext.Provider value={phoneKinds}>
     <div className="space-y-4">
       {showHead && (
-        <div className={cn("no-print hidden items-center md:flex", split ? "split-head h-11 gap-4" : "flex-wrap gap-x-3 gap-y-4")}>
+        <div className={cn("no-print write-hide hidden items-center md:flex", split ? "split-head h-11 gap-4" : "flex-wrap gap-x-3 gap-y-4")}>
           <h1 className="shrink-0 text-[22px] leading-tight font-extrabold">위험성평가</h1>
           <p className={cn("min-w-0 flex-1 text-sm text-muted-foreground", split && "hidden")}><span className="hidden lg:inline">{settings.org.facility}</span></p>
           <div className={split ? undefined : "order-last basis-full"}>

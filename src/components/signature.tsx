@@ -161,11 +161,14 @@ export function SignatureField({
   signId,
   onChange,
   disabled,
+  disabledText = "보기 전용 계정입니다",
 }: {
   label: string;
   signId?: string;
   onChange: (id: string | undefined) => void;
   disabled?: boolean;
+  /** 서명할 수 없는 까닭 */
+  disabledText?: string;
 }) {
   const url = usePhotoUrl(signId);
   const [open, setOpen] = React.useState(false);
@@ -253,7 +256,7 @@ export function SignatureField({
           <img src={url} alt={`${label} 서명`} className="h-full max-h-full w-full min-h-0 object-contain p-1" />
         ) : (
           <span className="text-xs text-muted-foreground">
-            {disabled ? "보기 전용 계정입니다" : "눌러서 서명 (없으면 인쇄 후 수기)"}
+            {disabled ? disabledText : "눌러서 서명 (없으면 인쇄 후 수기)"}
           </span>
         )}
       </button>
@@ -261,7 +264,7 @@ export function SignatureField({
       {/* 팝업 전체에 걸어 둔다 — 캔버스를 살짝 벗어나 눌러도 선택·돋보기가 뜨지 않게 */}
       <Dialog open={open} onClose={() => setOpen(false)} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
         <DialogHeader>
-          <DialogTitle>{label} 서명</DialogTitle>
+          <DialogTitle>{label.endsWith("서명") ? label : `${label} 서명`}</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">아래 칸에 손가락이나 펜으로 서명해 주세요.</p>
         {open && <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />}

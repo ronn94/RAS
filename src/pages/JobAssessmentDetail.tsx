@@ -11,7 +11,6 @@
  */
 import * as React from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -26,11 +25,12 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
-import { Button, Checkbox, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Select, Textarea } from "@/components/ui";
+import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Select, Textarea } from "@/components/ui";
 import { ApproverSelect } from "@/components/approver";
 import { SignatureCanvas, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { Popup } from "@/components/shell";
+import { BlankLine, CARD, CheckLine, Field, LINK, MENU_ROW, Need, RAIL_ADD, SheetView, StaffPicker, StepRail, Toggle, Totals, WriteFoot, WriteHead, chip, toggleIn } from "@/components/writeSteps";
 import { JobAssessmentContinuousSheet, JobAssessmentSheet } from "@/print/JobAssessmentSheet";
 import {
   emptyJobParticipant,
@@ -101,7 +101,6 @@ function findBlanks(d: JobAssessment, threshold: number): Blank[] {
 
 /** 다른 행·문서로 베낄 때는 서명을 가져가지 않는다 — 서명은 그 문서의 그 행에만 유효하다 */
 const copyRow = (r: JobRow): JobRow => ({ ...r, id: crypto.randomUUID(), ownerSign: undefined, ownerSignedAt: undefined });
-const toggleIn = (list: string[], value: string) => (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
 
 export function JobAssessmentDetail({
   job,
@@ -313,55 +312,32 @@ export function JobAssessmentDetail({
     </Button>
   );
   const stepDone = (n: number) => !blanks.some((b) => b.step === n) && (n !== 2 || draft.participants.length > 0) && n !== 4;
-  const menuRow = "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted disabled:opacity-45 [&_svg]:size-5";
 
   return (
     <div className="space-y-4" data-write="">
-      {/* 휴대폰 머리 — 상단바 대신 작업 이름과 단계만 */}
-      <div className="no-print sticky top-0 z-30 -mx-4 -mt-4 border-b bg-background md:hidden">
-        <div className="flex h-[52px] items-center pr-1.5 pl-1">
-          <button type="button" className="grid size-11 place-content-center" onClick={goBack} aria-label="목록으로"><ArrowLeft className="size-[22px]" /></button>
-          <h1 className="min-w-0 flex-1 truncate text-[17px] font-bold">{title}</h1>
-          <Popup label="더보기" className="w-52" triggerClassName="grid size-11 place-content-center rounded-[10px]" trigger={<Ellipsis className="size-5" />}>
-            {(close) => (
-              <>
-                {canWrite && <button type="button" className={menuRow} disabled={saving || must.length > 0} onClick={() => { close(); void submit(); }}><Check />{isNew ? "등록" : "저장"}</button>}
-                {isNew && canWrite && <button type="button" className={menuRow} onClick={() => { close(); setLoadOpen(true); }}><FileDown />불러오기</button>}
-                <button type="button" className={menuRow} disabled={isNew} onClick={() => { close(); window.print(); }}><Printer />인쇄</button>
-              </>
-            )}
-          </Popup>
-        </div>
-        <div role="group" aria-label="작성 단계" className="flex gap-1.5 px-3 pb-2">
-          {STEPS.map((s, i) => (
-            <button key={s} type="button" aria-current={step === i + 1 ? "step" : undefined} onClick={() => setStep(i + 1)} className={cn("h-9 flex-1 border-b-4 text-[13px] whitespace-nowrap", step === i + 1 ? "border-ink font-extrabold" : stepDone(i + 1) ? "border-[#00a875] font-medium text-accent-foreground" : "border-border font-medium text-muted-foreground")}>
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* PC 머리 */}
-      <div className="no-print hidden flex-wrap items-center gap-x-3 gap-y-2 md:flex">
-        <Button variant="ghost" size="icon" className="-ml-2" onClick={goBack} aria-label="목록으로"><ArrowLeft className="size-5" /></Button>
-        <h1 className="max-w-[26rem] min-w-0 truncate text-xl font-extrabold" title={title}>{title}</h1>
-        <div role="group" aria-label="작성 단계" className="flex rounded-xl bg-[#e3e8ea] p-1">
-          {STEPS.map((s, i) => (
-            <button key={s} type="button" aria-current={step === i + 1 ? "step" : undefined} onClick={() => setStep(i + 1)} className={cn("flex h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-sm whitespace-nowrap", step === i + 1 ? "bg-background font-bold" : "font-medium text-muted-foreground hover:text-foreground")}>
-              {stepDone(i + 1) && <Check className="size-4 text-accent-foreground" aria-label="다 채움" />}
-              {s}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {canWrite && blanks.length > 0 && step !== 4 && (
-            <button type="button" onClick={() => setStep(4)} className="rounded-full bg-[#fff0c7] px-3 py-1.5 text-[13px] font-bold text-[#7a4b00] hover:bg-[#ffe7a6]">빈칸 {blanks.length}개</button>
-          )}
-          {isNew && canWrite && <Button variant="outline" onClick={() => setLoadOpen(true)}><FileDown />불러오기</Button>}
-          <Button variant="outline" size="icon" disabled={isNew} onClick={() => window.print()} aria-label="작업평가 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "작업 위험성평가 인쇄 (A4 가로)"}><Printer /></Button>
-          {saveButton}
-        </div>
-      </div>
+      <WriteHead
+        title={title}
+        steps={STEPS}
+        step={step}
+        onStep={setStep}
+        done={stepDone}
+        blanks={canWrite ? blanks.length : 0}
+        onBack={goBack}
+        menu={(close) => (
+          <>
+            {canWrite && <button type="button" className={MENU_ROW} disabled={saving || must.length > 0} onClick={() => { close(); void submit(); }}><Check />{isNew ? "등록" : "저장"}</button>}
+            {isNew && canWrite && <button type="button" className={MENU_ROW} onClick={() => { close(); setLoadOpen(true); }}><FileDown />불러오기</button>}
+            <button type="button" className={MENU_ROW} disabled={isNew} onClick={() => { close(); window.print(); }}><Printer />인쇄</button>
+          </>
+        )}
+        actions={
+          <>
+            {isNew && canWrite && <Button variant="outline" onClick={() => setLoadOpen(true)}><FileDown />불러오기</Button>}
+            <Button variant="outline" size="icon" disabled={isNew} onClick={() => window.print()} aria-label="작업평가 인쇄" title={isNew ? "등록한 뒤에 인쇄할 수 있습니다" : "작업 위험성평가 인쇄 (A4 가로)"}><Printer /></Button>
+            {saveButton}
+          </>
+        }
+      />
 
       {readOnly && (
         <div className="no-print flex items-center gap-2 rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground">
@@ -415,10 +391,10 @@ export function JobAssessmentDetail({
                   <Popup label="작업순서 메뉴" className="w-48" triggerClassName="grid size-11 place-content-center rounded-xl hover:bg-muted md:size-9" trigger={<Ellipsis className="size-5" />}>
                     {(close) => (
                       <>
-                        <button type="button" className={menuRow} disabled={idx === 0} onClick={() => { close(); moveRow(-1); }}>앞으로 옮기기</button>
-                        <button type="button" className={menuRow} disabled={idx === draft.rows.length - 1} onClick={() => { close(); moveRow(1); }}>뒤로 옮기기</button>
-                        {row.kind === "normal" && <button type="button" className={menuRow} onClick={() => { close(); duplicateRow(row); }}>복제</button>}
-                        <button type="button" className={cn(menuRow, "text-destructive")} onClick={() => { close(); removeRow(row); }}>삭제</button>
+                        <button type="button" className={MENU_ROW} disabled={idx === 0} onClick={() => { close(); moveRow(-1); }}>앞으로 옮기기</button>
+                        <button type="button" className={MENU_ROW} disabled={idx === draft.rows.length - 1} onClick={() => { close(); moveRow(1); }}>뒤로 옮기기</button>
+                        {row.kind === "normal" && <button type="button" className={MENU_ROW} onClick={() => { close(); duplicateRow(row); }}>복제</button>}
+                        <button type="button" className={cn(MENU_ROW, "text-destructive")} onClick={() => { close(); removeRow(row); }}>삭제</button>
                       </>
                     )}
                   </Popup>
@@ -432,16 +408,15 @@ export function JobAssessmentDetail({
         {step === 4 && <StepCheck draft={draft} patch={patch} patchRow={patchRow} canWrite={canWrite} threshold={threshold} blanks={blanks} people={people} staff={staff} onJump={jump} onSheet={() => setSheetOpen(true)} />}
       </div>
 
-      {/* 아래 버튼 — 휴대폰은 화면 아래에 붙어 있다 */}
-      <div className="no-print phone-bar flex gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:m-0! max-md:border-t max-md:bg-background max-md:px-3.5 max-md:pt-2.5 max-md:pb-[calc(10px+env(safe-area-inset-bottom))] md:justify-end">
+      <WriteFoot>
         {step > 1 && <Button variant="outline" onClick={prev}>이전</Button>}
-        {step === 4 && !wide && <Button variant="outline" onClick={() => setSheetOpen(true)}>서식 보기</Button>}
+        {step === 4 && <Button variant="outline" className="md:hidden" onClick={() => setSheetOpen(true)}>서식 보기</Button>}
         {step < 4 ? (
           <Button className="max-md:flex-1" variant={wide ? "outline" : "default"} onClick={next}>다음 · {nextLabel}</Button>
         ) : (
           canWrite && <div className="flex max-md:flex-1 max-md:[&>button]:flex-1 md:hidden">{saveButton}</div>
         )}
-      </div>
+      </WriteFoot>
 
       <Dialog open={loadOpen} onClose={() => setLoadOpen(false)}>
         <DialogHeader>
@@ -495,46 +470,14 @@ export function JobAssessmentDetail({
         }}
       />
 
-      {sheetOpen && (
-        <div role="dialog" aria-modal="true" aria-label="서식 보기" className="no-print fixed inset-0 z-50 m-0! flex flex-col bg-background">
-          <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-            <b className="min-w-0 flex-1 truncate">{title}</b>
-            <Button variant="outline" onClick={() => setSheetOpen(false)}>닫기</Button>
-          </div>
-          <div className="fit-stage min-h-0">
-            <div style={{ zoom: wide ? 1.1 : 0.6 }}><JobAssessmentContinuousSheet job={draft} /></div>
-          </div>
-        </div>
-      )}
+      {sheetOpen && <SheetView title={title} zoom={wide ? 1.1 : 0.6} onClose={() => setSheetOpen(false)}><JobAssessmentContinuousSheet job={draft} /></SheetView>}
 
       <JobAssessmentSheet job={draft} />
     </div>
   );
 }
 
-/* ── 함께 쓰는 조각 ─────────────────────────────────────── */
-const CARD = "rounded-2xl border bg-card p-4 md:p-[18px]";
-const LINK = "-my-1.5 ml-auto inline-flex min-h-9 items-center gap-1 text-sm font-bold whitespace-nowrap text-accent-foreground disabled:opacity-45";
-const CHIP = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-[15px] whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 md:min-h-9 md:text-sm";
-const chip = (on: boolean) => cn(CHIP, on ? "border-[#00a875] bg-accent font-bold text-accent-foreground" : "border-field bg-background font-medium hover:bg-muted");
-
-/** 아직 비어 있는 필수 칸 — 이름 옆에 붙고, 채우면 사라진다. 줄 높이는 바꾸지 않는다 */
-const Need = () => <span className="-my-0.5 h-5 shrink-0 rounded-md bg-[#fde8e8] px-1.5 text-xs leading-5 font-bold text-[#b42318]">필수</span>;
-
-function Field({ label, need, note, action, children }: { label: string; need?: boolean; note?: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="min-w-0 space-y-1.5">
-      <div className="flex items-center gap-2 text-sm leading-snug">
-        <span className="shrink-0 font-bold">{label}</span>
-        {need && <Need />}
-        {note && <span className="min-w-0 text-[13px] text-muted-foreground">{note}</span>}
-        {action}
-      </div>
-      {children}
-    </div>
-  );
-}
-
+/* ── 입력 조각 ──────────────────────────────────────────── */
 /** 이름 고르기 — 명단에 없으면 직접 적는다 */
 function NamePick({ label, value, options, others = [], disabled, onChange }: { label: string; value: string; options: string[]; others?: string[]; disabled?: boolean; onChange: (v: string) => void }) {
   const [free, setFree] = React.useState(false);
@@ -638,15 +581,6 @@ function RiskGrid({ s, p, disabled, threshold, onPick }: { s: number | null; p: 
   );
 }
 
-function CheckLine({ checked, disabled, onChange, children }: { checked: boolean; disabled?: boolean; onChange: () => void; children: React.ReactNode }) {
-  return (
-    <label className={cn("flex min-h-11 items-center gap-2.5 py-1 text-[15px] leading-snug break-keep md:min-h-8 md:text-sm", !disabled && "cursor-pointer")}>
-      <Checkbox className="max-md:size-6" disabled={disabled} checked={checked} onChange={onChange} />
-      <span className="min-w-0">{children}</span>
-    </label>
-  );
-}
-
 /* ── 1단계: 작업 정보 ───────────────────────────────────── */
 function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft: JobAssessment; patch: (p: Partial<JobAssessment>) => void; canWrite: boolean; processes: string[]; staff: string[]; onLoad?: () => void }) {
   const text = (label: string, key: "content" | "subCategory" | "detailCategory", placeholder: string) => (
@@ -747,32 +681,10 @@ function StepPeople({
   onClearSign: (id: string) => void;
 }) {
   const list = [...draft.participants.filter((p) => !p.external), ...draft.participants.filter((p) => p.external)];
-  const picked = staff.filter((n) => internalNames.has(n)).length;
-  const all = picked === staff.length;
-  const groups = [...JOB_TEAMS, ""].map((t) => ({ team: t, names: staff.filter((n) => (JOB_TEAMS as readonly string[]).includes(teamOf(n)) ? teamOf(n) === t : t === "") })).filter((g) => g.names.length);
   return (
     <div className="grid gap-3 md:gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-3">
-        {canWrite && (
-          <section className={cn(CARD, "space-y-3.5")}>
-            <div className="flex items-center">
-              <h2 className="text-base font-bold">우리 직원 {picked}명</h2>
-              {staff.length > 0 && <button type="button" className={LINK} onClick={all ? deselectAllStaff : selectAllStaff}>{all ? "전체 해제" : "전체 선택"}</button>}
-            </div>
-            {!staff.length && <p className="text-sm text-muted-foreground">설정의 직원 명단이 비어 있습니다. 먼저 직원을 등록하면 여기서 고를 수 있습니다.</p>}
-            {groups.map((g) => (
-              <div key={g.team} className="space-y-1.5">
-                <h3 className="text-[13px] font-bold text-muted-foreground">{g.team || "소속 미지정"}</h3>
-                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                  {g.names.map((n) => {
-                    const on = internalNames.has(n);
-                    return <button key={n} type="button" aria-pressed={on} onClick={() => toggleStaff(n)} className={cn(chip(on), "min-w-0 px-1.5")}>{on && <Check className="size-4 shrink-0" />}<span className="truncate">{n}</span></button>;
-                  })}
-                </div>
-              </div>
-            ))}
-          </section>
-        )}
+        {canWrite && <StaffPicker staff={staff} teamOf={teamOf} picked={internalNames} onToggle={toggleStaff} onAll={selectAllStaff} onNone={deselectAllStaff} />}
         {/* 외부업체 작업자 참여(2026-11-29) — 외부 참여자는 BP 안전포털에서 서명하면 자동으로 추가된다.
             켜 둔 문서는 서명이 다 모여도 저절로 잠그지 않는다(작업자가 계속 서명하러 오므로) */}
         <section className={cn(CARD, "flex items-center gap-3")}>
@@ -780,9 +692,7 @@ function StepPeople({
             <h2 className="text-base font-bold">외부업체 작업자 참여</h2>
             <p className="text-[13px] break-keep text-muted-foreground">{draft.externalJoin ? "BP 안전포털에서 서명하면 저절로 추가됩니다. 서명이 다 모여도 잠기지 않습니다." : "외부업체 작업자가 함께 작업하면 켜 주세요"}</p>
           </div>
-          <button type="button" role="switch" aria-checked={!!draft.externalJoin} aria-label="외부업체 작업자 참여" disabled={!canWrite} onClick={() => patch({ externalJoin: !draft.externalJoin })} className={cn("relative h-8 w-[52px] shrink-0 rounded-full transition-colors disabled:opacity-50", draft.externalJoin ? "bg-[#00a875]" : "bg-[#aeb8bd]")}>
-            <span className={cn("absolute top-[3px] left-[3px] size-[26px] rounded-full bg-white transition-transform", draft.externalJoin && "translate-x-5")} />
-          </button>
+          <Toggle label="외부업체 작업자 참여" on={!!draft.externalJoin} disabled={!canWrite} onChange={(externalJoin) => patch({ externalJoin })} />
         </section>
       </div>
       {list.length > 0 && (
@@ -826,41 +736,21 @@ function StepPeople({
 }
 
 /* ── 3단계: 위험성평가 ──────────────────────────────────── */
-/** 작업순서 진행선 — 다 채운 순서는 초록, 빈칸이 있으면 주황 테두리. 휴대폰은 번호만, 태블릿·PC는 아래에 이름도 */
+/** 작업순서 진행선 */
 function Rail({ rows, current, blanks, canWrite, onOpen, onAdd }: { rows: JobRow[]; current?: string; blanks: Blank[]; canWrite: boolean; onOpen: (id: string) => void; onAdd: (kind: JobRow["kind"]) => void }) {
-  const bar = React.useRef<HTMLDivElement>(null);
-  // 순서가 많아 줄이 넘치면 지금 쓰는 순서가 보이게 옆으로 민다
-  React.useEffect(() => {
-    const el = bar.current, on = el?.querySelector<HTMLElement>('[aria-current="true"]')?.parentElement;
-    if (el && on) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2;
-  }, [current, rows.length]);
-  const bad = (r?: JobRow) => !r || blanks.some((b) => b.rowId === r.id);
   return (
-    <div className="flex items-start gap-1 md:gap-2">
-      <div ref={bar} role="group" aria-label="작업순서" className="no-scrollbar relative -my-1 min-w-0 flex-1 overflow-x-auto py-1 max-md:-ml-2">
-        <ol className="flex">
-          {rows.map((r, i) => {
-            const on = r.id === current, end = r.kind === "finish";
-            const name = end ? "작업 종료" : r.stepName.trim() || "이름 없음";
-            return (
-              <li key={r.id} className="relative max-w-[150px] min-w-11 flex-1 md:min-w-24">
-                {i < rows.length - 1 && <span aria-hidden className={cn("absolute top-[21px] left-1/2 h-0.5 w-full", bad(r) || bad(rows[i + 1]) ? "bg-[#cbd2d6]" : "bg-[#00a875]")} />}
-                <button type="button" aria-current={on} aria-label={`${end ? name : `${i + 1}번 ${name}`}${bad(r) ? ", 빈칸 있음" : ""}`} title={name} onClick={() => onOpen(r.id)} className="group relative flex w-full flex-col items-center outline-none">
-                  <span className="grid h-11 place-content-center">
-                    <span className={cn("grid size-8 place-content-center rounded-full border-2 text-[15px] font-bold tabular-nums group-focus-visible:ring-4 group-focus-visible:ring-ring/50 md:size-9", on ? "border-ink bg-ink text-white ring-4 ring-[#d5dce0]" : bad(r) ? "border-[#e08a00] bg-background text-[#7a4b00] group-hover:bg-[#fff8e1]" : "border-[#00a875] bg-[#00a875] text-white")}>
-                      {end ? <Check className="size-4" /> : i + 1}
-                    </span>
-                  </span>
-                  <span className={cn("line-clamp-2 min-h-9 px-1.5 text-center text-[13px] leading-[18px] break-keep wrap-anywhere max-md:hidden", on ? "font-bold" : "font-medium", !end && !r.stepName.trim() && "text-muted-foreground")}>{name}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+    <StepRail
+      label="작업순서"
+      current={current}
+      onOpen={onOpen}
+      items={rows.map((r) => {
+        const end = r.kind === "finish", named = r.stepName.trim();
+        return { id: r.id, end, name: end ? "작업 종료" : named || "이름 없음", muted: !end && !named, bad: blanks.some((b) => b.rowId === r.id) };
+      })}
+    >
       {canWrite && !rows.some((r) => r.kind === "finish") && <button type="button" onClick={() => onAdd("finish")} className="h-11 shrink-0 rounded-xl border border-dashed border-[#aeb8bd] px-3 text-sm font-bold hover:bg-muted">종료 추가</button>}
-      {canWrite && <button type="button" onClick={() => onAdd("normal")} aria-label="작업순서 추가" title="작업순서 추가" className="grid size-11 shrink-0 place-content-center rounded-xl border border-dashed border-[#aeb8bd] bg-background hover:bg-muted"><Plus className="size-5" /></button>}
-    </div>
+      {canWrite && <button type="button" onClick={() => onAdd("normal")} aria-label="작업순서 추가" title="작업순서 추가" className={RAIL_ADD}><Plus className="size-5" /></button>}
+    </StepRail>
   );
 }
 
@@ -1028,7 +918,7 @@ function StepCheck({ draft, patch, patchRow, canWrite, threshold, blanks, people
           {canWrite && b.rowId && b.label.endsWith("담당자") ? (
             <div className="space-y-1"><span className="text-[15px]">{b.label}</span><NamePick label={b.label} options={people} others={staff} value="" onChange={(owner) => patchRow(b.rowId!, { owner })} /></div>
           ) : (
-            <button type="button" onClick={() => onJump(b)} className="flex min-h-11 w-full items-center gap-2 rounded-xl border bg-background px-3 text-left text-[15px] hover:bg-muted md:min-h-10 md:text-sm"><span className="min-w-0 flex-1">{b.label}</span><span className="text-[13px] text-muted-foreground">채우기</span><ChevronRight className="size-4" /></button>
+            <BlankLine label={b.label} onClick={() => onJump(b)} />
           )}
         </li>
       ))}
@@ -1053,11 +943,7 @@ function StepCheck({ draft, patch, patchRow, canWrite, threshold, blanks, people
         )}
         {!blanks.length && <p className={cn(CARD, "flex items-center gap-2 font-bold text-accent-foreground")}><Check className="size-5" />빈칸이 없습니다</p>}
         <section className={cn(CARD, "space-y-3")}>
-          <dl className="grid grid-cols-3 text-center">
-            {[["작업순서", `${rows.length}개`], ["허용 불가능", `${over}개`], ["참여자", `${draft.participants.length}명`]].map(([k, v], i) => (
-              <div key={k} className="flex flex-col-reverse"><dt className="text-[13px] text-muted-foreground">{k}</dt><dd className={cn("text-xl font-extrabold tabular-nums", i === 1 && over > 0 && "text-[#a91f1f]")}>{v}</dd></div>
-            ))}
-          </dl>
+          <Totals items={[{ name: "작업순서", value: `${rows.length}개` }, { name: "허용 불가능", value: `${over}개`, warn: over > 0 }, { name: "참여자", value: `${draft.participants.length}명` }]} />
           <Button variant="outline" className="w-full max-md:hidden" onClick={onSheet}>서식 보기</Button>
         </section>
       </div>
