@@ -26,7 +26,7 @@ export function DoneStamp({ v, order = 0, className }: { v: NearMiss; order?: nu
       <circle cx="60" cy="60" r="55" fill="#fff" stroke="#d62828" strokeWidth="5" />
       <circle cx="60" cy="60" r="46" fill="none" stroke="#d62828" strokeWidth="2" strokeDasharray="3 4" />
       <text x="61" y="65" textAnchor="middle" fontSize="31" fontWeight="800" fill="#d62828">해결!</text>
-      <text x="60" y="84" textAnchor="middle" fontSize="12" fontWeight="700" fill="#d62828">{md ? `${Number(md[1])}.${Number(md[2])} 완료` : "조치완료"}</text>
+      <text x="60" y="83" textAnchor="middle" fontSize="14" fontWeight="700" fill="#d62828">{md ? `${Number(md[1])}.${Number(md[2])} 완료` : "조치완료"}</text>
     </svg>
   );
 }

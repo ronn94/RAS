@@ -527,7 +527,7 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
       className={cn("nm-card relative block w-full overflow-hidden rounded-[22px] text-left shadow-[0_-4px_14px_rgba(0,0,0,.10)] ring-1 ring-black/5 transition-transform active:scale-[.99]", i > 0 && "-mt-9")}
       style={{ zIndex: i + 1 }}>
       <NearMissHead v={v} compact />
-      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-11 right-3 w-[104px]" />}
+      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-12 right-4 w-20" />}
     </button>
   );
   if (picked) {
