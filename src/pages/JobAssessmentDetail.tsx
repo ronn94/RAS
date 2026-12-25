@@ -397,7 +397,7 @@ export function JobAssessmentDetail({
         )}
         {step === 3 && (
           <div className="space-y-3">
-            <Rail rows={draft.rows} current={row?.id} blanks={blanks} wide={wide} canWrite={canWrite} onOpen={(id) => openRow(id)} onAdd={addRow} />
+            <Rail rows={draft.rows} current={row?.id} blanks={blanks} canWrite={canWrite} onOpen={(id) => openRow(id)} onAdd={addRow} />
             {row ? (
               <RowEditor
                 key={row.id}
@@ -821,30 +821,37 @@ function StepPeople({
 }
 
 /* ── 3단계: 위험성평가 ──────────────────────────────────── */
-/** 작업순서 줄 — 다 채운 순서는 초록, 빈칸이 있으면 노랑 */
-function Rail({ rows, current, blanks, wide, canWrite, onOpen, onAdd }: { rows: JobRow[]; current?: string; blanks: Blank[]; wide: boolean; canWrite: boolean; onOpen: (id: string) => void; onAdd: (kind: JobRow["kind"]) => void }) {
+/** 작업순서 진행선 — 다 채운 순서는 초록, 빈칸이 있으면 주황 테두리. 휴대폰은 번호만, 태블릿·PC는 아래에 이름도 */
+function Rail({ rows, current, blanks, canWrite, onOpen, onAdd }: { rows: JobRow[]; current?: string; blanks: Blank[]; canWrite: boolean; onOpen: (id: string) => void; onAdd: (kind: JobRow["kind"]) => void }) {
   const bar = React.useRef<HTMLDivElement>(null);
   // 순서가 많아 줄이 넘치면 지금 쓰는 순서가 보이게 옆으로 민다
   React.useEffect(() => {
-    const el = bar.current, on = el?.querySelector<HTMLElement>('[aria-current="true"]');
+    const el = bar.current, on = el?.querySelector<HTMLElement>('[aria-current="true"]')?.parentElement;
     if (el && on) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + on.clientWidth / 2;
   }, [current, rows.length]);
+  const bad = (r?: JobRow) => !r || blanks.some((b) => b.rowId === r.id);
   return (
-    <div className="flex items-center gap-2">
-      <div ref={bar} role="group" aria-label="작업순서" className="no-scrollbar relative -my-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1">
-        {rows.map((r, i) => {
-          const on = r.id === current;
-          const bad = blanks.some((b) => b.rowId === r.id);
-          const risk = riskOf(r.p, r.s);
-          const name = r.kind === "finish" ? "종료" : r.stepName || "새 순서";
-          const tone = on ? "border-ink bg-ink text-white" : bad ? "border-[#f0b429] bg-[#fff8e1] text-[#7a4b00]" : wide ? "border-field bg-background" : "border-[#00a875] bg-[#00a875] text-white";
-          return (
-            <button key={r.id} type="button" aria-current={on} aria-label={`${r.kind === "finish" ? "작업 종료" : `${i + 1}번 ${name}`}${bad ? ", 빈칸 있음" : ""}`} onClick={() => onOpen(r.id)} className={cn("flex h-11 shrink-0 items-center justify-center gap-2 border text-[15px] font-bold", tone, wide ? cn("rounded-xl px-3 text-sm", r.kind === "normal" && "max-w-72 min-w-36 flex-1") : r.kind === "finish" ? "rounded-xl px-3" : "w-11 rounded-full")}>
-              {r.kind === "finish" ? "종료" : i + 1}
-              {wide && r.kind === "normal" && <><span className="min-w-0 flex-1 truncate text-left font-medium">{name}</span>{risk !== null && <span className={cn("rounded-full px-2 py-0.5 text-[13px]", riskBadgeClass(risk))}>{risk}</span>}</>}
-            </button>
-          );
-        })}
+    <div className="flex items-start gap-1 md:gap-2">
+      <div ref={bar} role="group" aria-label="작업순서" className="no-scrollbar relative -my-1 min-w-0 flex-1 overflow-x-auto py-1 max-md:-ml-2">
+        <ol className="flex">
+          {rows.map((r, i) => {
+            const on = r.id === current, end = r.kind === "finish";
+            const name = end ? "작업 종료" : r.stepName.trim() || "이름 없음";
+            return (
+              <li key={r.id} className="relative max-w-[150px] min-w-11 flex-1 md:min-w-24">
+                {i < rows.length - 1 && <span aria-hidden className={cn("absolute top-[21px] left-1/2 h-0.5 w-full", bad(r) || bad(rows[i + 1]) ? "bg-[#cbd2d6]" : "bg-[#00a875]")} />}
+                <button type="button" aria-current={on} aria-label={`${end ? name : `${i + 1}번 ${name}`}${bad(r) ? ", 빈칸 있음" : ""}`} title={name} onClick={() => onOpen(r.id)} className="group relative flex w-full flex-col items-center outline-none">
+                  <span className="grid h-11 place-content-center">
+                    <span className={cn("grid size-8 place-content-center rounded-full border-2 text-[15px] font-bold tabular-nums group-focus-visible:ring-4 group-focus-visible:ring-ring/50 md:size-9", on ? "border-ink bg-ink text-white ring-4 ring-[#d5dce0]" : bad(r) ? "border-[#e08a00] bg-background text-[#7a4b00] group-hover:bg-[#fff8e1]" : "border-[#00a875] bg-[#00a875] text-white")}>
+                      {end ? <Check className="size-4" /> : i + 1}
+                    </span>
+                  </span>
+                  <span className={cn("line-clamp-2 min-h-9 px-1.5 text-center text-[13px] leading-[18px] break-keep wrap-anywhere max-md:hidden", on ? "font-bold" : "font-medium", !end && !r.stepName.trim() && "text-muted-foreground")}>{name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       {canWrite && !rows.some((r) => r.kind === "finish") && <button type="button" onClick={() => onAdd("finish")} className="h-11 shrink-0 rounded-xl border border-dashed border-[#aeb8bd] px-3 text-sm font-bold hover:bg-muted">종료 추가</button>}
       {canWrite && <button type="button" onClick={() => onAdd("normal")} aria-label="작업순서 추가" title="작업순서 추가" className="grid size-11 shrink-0 place-content-center rounded-xl border border-dashed border-[#aeb8bd] bg-background hover:bg-muted"><Plus className="size-5" /></button>}
@@ -986,7 +993,7 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
       <Segment label={`${no}번 순서 작성`} className="bg-[#e3e8ea] md:w-full [&>button]:md:flex-1" value={String(part)} onChange={(k) => onPart(Number(k) as Part)} items={PARTS.map((label, i) => ({ key: String(i), label }))} />
       <section className={cn(CARD, "space-y-4")}>
         <div className="flex min-h-11 items-center gap-2">
-          <h2 className="min-w-0 flex-1 text-[15px] leading-snug font-bold break-keep">{no}. {row.stepName || "새 작업순서"}{part > 0 && row.factor && <span className="block text-sm font-normal text-muted-foreground">{row.factor}</span>}</h2>
+          <h2 className="min-w-0 flex-1 text-[15px] leading-snug font-bold break-keep">{no}. {row.stepName || "이름 없음"}{part > 0 && row.factor && <span className="block text-sm font-normal text-muted-foreground">{row.factor}</span>}</h2>
           {menu}
         </div>
         {cols[part]}
