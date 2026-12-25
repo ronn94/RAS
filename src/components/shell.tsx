@@ -6,7 +6,7 @@
 import * as React from "react";
 import {
   BadgeCheck, CalendarRange, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
-  GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, TriangleAlert, UserRound,
+  GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
@@ -270,7 +270,7 @@ export function Shell({
           <nav aria-label="주 메뉴" className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center border-t bg-background px-2 pt-0.5 pb-[calc(2px+max(0px,env(safe-area-inset-bottom)-12px))] md:hidden">
             {tab("dashboard", "할 일", <TodoIcon />, view === "dashboard")}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
-            {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><TriangleAlert /></span>, inReport)}
+            {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><Siren /></span>, inReport)}
             {tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
             {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", "highrisk"].includes(view))}
           </nav>
