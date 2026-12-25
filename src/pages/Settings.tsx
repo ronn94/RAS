@@ -711,7 +711,7 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle>게스트 권한</CardTitle>
           <CardDescription>
-            로그인 화면의 &lsquo;게스트로 보기&rsquo;로 들어온 사용자에게 켠 항목만 허용합니다. 설정·백업·복원
+            로그인 화면의 &lsquo;게스트 접속&rsquo;로 들어온 사용자에게 켠 항목만 허용합니다. 설정·백업·복원
             화면과 전체 초기화는 게스트에게 항상 막혀 있습니다.
           </CardDescription>
         </CardHeader>

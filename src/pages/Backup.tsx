@@ -58,14 +58,20 @@ export function BackupPage() {
   const download = async () => {
     setBusy("백업 파일을 만드는 중…");
     try {
-      const json = await exportBackup();
-      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const r = await exportBackup((d, t) => setBusy(`사진·서명 받는 중 ${d}/${t}`));
+      const url = URL.createObjectURL(r.file);
       const a = document.createElement("a");
       a.href = url;
       a.download = `RAS_백업_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
       await markBackedUp();
+      alert(
+        `문서 ${r.docs}건, 사진·서명·첨부 ${r.photos}개를 백업했습니다.` +
+          (r.missing ? `\n서버에 원본이 없는 사진 ${r.missing}개는 담지 못했습니다.` : ""),
+      );
+    } catch (e) {
+      alert(`백업하지 못했습니다. 다시 시도해 주세요.\n${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
     }
@@ -74,11 +80,11 @@ export function BackupPage() {
   const restore = async (file: File) => {
     setBusy("복원하는 중…");
     try {
-      const n = await importBackup(await file.text());
+      const n = await importBackup(await file.text(), (d, t) => setBusy(d < t ? `사진·서명 올리는 중 ${d}/${t}` : "문서를 복원하는 중…"));
       await reload();
-      alert(`평가표 ${n}건을 복원했습니다. 같은 문서는 백업 내용으로 덮어썼고, 나머지는 그대로 두었습니다.`);
+      alert(`문서 ${n}건을 복원했습니다. 같은 문서는 백업 내용으로 덮어썼고, 나머지는 그대로 두었습니다.`);
     } catch (e) {
-      alert(`백업을 읽지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
+      alert(`복원하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
     }
@@ -99,7 +105,7 @@ export function BackupPage() {
       const n = await importBackup(json);
       await reload();
       setLocalCount(0);
-      alert(`이 브라우저에 남아 있던 평가표 ${n}건을 서버로 옮겼습니다.`);
+      alert(`이 브라우저에 남아 있던 문서 ${n}건을 서버로 옮겼습니다.`);
     } catch (e) {
       alert(`가져오지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
     } finally {

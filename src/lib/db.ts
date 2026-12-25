@@ -12,7 +12,8 @@ import type { Assessment, HazardInfo, Inspection, PriorityAction, StopWork, Surv
 import type { AnnualPlan } from "./annualPlan";
 import type { CertReview } from "./certReview";
 import type { JobAssessment } from "./jobAssessment";
-import { isEducation, withRoutineDefaults, type RoutineDoc } from "./routine";
+import { usedPhotoIds, type AllDocs } from "./photoRefs";
+import { withRoutineDefaults, type RoutineDoc } from "./routine";
 import { withDefaults, type AppSettings } from "./settings";
 
 /** 세션이 끊겼을 때(401) store.tsx가 로그인 화면으로 되돌릴 수 있도록 알린다.
@@ -184,16 +185,74 @@ export async function uploadPhoto(blob: Blob): Promise<string> {
 }
 export const deletePhoto = (id: string) => api(`/photos/${id}`, { method: "DELETE" });
 
-/* ── 백업 ───────────────────────────────────────────────── */
-export const exportBackup = () => api<unknown>("/backup").then((v) => JSON.stringify(v, null, 2));
+/* ── 백업 ───────────────────────────────────────────────────
+   서버 한 번의 요청으로 사진까지 다 모으면 사진이 수백 장일 때 끝나지 않는다(2026-12-25, 714장에서 실패 확인).
+   그래서 서버는 문서만 주고, 사진은 여기서 몇 장씩 나눠 받아 파일 하나로 묶는다. 복원도 나눠 올린다. */
+type Progress = (done: number, total: number) => void;
 
-export async function importBackup(json: string): Promise<number> {
-  const data = JSON.parse(json);
-  const res = await api<{ assessments: number }>("/backup/restore", {
-    method: "POST",
-    body: JSON.stringify(data),
+const blobToDataUrl = (b: Blob) =>
+  new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result as string);
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(b);
   });
-  return res.assessments;
+
+/** 사진 한 장. 서버에 원본이 없으면(404) null, 연결 문제는 두 번 더 해 보고 그래도 안 되면 백업을 멈춘다 */
+async function fetchPhoto(id: string): Promise<string | null> {
+  for (let n = 0; ; n++) {
+    try {
+      const res = await fetch(`/api/photos/${id}`, { credentials: "same-origin" });
+      if (res.status === 404) return null;
+      if (res.status === 401) onUnauthorized?.();
+      if (!res.ok) throw new Error(`사진을 받지 못했습니다 (${res.status})`);
+      return await blobToDataUrl(await res.blob());
+    } catch (e) {
+      if (n >= 2) throw e;
+      await new Promise((r) => setTimeout(r, 600 * (n + 1)));
+    }
+  }
+}
+
+/** missing은 문서에는 적혀 있는데 서버에 원본이 없는 사진 수 */
+export async function exportBackup(onProgress?: Progress): Promise<{ file: Blob; docs: number; photos: number; missing: number }> {
+  const data = await api<AllDocs & { version: number }>("/backup/docs");
+  const ids = usedPhotoIds(data);
+  const head = JSON.stringify(data);
+  const parts: string[] = [head.slice(0, -1), ',"photos":{'];
+  let next = 0, done = 0, photos = 0;
+  onProgress?.(0, ids.length);
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      while (next < ids.length) {
+        const id = ids[next++];
+        const url = await fetchPhoto(id);
+        if (url) parts.push(`${photos++ ? "," : ""}${JSON.stringify(id)}:${JSON.stringify(url)}`);
+        onProgress?.(++done, ids.length);
+      }
+    }),
+  );
+  parts.push("}}");
+  const docs = Object.values(data).reduce<number>((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
+  return { file: new Blob(parts, { type: "application/json" }), docs, photos, missing: ids.length - photos };
+}
+
+/** 사진을 먼저 나눠 올리고 문서를 마지막에 넣는다 — 도중에 끊겨도 사진 없는 문서가 남지 않는다 */
+export async function importBackup(json: string, onProgress?: Progress): Promise<number> {
+  const { photos = {}, ...docs } = JSON.parse(json) as { photos?: Record<string, string> };
+  const send = (body: unknown) => api<{ docs: number }>("/backup/restore", { method: "POST", body: JSON.stringify(body) });
+  const entries = Object.entries(photos);
+  onProgress?.(0, entries.length);
+  for (let i = 0; i < entries.length; ) {
+    const chunk: [string, string][] = [];
+    for (let size = 0; i < entries.length && chunk.length < 20 && (!chunk.length || size + entries[i][1].length < 6_000_000); i++) {
+      chunk.push(entries[i]);
+      size += entries[i][1].length;
+    }
+    await send({ photos: Object.fromEntries(chunk) });
+    onProgress?.(i, entries.length);
+  }
+  return (await send(docs)).docs;
 }
 
 /* ── 저장소 사용량 ──────────────────────────────────────── */
@@ -204,84 +263,8 @@ export async function storageUsage() {
 
 /* ── 고아 사진 정리 ─────────────────────────────────────── */
 export async function cleanupOrphanPhotos(): Promise<number> {
-  const [
-    assessments,
-    inspections,
-    surveys,
-    stopWorks,
-    priorityActions,
-    trainings,
-    jobAssessments,
-    routines,
-    annualPlans,
-    certReviews,
-    nearMisses,
-  ] = await Promise.all([
-    listAssessments(),
-    listInspections(),
-    listSurveys(),
-    listStopWorks(),
-    listPriorityActions(),
-    listTrainings(),
-    listJobAssessments(),
-    listRoutines(),
-    listAnnualPlans(),
-    listCertReviews(),
-    // 아차사고 제보의 사진·서명도 반드시 센다 — 빠뜨리면 정리 때 지워진다
-    listNearMisses(), // 실패하면 정리를 통째로 멈춘다(빈 목록으로 보면 사진이 지워진다)
-  ]);
-  const usedNearMiss = nearMisses.flatMap((v) => [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.donePhoto, v.sign].filter((x): x is string => !!x));
-  const used: string[] = [...usedNearMiss];
-  for (const a of assessments) {
-    for (const r of a.rows) {
-      if (r.beforePhoto) used.push(r.beforePhoto);
-      if (r.afterPhoto) used.push(r.afterPhoto);
-    }
-  }
-  // 순회점검·설문지 사진도 반드시 세야 한다 — 빠뜨리면 정리 때 통째로 지워진다
-  for (const i of inspections) {
-    for (const it of i.items) if (it.photo) used.push(it.photo);
-  }
-  for (const v of surveys) used.push(...v.photos);
-  // 작업중지·우선조치는 **서명 이미지도 R2 사진**이다 — 빠뜨리면 서명이 통째로 지워진다
-  for (const v of stopWorks) {
-    used.push(...v.photos);
-    if (v.requesterSign) used.push(v.requesterSign);
-  }
-  for (const v of priorityActions) {
-    used.push(...v.photos);
-    if (v.issuerSign) used.push(v.issuerSign);
-    if (v.coopSign) used.push(v.coopSign);
-  }
-  // 회의·교육 실시서는 참석자 수만큼 서명 이미지가 달린다 — 반드시 함께 센다
-  for (const v of trainings) {
-    used.push(...v.photos);
-    for (const a of v.attendees) if (a.sign) used.push(a.sign);
-  }
-  // 작업평가도 참여자 서명이 사람 수만큼 있고, 평가자·승인자 서명도 참여자와 별개 칸이다
-  for (const v of jobAssessments) {
-    for (const p of v.participants) if (p.sign) used.push(p.sign);
-    if (v.evaluatorSign) used.push(v.evaluatorSign);
-    if (v.approvedBySign) used.push(v.approvedBySign);
-    for (const r of v.rows) if (r.ownerSign) used.push(r.ownerSign);
-  }
-  // 상시평가도 서명이 R2 사진이다 — TBM은 리더+참석자, 일일교육은 참석자 명단
-  for (const v of routines) {
-    if (isEducation(v)) {
-      for (const a of v.attendees) if (a.sign) used.push(a.sign);
-    } else {
-      if (v.leaderSign) used.push(v.leaderSign);
-      for (const p of v.participants) if (p.sign) used.push(p.sign);
-    }
-  }
-  // 연간계획표 행에 붙인 증빙 PDF도 R2에 있다 — 빠뜨리면 정리 때 함께 지워진다
-  for (const v of annualPlans) {
-    for (const r of v.rows) if (r.attachment) used.push(r.attachment.id);
-  }
-  // 정기·사후심사의 결과서 PDF도 같은 이유로 반드시 센다
-  for (const v of certReviews) {
-    if (v.attachment) used.push(v.attachment.id);
-  }
+  // 하나라도 못 읽으면 정리를 통째로 멈춘다(빈 목록으로 보면 쓰는 사진이 지워진다)
+  const used = usedPhotoIds(await api<AllDocs>("/backup/docs"));
   const { removed } = await api<{ removed: number }>("/photos/cleanup", {
     method: "POST",
     body: JSON.stringify({ used }),

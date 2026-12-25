@@ -231,8 +231,8 @@ npm run db:migrate
     인라인 그대로 두고 아이콘 버튼만 절대배치로 띄운 뒤, `leading-none`으로 줄 높이를 맞추고
     글자만 `translate-y`로 되돌린다(transform은 배치에 영향을 주지 않아 상자가 안 밀린다)
   - **손 서명**(`src/components/signature.tsx`) — 아이패드·아이폰에서 캔버스에 직접 그리면 투명 배경
-    PNG로 굳혀 **사진과 똑같이 R2에 올리고 id만 문서에 남긴다**. 그래서 백업(`/api/backup`)과 고아
-    사진 정리(`cleanupOrphanPhotos`)에서 `requesterSign`·`issuerSign`·`coopSign`을 **반드시 세야 한다**
+    PNG로 굳혀 **사진과 똑같이 R2에 올리고 id만 문서에 남긴다**. 그래서 백업과 고아
+    사진 정리(`src/lib/photoRefs.ts`)에서 `requesterSign`·`issuerSign`·`coopSign`을 **반드시 세야 한다**
     — 빠뜨리면 정리할 때 서명이 통째로 지워진다. 배경을 투명하게 두는 건 인쇄 서식의 표 실선 위에
     그대로 얹히기 때문이다. 서명이 없으면 인쇄물에 `(서명)` 빈 칸이 남아 수기로 받을 수 있다
   - 접수번호·발행번호는 `연도-일련번호`를 **자동으로 매기고 고칠 수 있다**(`nextDocNo`) — 그 해에
@@ -326,7 +326,7 @@ printf "새비밀번호" | npx wrangler secret put ADMIN_PASSWORD
 
 ### 게스트 (뷰어 계정)
 
-로그인 화면의 &lsquo;게스트로 보기&rsquo;는 비밀번호 없이 `sub: "guest"` 세션을 받는다. 게스트는:
+로그인 화면의 &lsquo;게스트 접속&rsquo;은 비밀번호 없이 `sub: "guest"` 세션을 받는다. 게스트는:
 
 - **설정·백업/복원 화면 자체가 사이드바에서 사라진다** (`Shell`의 `hiddenViews`), 상태를 직접 조작해도
   `App.tsx`가 한 번 더 막는다
@@ -920,9 +920,10 @@ TBM은 **작업 직전에 다 같이 확인하는** 서류라, 빠진 칸이 있
 ## 유지보수 메모
 
 - 고위험군 기준점을 바꾸면 고위험군 목록은 즉시 다시 계산되지만, 이미 부여된 **평가코드는 해당 평가표를 열어 수정할 때** 다시 매겨진다.
-- `/api/backup`은 사진을 base64로 바꿀 때 `toBase64()`(`worker/index.ts`)로 32KB씩 나눠 이어붙인다.
-  `String.fromCharCode(...전체배열)`을 한 번에 쓰면 사진이 몇십 KB만 넘어도 인자 개수 한도를 넘겨 500이 난다
-  (실제로 겪은 버그) — 사진 관련 서버 코드를 고칠 때 이 패턴을 다시 쓰지 않도록 주의.
+- **백업은 서버가 문서만 주고(`/api/backup/docs`), 사진은 앱이 6장씩 나눠 받아 파일로 묶는다**(`src/lib/db.ts`
+  `exportBackup`). 복원도 20장씩 나눠 올린 뒤 문서를 넣는다. 한 요청에 다 담던 방식은 사진 714장에서 끝나지 않았다(2026-12-25)
+- **새 표를 만들면** `worker/index.ts`의 `BACKUP_TABLES`에, **새 사진·서명·첨부 칸을 만들면** `src/lib/photoRefs.ts`의
+  `usedPhotoIds`에 더한다. 백업과 고아 사진 정리가 이 두 곳을 함께 쓴다 — 빠뜨리면 백업에서 빠지고 정리 때 지워진다
 
 ## 앱 아이콘
 

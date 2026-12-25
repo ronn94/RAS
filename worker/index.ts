@@ -801,228 +801,62 @@ app.get("/api/storage", adminOnly, async (c) => {
   return c.json({ photoCount: row?.n ?? 0, photoBytes: row?.bytes ?? 0 });
 });
 
-/** 큰 바이너리를 base64로 — String.fromCharCode(...전체배열)은 인자 개수 한도를 넘겨
-    사진 한 장(수십~수백 KB)만 돼도 터진다. 그래서 조각내서 이어 붙인다. */
-function toBase64(buf: ArrayBuffer): string {
-  const bytes = new Uint8Array(buf);
-  const CHUNK = 0x8000; // 32KB씩
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
-  }
-  return btoa(binary);
-}
+/* ── 전체 백업 · 복원 ─────────────────────────────────────────
+   문서 종류는 이 표 하나로 내려받기와 복원을 함께 한다 — 새 표를 만들면 여기 한 줄만 더한다.
+   (따로 적어 두었더니 상시평가·인정심사가 양쪽에서 빠져 있었다, 2026-12-25)
+   사진은 여기서 모으지 않는다: 수백 장을 한 요청에 담으면 끝나지 않는다. 앱(src/lib/db.ts exportBackup)이 나눠 받는다. */
+type AnyDoc = { id: string } & Record<string, unknown>;
+const BACKUP_TABLES: [key: string, table: string, facility: string, process: string][] = [
+  ["assessments", "assessments", "facility", "process"],
+  ["hazardInfos", "hazard_infos", "facility", "process"],
+  ["inspections", "inspections", "facility", "process"],
+  ["surveys", "surveys", "", "process"],
+  ["stopWorks", "stop_works", "dept", "workName"],
+  ["priorityActions", "priority_actions", "site", ""],
+  ["trainings", "trainings", "kind", "place"],
+  ["annualPlans", "annual_plans", "year", ""],
+  ["jobAssessments", "job_assessments", "", "mainCategory"],
+  ["routines", "routine_assessments", "facility", "process"],
+  ["certReviews", "cert_reviews", "facility", "process"],
+  ["nearMisses", "near_misses", "dept", "location"],
+];
+/** 원격 마이그레이션을 못 돌린 환경에서도 백업·복원이 되도록 아차사고 표는 없으면 만든다 */
+const ensureNearMisses = (env: Bindings) =>
+  env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
 
-/* ── 전체 백업 · 복원 ───────────────────────────────────────── */
-app.get("/api/backup", adminOnly, async (c) => {
-  // 아차사고 제보도 백업에 넣는다(2026-12-22 — 예전엔 빠져 있었다). 표가 아직 없으면 만든다
-  await c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
-  const nearMisses = await c.env.ras_db.prepare("SELECT data FROM near_misses").all<{ data: string }>();
-  const [assessments, hazardInfos, inspections, surveys, stopWorks, priorityActions, trainings, annualPlans, jobAssessments, settingsRow] =
-    await Promise.all([
-      c.env.ras_db.prepare("SELECT data FROM assessments").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM hazard_infos").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM inspections").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM surveys").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM stop_works").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM priority_actions").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM trainings").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM annual_plans").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM job_assessments").all<{ data: string }>(),
-      c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>(),
-    ]);
-
-  const usedPhotoIds = new Set<string>();
-  for (const row of assessments.results) {
-    const a = JSON.parse(row.data) as { rows?: { beforePhoto?: string; afterPhoto?: string }[] };
-    for (const r of a.rows ?? []) {
-      if (r.beforePhoto) usedPhotoIds.add(r.beforePhoto);
-      if (r.afterPhoto) usedPhotoIds.add(r.afterPhoto);
-    }
-  }
-  for (const row of inspections.results) {
-    const i = JSON.parse(row.data) as { items?: { photo?: string }[] };
-    for (const it of i.items ?? []) if (it.photo) usedPhotoIds.add(it.photo);
-  }
-  for (const row of surveys.results) {
-    const v = JSON.parse(row.data) as { photos?: string[] };
-    for (const id of v.photos ?? []) usedPhotoIds.add(id);
-  }
-  // 작업중지·우선조치는 사진뿐 아니라 **서명 이미지**도 R2에 있다 — 빠뜨리면 정리 때 지워진다
-  for (const row of stopWorks.results) {
-    const v = JSON.parse(row.data) as { photos?: string[]; requesterSign?: string };
-    for (const id of v.photos ?? []) usedPhotoIds.add(id);
-    if (v.requesterSign) usedPhotoIds.add(v.requesterSign);
-  }
-  for (const row of priorityActions.results) {
-    const v = JSON.parse(row.data) as { photos?: string[]; issuerSign?: string; coopSign?: string };
-    for (const id of v.photos ?? []) usedPhotoIds.add(id);
-    if (v.issuerSign) usedPhotoIds.add(v.issuerSign);
-    if (v.coopSign) usedPhotoIds.add(v.coopSign);
-  }
-  // 작업평가도 참여자 서명이 사람 수만큼 있다
-  for (const row of jobAssessments.results) {
-    const v = JSON.parse(row.data) as { participants?: { sign?: string }[] };
-    for (const p of v.participants ?? []) if (p.sign) usedPhotoIds.add(p.sign);
-  }
-  // 회의·교육 실시서는 현장 사진 + **참석자 서명이 사람 수만큼** 있다
-  for (const row of trainings.results) {
-    const v = JSON.parse(row.data) as { photos?: string[]; attendees?: { sign?: string }[] };
-    for (const id of v.photos ?? []) usedPhotoIds.add(id);
-    for (const a of v.attendees ?? []) if (a.sign) usedPhotoIds.add(a.sign);
-  }
-
-  // 아차사고 — 현장사진(전·후·추가)과 요청인 서명
-  for (const row of nearMisses.results) {
-    const v = JSON.parse(row.data) as { beforePhoto?: string; afterPhoto?: string; morePhotos?: string[]; donePhoto?: string; sign?: string };
-    for (const id of [v.beforePhoto, v.afterPhoto, ...(v.morePhotos ?? []), v.donePhoto, v.sign]) if (id) usedPhotoIds.add(id);
-  }
-
-  const photos: Record<string, string> = {};
-  for (const id of usedPhotoIds) {
-    const obj = await c.env.ras_photos.get(id);
-    if (!obj) continue;
-    const ct = obj.httpMetadata?.contentType ?? "image/jpeg";
-    photos[id] = `data:${ct};base64,${toBase64(await obj.arrayBuffer())}`;
-  }
-
+app.get("/api/backup/docs", adminOnly, async (c) => {
+  const db = c.env.ras_db;
+  await ensureNearMisses(c.env);
+  const [settings, ...tables] = await db.batch<{ data: string }>([
+    db.prepare("SELECT data FROM settings WHERE id = 'app'"),
+    ...BACKUP_TABLES.map(([, table]) => db.prepare(`SELECT data FROM ${table}`)),
+  ]);
   return c.json({
-    version: 4,
-    assessments: assessments.results.map((r) => JSON.parse(r.data)),
-    hazardInfos: hazardInfos.results.map((r) => JSON.parse(r.data)),
-    inspections: inspections.results.map((r) => JSON.parse(r.data)),
-    surveys: surveys.results.map((r) => JSON.parse(r.data)),
-    stopWorks: stopWorks.results.map((r) => JSON.parse(r.data)),
-    priorityActions: priorityActions.results.map((r) => JSON.parse(r.data)),
-    trainings: trainings.results.map((r) => JSON.parse(r.data)),
-    annualPlans: annualPlans.results.map((r) => JSON.parse(r.data)),
-    jobAssessments: jobAssessments.results.map((r) => JSON.parse(r.data)),
-    nearMisses: nearMisses.results.map((r) => JSON.parse(r.data)),
-    settings: settingsRow ? JSON.parse(settingsRow.data) : undefined,
-    photos,
+    version: 5,
+    ...Object.fromEntries(BACKUP_TABLES.map(([key], i) => [key, tables[i].results.map((r) => JSON.parse(r.data))])),
+    settings: settings.results[0] ? JSON.parse(settings.results[0].data) : undefined,
   });
 });
+// 갱신 전 화면이 부르는 옛 주소 — 사진 없는 파일을 온전한 백업으로 착각하지 않게 막는다
+app.get("/api/backup", adminOnly, (c) => c.json({ error: "화면을 새로고침한 뒤 다시 백업해 주세요." }, 410));
 
 app.post("/api/backup/restore", adminOnly, async (c) => {
-  const data = await c.req.json<{
-    assessments?: { id: string; facility?: string; process?: string }[];
-    hazardInfos?: { id: string; facility?: string; process?: string }[];
-    inspections?: { id: string; facility?: string; process?: string }[];
-    surveys?: { id: string; process?: string }[];
-    stopWorks?: { id: string; dept?: string; workName?: string }[];
-    priorityActions?: { id: string; site?: string }[];
-    trainings?: { id: string; kind?: string; place?: string }[];
-    annualPlans?: { id: string; year?: number }[];
-    jobAssessments?: { id: string; mainCategory?: string }[];
-    nearMisses?: { id: string; dept?: string; location?: string }[];
-    settings?: Record<string, unknown>;
-    photos?: Record<string, string>;
-  }>();
-
+  const data = await c.req.json<Record<string, unknown> & { settings?: Record<string, unknown>; photos?: Record<string, string> }>();
+  const db = c.env.ras_db;
   const now = Date.now();
 
-  if (data.nearMisses?.length) {
-    await c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
-    for (const v of data.nearMisses) {
-      await c.env.ras_db
+  if ((data.nearMisses as AnyDoc[] | undefined)?.length) await ensureNearMisses(c.env);
+  const writes = BACKUP_TABLES.flatMap(([key, table, facility, process]) =>
+    ((data[key] as AnyDoc[] | undefined) ?? []).map((v) =>
+      db
         .prepare(
-          `INSERT INTO near_misses (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+          `INSERT INTO ${table} (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
            ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
         )
-        .bind(v.id, JSON.stringify(v), v.dept ?? "", v.location ?? "", now)
-        .run();
-    }
-  }
-
-  for (const v of data.jobAssessments ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO job_assessments (id, data, facility, process, updated_at) VALUES (?1, ?2, '', ?3, ?4)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, process = ?3, updated_at = ?4`,
-      )
-      .bind(v.id, JSON.stringify(v), v.mainCategory ?? "", now)
-      .run();
-  }
-
-  for (const v of data.annualPlans ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO annual_plans (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, '', ?4)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, updated_at = ?4`,
-      )
-      .bind(v.id, JSON.stringify(v), String(v.year ?? ""), now)
-      .run();
-  }
-
-  for (const v of data.trainings ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO trainings (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
-      )
-      .bind(v.id, JSON.stringify(v), v.kind ?? "", v.place ?? "", now)
-      .run();
-  }
-
-  for (const a of data.assessments ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO assessments (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
-      )
-      .bind(a.id, JSON.stringify(a), a.facility ?? "", a.process ?? "", now)
-      .run();
-  }
-
-  for (const h of data.hazardInfos ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO hazard_infos (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
-      )
-      .bind(h.id, JSON.stringify(h), h.facility ?? "", h.process ?? "", now)
-      .run();
-  }
-
-  for (const i of data.inspections ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO inspections (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
-      )
-      .bind(i.id, JSON.stringify(i), i.facility ?? "", i.process ?? "", now)
-      .run();
-  }
-
-  for (const v of data.surveys ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO surveys (id, data, facility, process, updated_at) VALUES (?1, ?2, '', ?3, ?4)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, process = ?3, updated_at = ?4`,
-      )
-      .bind(v.id, JSON.stringify(v), v.process ?? "", now)
-      .run();
-  }
-
-  for (const v of data.stopWorks ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO stop_works (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, process = ?4, updated_at = ?5`,
-      )
-      .bind(v.id, JSON.stringify(v), v.dept ?? "", v.workName ?? "", now)
-      .run();
-  }
-
-  for (const v of data.priorityActions ?? []) {
-    await c.env.ras_db
-      .prepare(
-        `INSERT INTO priority_actions (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, '', ?4)
-         ON CONFLICT(id) DO UPDATE SET data = ?2, facility = ?3, updated_at = ?4`,
-      )
-      .bind(v.id, JSON.stringify(v), v.site ?? "", now)
-      .run();
-  }
+        .bind(v.id, JSON.stringify(v), String(v[facility] ?? ""), String(v[process] ?? ""), now),
+    ),
+  );
+  for (let i = 0; i < writes.length; i += 50) await db.batch(writes.slice(i, i + 50));
 
   if (data.settings) {
     await c.env.ras_db
@@ -1050,7 +884,7 @@ app.post("/api/backup/restore", adminOnly, async (c) => {
       .run();
   }
 
-  return c.json({ assessments: data.assessments?.length ?? 0 });
+  return c.json({ docs: writes.length });
 });
 
 /* ── 전체 초기화 ────────────────────────────────────────────── */
