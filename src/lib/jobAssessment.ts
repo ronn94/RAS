@@ -261,7 +261,8 @@ export function emptyJobAssessment(defaults: {
     evaluator: "",
     approvedBy: "",
     participants: [],
-    rows: [emptyJobRow()],
+    // '작업 종료'는 꼭 있어야 하므로 처음부터 넣어 둔다(2026-12-25)
+    rows: [emptyJobRow(), emptyJobRow("finish")],
     // 작업 전 준비는 원본처럼 전부 켠 상태로 시작한다
     preJobs: [...PRE_JOB_ITEMS],
     approver: { ...(defaults.approver ?? { charge: "", review: "", approve: "" }) },

@@ -2018,3 +2018,6 @@ tr.unsigned-row:hover > td { background-color: #fadcdc; }
 .fit-stage .print-page { box-sizing: content-box; padding: 11mm 12mm; background: #fff; box-shadow: 0 1px 8px rgb(30 39 45 / 0.2); }
 [data-doc] .split-head { display: none !important; }
 @media print { .split-docs { display: block; height: auto; } }
+
+/* 작업평가 작성(2026-12-25) — 휴대폰은 상단바 대신 작업 이름·단계 줄만 보인다 */
+@media (max-width: 767px) { body:has([data-write]) header.sticky { display: none; } }
