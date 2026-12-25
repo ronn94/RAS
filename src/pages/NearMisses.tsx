@@ -456,20 +456,21 @@ const stToneOf = (st: string) => ({ 접수: "bg-white text-foreground", 검토�
 
 function NearMissHead({ v, compact }: { v: NearMiss; compact?: boolean }) {
   const areas = improveAreasOf(v), st = v.status ?? "접수";
+  /** 목록의 조치완료 카드 — 오른쪽에 도장이 앉으므로 글이 그 자리를 비킨다. 상태는 도장이 대신 알린다 */
+  const stamped = compact && isDone(v);
   return (
-    <header className={cn("text-white", compact ? "px-4 pb-5 pt-3.5" : "p-4", headTone(v))}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {isNearMiss(v) && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">아차사고</span>}
-        {isImprove(v) && <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">개선{areas.length ? ` · ${areas.join(", ")}` : ""}</span>}
-        <span className={cn("ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold", stToneOf(st))}>{st}</span>
+    <header className={cn("text-white", compact ? "px-4 pb-5 pt-3.5" : "p-4", stamped && "pr-26", headTone(v))}>
+      <div className={cn("flex items-center gap-1.5", !compact && "flex-wrap")}>
+        {isNearMiss(v) && <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">아차사고</span>}
+        {isImprove(v) && <span className="min-w-0 truncate rounded-full bg-white/25 px-2 py-0.5 text-xs font-semibold">개선{areas.length ? ` · ${areas.join(", ")}` : ""}</span>}
+        {!stamped && <span className={cn("ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold", stToneOf(st))}>{st}</span>}
       </div>
       <div className="mt-2.5 text-xs opacity-80">위치</div>
       <div className="truncate text-xl font-bold leading-tight">{v.location || "(위치 없음)"}</div>
-      <div className="mt-1.5 text-xs opacity-90">{v.date} · 접수 {v.no}</div>
-      {/* 조치가 끝난 카드 — 도장이 앉을 자리만큼 키가 크다 */}
-      {compact && isDone(v) && (
-        <div className="mt-3 flex h-10 items-start gap-1.5 text-sm font-bold">{hasResult(v) && <><RefreshCw className="mt-0.5 size-4" />{donePair(v) ? "뒤집어서 전후 보기" : "뒤집어서 결과 보기"}</>}</div>
-      )}
+      <div className="mt-1.5 flex items-center gap-2 text-xs whitespace-nowrap">
+        <span className="min-w-0 truncate opacity-90">{v.date} · 접수 {v.no}</span>
+        {stamped && hasResult(v) && <b className="inline-flex shrink-0 items-center gap-1"><RefreshCw className="size-3.5" />{donePair(v) ? "전후 보기" : "결과 보기"}</b>}
+      </div>
     </header>
   );
 }
@@ -527,7 +528,7 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
       className={cn("nm-card relative block w-full overflow-hidden rounded-[22px] text-left shadow-[0_-4px_14px_rgba(0,0,0,.10)] ring-1 ring-black/5 transition-transform active:scale-[.99]", i > 0 && "-mt-9")}
       style={{ zIndex: i + 1 }}>
       <NearMissHead v={v} compact />
-      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-12 right-4 w-20" />}
+      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-2 right-4 w-20" />}
     </button>
   );
   if (picked) {
