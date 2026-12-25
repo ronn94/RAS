@@ -772,6 +772,9 @@ app.get("/api/photos/:id", async (c) => {
 
 app.delete("/api/photos/:id", requirePermission("photo", "survey", "stopwork", "edit"), async (c) => {
   const id = c.req.param("id");
+  // 문서가 아직 쓰는 사진은 지우지 않는다(2026-12-25) — 화면은 문서를 저장하기 전에 삭제부터 부르므로, 저장이 안 되면
+  // 문서에 깨진 사진만 남았다(순회점검에서 실제로 겪음). 화면은 저장이 끝난 뒤 다시 지운다. 여러 문서가 같은 사진을 나눠 쓰는 경우도 막는다
+  if (await photoInUse(c.env, id)) return c.json({ ok: true, kept: true });
   await c.env.ras_photos.delete(id);
   await c.env.ras_db.prepare("DELETE FROM photo_meta WHERE id = ?1").bind(id).run();
   return c.json({ ok: true });
@@ -781,7 +784,8 @@ app.delete("/api/photos/:id", requirePermission("photo", "survey", "stopwork", "
 app.post("/api/photos/cleanup", adminOnly, async (c) => {
   const { used } = await c.req.json<{ used: string[] }>();
   const usedSet = new Set(used);
-  const { results } = await c.env.ras_db.prepare("SELECT id FROM photo_meta").all<{ id: string }>();
+  // 하루가 안 된 사진은 남긴다 — 누군가 작성 중인(아직 저장 전인) 문서의 사진일 수 있다
+  const { results } = await c.env.ras_db.prepare("SELECT id FROM photo_meta WHERE created_at < ?1").bind(Date.now() - 864e5).all<{ id: string }>();
   let removed = 0;
   for (const row of results) {
     if (!usedSet.has(row.id)) {
@@ -823,6 +827,15 @@ const BACKUP_TABLES: [key: string, table: string, facility: string, process: str
 /** 원격 마이그레이션을 못 돌린 환경에서도 백업·복원이 되도록 아차사고 표는 없으면 만든다 */
 const ensureNearMisses = (env: Bindings) =>
   env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)").run();
+
+/** 어느 문서든 이 사진(서명·첨부 포함) id를 적어 두고 있는가 */
+async function photoInUse(env: Bindings, id: string): Promise<boolean> {
+  await ensureNearMisses(env);
+  const found = await env.ras_db.batch(
+    BACKUP_TABLES.map(([, table]) => env.ras_db.prepare(`SELECT 1 FROM ${table} WHERE instr(data, ?1) > 0 LIMIT 1`).bind(id)),
+  );
+  return found.some((r) => r.results.length > 0);
+}
 
 app.get("/api/backup/docs", adminOnly, async (c) => {
   const db = c.env.ras_db;

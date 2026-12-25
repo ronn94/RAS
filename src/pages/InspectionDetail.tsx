@@ -56,14 +56,23 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
 
   // 입력 중에는 로컬 상태로 두고, 멈추면 저장한다 (평가표 상세와 같은 방식)
   const first = React.useRef(true);
+  /** 아직 저장하지 못한 내용 — 저장하기 전에 화면을 나가면 나가면서 저장한다(평가표 상세와 같다) */
+  const unsaved = React.useRef<Inspection | null>(null);
   React.useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    const t = setTimeout(() => void saveInspection(draft), 400);
+    unsaved.current = draft;
+    const t = setTimeout(() => {
+      unsaved.current = null;
+      void saveInspection(draft);
+    }, 400);
     return () => clearTimeout(t);
   }, [draft, saveInspection]);
+  React.useEffect(() => () => {
+    if (unsaved.current) void saveInspection(unsaved.current);
+  }, [saveInspection]);
 
   const patch = (p: Partial<Inspection>) => setDraft((d) => ({ ...d, ...p }));
   const patchItem = (id: string, p: Partial<Inspection["items"][number]>) =>

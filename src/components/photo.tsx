@@ -12,8 +12,9 @@ export function usePhotoUrl(id?: string): string | null {
 
 export function PhotoThumb({ id, className }: { id?: string; className?: string }) {
   const url = usePhotoUrl(id);
-  if (!url) return <div className={cn("grid size-10 place-content-center rounded-md bg-muted text-muted-foreground", className)}><ImageOff className="size-3.5" /></div>;
-  return <img src={url} alt="" className={cn("size-10 rounded-md object-cover ring-1 ring-foreground/5", className)} />;
+  const [broken, setBroken] = React.useState<string | null>(null);
+  if (!url || broken === url) return <div className={cn("grid size-10 place-content-center rounded-md bg-muted text-muted-foreground", className)}><ImageOff className="size-3.5" /></div>;
+  return <img src={url} alt="" onError={() => setBroken(url)} className={cn("size-10 rounded-md object-cover ring-1 ring-foreground/5", className)} />;
 }
 
 /**
@@ -35,7 +36,11 @@ export function PhotoSlot({
   onChange: (id: string | undefined) => void;
   disabled?: boolean;
 }) {
-  const url = usePhotoUrl(photoId);
+  const src = usePhotoUrl(photoId);
+  /** 서버에 파일이 없거나 받지 못한 사진 — 깨진 그림 대신 다시 올리라고 알린다 */
+  const [broken, setBroken] = React.useState<string | null>(null);
+  const missing = !!src && broken === src;
+  const url = missing ? null : src;
   /** 사진첩·파일용(capture 없음)과 촬영용(capture)을 따로 둔다 */
   const pickRef = React.useRef<HTMLInputElement>(null);
   const cameraRef = React.useRef<HTMLInputElement>(null);
@@ -86,7 +91,7 @@ export function PhotoSlot({
       <div className="flex flex-wrap items-center justify-between gap-x-1">
         <span className="text-xs font-medium whitespace-nowrap text-muted-foreground">{label}</span>
         <div className="ml-auto flex items-center [&>button]:size-8">
-          {photoId && (
+          {url && (
             <Button
               variant="ghost"
               size="icon-xs"
@@ -200,7 +205,12 @@ export function PhotoSlot({
         )}
       >
         {url ? (
-          <img src={url} alt={label} className="size-full object-cover" />
+          <img src={url} alt={label} onError={() => setBroken(url)} className="size-full object-cover" />
+        ) : missing && !busy ? (
+          <span role="alert" className="flex flex-col items-center gap-1.5 px-2 text-center text-xs font-medium break-keep text-destructive">
+            <ImageOff className="size-5" />
+            사진을 불러올 수 없습니다{!disabled && <span className="font-normal text-muted-foreground">다시 올려 주세요</span>}
+          </span>
         ) : (
           <span className="flex flex-col items-center gap-1.5 px-2 text-center text-xs text-muted-foreground">
             <Camera className="size-5" />

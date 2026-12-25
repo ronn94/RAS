@@ -37,6 +37,7 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text().catch(() => "");
     throw new Error(`서버 요청에 실패했습니다 (${res.status}) ${text}`.trim());
   }
+  if (pendingDeletes.size && init?.method === "PUT") void retryDeletes();
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -183,7 +184,14 @@ export async function uploadPhoto(blob: Blob): Promise<string> {
   const data = (await res.json()) as { id: string };
   return data.id;
 }
-export const deletePhoto = (id: string) => api(`/photos/${id}`, { method: "DELETE" });
+/** 문서가 아직 쓰고 있어 서버가 남겨 둔 사진 — 문서를 저장한 뒤 다시 지운다. 끝내 못 지운 것은 백업 화면의 '정리'가 치운다 */
+const pendingDeletes = new Set<string>();
+export async function deletePhoto(id: string): Promise<void> {
+  const { kept } = await api<{ kept?: boolean }>(`/photos/${id}`, { method: "DELETE" });
+  if (kept) pendingDeletes.add(id);
+  else pendingDeletes.delete(id);
+}
+const retryDeletes = () => Promise.allSettled([...pendingDeletes].map(deletePhoto));
 
 /* ── 백업 ───────────────────────────────────────────────────
    서버 한 번의 요청으로 사진까지 다 모으면 사진이 수백 장일 때 끝나지 않는다(2026-12-25, 714장에서 실패 확인).

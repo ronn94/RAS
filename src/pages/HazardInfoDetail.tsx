@@ -66,14 +66,23 @@ export function HazardInfoDetail({ info, onBack }: { info: HazardInfo; onBack: (
   const [draft, setDraft] = React.useState<HazardInfo>(info);
 
   const first = React.useRef(true);
+  /** 아직 저장하지 못한 내용 — 저장하기 전에 화면을 나가면 나가면서 저장한다(평가표 상세와 같다) */
+  const unsaved = React.useRef<HazardInfo | null>(null);
   React.useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    const t = setTimeout(() => void saveHazardInfo(draft), 400);
+    unsaved.current = draft;
+    const t = setTimeout(() => {
+      unsaved.current = null;
+      void saveHazardInfo(draft);
+    }, 400);
     return () => clearTimeout(t);
   }, [draft, saveHazardInfo]);
+  React.useEffect(() => () => {
+    if (unsaved.current) void saveHazardInfo(unsaved.current);
+  }, [saveHazardInfo]);
 
   const patch = (p: Partial<HazardInfo>) => setDraft((d) => ({ ...d, ...p }));
   const patchExtra = (p: Partial<HazardExtra>) => setDraft((d) => ({ ...d, extra: { ...d.extra, ...p } }));
