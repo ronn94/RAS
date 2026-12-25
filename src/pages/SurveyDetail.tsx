@@ -478,7 +478,7 @@ export function SurveyDetail({
             취소
           </Button>
           <Button disabled={!moveTargetId} onClick={() => void moveToAssessment()}>
-            옮기기
+            이관
           </Button>
         </DialogFooter>
       </Dialog>

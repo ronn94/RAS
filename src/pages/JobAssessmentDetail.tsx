@@ -391,8 +391,8 @@ export function JobAssessmentDetail({
                   <Popup label="작업순서 메뉴" className="w-48" triggerClassName="grid size-11 place-content-center rounded-xl hover:bg-muted md:size-9" trigger={<Ellipsis className="size-5" />}>
                     {(close) => (
                       <>
-                        <button type="button" className={MENU_ROW} disabled={idx === 0} onClick={() => { close(); moveRow(-1); }}>앞으로 옮기기</button>
-                        <button type="button" className={MENU_ROW} disabled={idx === draft.rows.length - 1} onClick={() => { close(); moveRow(1); }}>뒤로 옮기기</button>
+                        <button type="button" className={MENU_ROW} disabled={idx === 0} onClick={() => { close(); moveRow(-1); }}>앞으로 이동</button>
+                        <button type="button" className={MENU_ROW} disabled={idx === draft.rows.length - 1} onClick={() => { close(); moveRow(1); }}>뒤로 이동</button>
                         {row.kind === "normal" && <button type="button" className={MENU_ROW} onClick={() => { close(); duplicateRow(row); }}>복제</button>}
                         <button type="button" className={cn(MENU_ROW, "text-destructive")} onClick={() => { close(); removeRow(row); }}>삭제</button>
                       </>
@@ -420,7 +420,7 @@ export function JobAssessmentDetail({
 
       <Dialog open={loadOpen} onClose={() => setLoadOpen(false)}>
         <DialogHeader>
-          <DialogTitle>등록된 작업평가에서 불러오기</DialogTitle>
+          <DialogTitle>지난 작업평가 불러오기</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
           분류·작업 전 준비·위험성평가 세부내역을 그대로 가져옵니다. 참여자·평가일자는 그대로 둡니다.
@@ -495,7 +495,7 @@ function NamePick({ label, value, options, others = [], disabled, onChange }: { 
       {value && !options.includes(value) && !rest.includes(value) && <option value={value}>{value}</option>}
       {options.map((n) => <option key={n} value={n}>{n}</option>)}
       {rest.length > 0 && (options.length ? <optgroup label="그 밖의 직원">{rest.map((n) => <option key={n} value={n}>{n}</option>)}</optgroup> : rest.map((n) => <option key={n} value={n}>{n}</option>))}
-      <option value={"\u0000"}>직접 적기…</option>
+      <option value={"\u0000"}>직접 입력…</option>
     </Select>
   );
 }
@@ -593,7 +593,7 @@ function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft:
       <div className="space-y-3">
         {onLoad && (
           <button type="button" onClick={onLoad} className="flex h-[52px] w-full items-center rounded-2xl border bg-card px-4 text-left text-[15px] font-bold hover:bg-muted md:hidden">
-            <span className="flex-1">지난 작업평가에서 불러오기</span><ChevronRight className="size-5" />
+            <span className="flex-1">지난 작업평가 불러오기</span><ChevronRight className="size-5" />
           </button>
         )}
         <section className={cn(CARD, "space-y-4")}>
@@ -712,7 +712,7 @@ function StepPeople({
                   <Popup label={`${p.name || "참여자"} 메뉴`} className="w-44" triggerClassName="grid size-10 place-content-center rounded-xl hover:bg-muted" trigger={<Ellipsis className="size-5" />}>
                     {(close) => (
                       <>
-                        <button type="button" className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] hover:bg-muted" onClick={() => { close(); patchParticipant(p.id, { undecided: !p.undecided }); }}>{p.undecided ? "이름 적기" : "미정으로 두기"}</button>
+                        <button type="button" className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] hover:bg-muted" onClick={() => { close(); patchParticipant(p.id, { undecided: !p.undecided }); }}>{p.undecided ? "이름 입력" : "미정으로 변경"}</button>
                         <button
                           type="button"
                           className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] text-destructive hover:bg-muted"
@@ -721,7 +721,7 @@ function StepPeople({
                             if (p.sign && !confirm("이미 받은 서명도 함께 지워집니다. 계속할까요?")) return;
                             patch({ participants: draft.participants.filter((x) => x.id !== p.id) });
                           }}
-                        >명단에서 빼기</button>
+                        >명단에서 삭제</button>
                       </>
                     )}
                   </Popup>
@@ -790,7 +790,7 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
   const opinionBox = opinion || row.opinion ? (
     <Field label="종사자 의견"><Textarea rows={2} className="min-h-16" disabled={off} value={row.opinion} onChange={(e) => patch({ opinion: e.target.value })} placeholder="근로자 의견" /></Field>
   ) : canWrite && (
-    <button type="button" className={cn(LINK, "ml-0 text-foreground")} onClick={() => setOpinion(true)}><Plus className="size-4" />종사자 의견 적기</button>
+    <button type="button" className={cn(LINK, "ml-0 text-foreground")} onClick={() => setOpinion(true)}><Plus className="size-4" />종사자 의견 추가</button>
   );
 
   if (row.kind === "finish")
@@ -817,10 +817,10 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
         </Select>
       </Field>
       <Field label="위험요인" need={!row.factor.trim()}><Textarea rows={2} className="min-h-16" aria-label="위험요인" disabled={off} value={row.factor} onChange={(e) => patch({ factor: e.target.value })} placeholder="예: 줄걸이 이탈로 낙하" /></Field>
-      <Field label="보호구" action={canWrite && before && <button type="button" className={LINK} onClick={() => patch({ ppes: [...before.ppes], ppeEtc: before.ppeEtc })}>앞 순서와 같게</button>}>
+      <Field label="보호구" action={canWrite && before && <button type="button" className={LINK} onClick={() => patch({ ppes: [...before.ppes], ppeEtc: before.ppeEtc })}>앞 순서 복사</button>}>
         <div className="flex flex-wrap gap-1.5">
           {PPE_ITEMS.filter((x) => morePpe || row.ppes.includes(x)).map((x) => <button key={x} type="button" disabled={off} aria-pressed={row.ppes.includes(x)} onClick={() => patch({ ppes: toggleIn(row.ppes, x) })} className={chip(row.ppes.includes(x))}>{x}</button>)}
-          {canWrite && <button type="button" aria-expanded={morePpe} onClick={() => setMorePpe(!morePpe)} className={chip(false)}>{morePpe ? "접기" : row.ppes.length ? "더 고르기" : "고르기"}<ChevronDown className={cn("size-4", morePpe && "rotate-180")} /></button>}
+          {canWrite && <button type="button" aria-expanded={morePpe} onClick={() => setMorePpe(!morePpe)} className={chip(false)}>{morePpe ? "접기" : row.ppes.length ? "더 보기" : "선택"}<ChevronDown className={cn("size-4", morePpe && "rotate-180")} /></button>}
         </div>
         {(morePpe || row.ppeEtc) && <Input aria-label="기타 보호구" disabled={off} value={row.ppeEtc} onChange={(e) => patch({ ppeEtc: e.target.value })} placeholder="기타 보호구" />}
       </Field>
@@ -828,7 +828,7 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
   );
   const score = (
     <>
-      <Field label="현재 조치사항" need={noAction} note="지금 하는 것만" action={canWrite && <button type="button" className={LINK} onClick={() => patch({ customActions: [...row.customActions, ""] })}>직접 적기</button>}>
+      <Field label="현재 조치사항" need={noAction} note="지금 하는 것만" action={canWrite && <button type="button" className={LINK} onClick={() => patch({ customActions: [...row.customActions, ""] })}>직접 입력</button>}>
         {candidates.length > 0 ? (
           <div>{candidates.map((x) => <CheckLine key={x} disabled={off} checked={row.actions.includes(x)} onChange={() => patch({ actions: toggleIn(row.actions, x) })}>{x}</CheckLine>)}</div>
         ) : (
@@ -950,7 +950,7 @@ function StepCheck({ draft, patch, patchRow, canWrite, threshold, blanks, people
       <section className={cn(CARD, "space-y-1")}>
         <div className="mb-1 flex items-center gap-2">
           <h2 className="text-base font-bold">작업 전 준비 <span className="text-accent-foreground tabular-nums">{draft.preJobs.length} / {PRE_JOB_ITEMS.length}</span></h2>
-          {canWrite && <button type="button" className={LINK} onClick={() => patch({ preJobs: allPre ? [] : [...PRE_JOB_ITEMS] })}>{allPre ? "모두 해제" : "모두 확인"}</button>}
+          {canWrite && <button type="button" className={LINK} onClick={() => patch({ preJobs: allPre ? [] : [...PRE_JOB_ITEMS] })}>{allPre ? "전체 해제" : "전체 선택"}</button>}
         </div>
         {PRE_JOB_ITEMS.map((x) => <CheckLine key={x} disabled={!canWrite} checked={draft.preJobs.includes(x)} onChange={() => patch({ preJobs: toggleIn(draft.preJobs, x) })}>{x}</CheckLine>)}
       </section>

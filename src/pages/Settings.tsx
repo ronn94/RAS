@@ -658,7 +658,7 @@ export function SettingsPage() {
             <CardDescription>작업중지권 화면 맨 위 전광판에 흐르는 글입니다. 한 줄에 한 문장씩 적으면 사이에 ■ 표시를 넣어 이어 흘립니다. 비우면 기본 문구(산업안전보건법 제51·52조)가 나옵니다.</CardDescription>
           </div>
           <div className="flex shrink-0 gap-2">
-            <Button variant="outline" size="sm" onClick={() => edit({ stopWorkTicker: DEFAULT_STOPWORK_TICKER })}>기본 문구 넣기</Button>
+            <Button variant="outline" size="sm" onClick={() => edit({ stopWorkTicker: DEFAULT_STOPWORK_TICKER })}>기본값 복원</Button>
             <SaveButton section="stopWorkTicker" label="전광판 문구" />
           </div>
         </CardHeader>
@@ -835,7 +835,7 @@ export function SettingsPage() {
               }
             }}
           >
-            <RotateCcw /> 기본 분류표로 되돌리기
+            <RotateCcw /> 기본값 복원
           </Button>
         </CardContent>
       </Card>

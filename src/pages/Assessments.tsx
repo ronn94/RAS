@@ -94,11 +94,11 @@ export function AssessmentsPage({
             className="max-md:w-11 max-md:px-0"
             disabled={!canEdit}
             onClick={() => fileRef.current?.click()}
-            aria-label="엑셀 가져오기"
+            aria-label="엑셀 불러오기"
             title={canEdit ? undefined : "보기 전용 계정입니다"}
           >
             <FileUp className="md:hidden" />
-            <span className="max-md:hidden">엑셀 가져오기</span>
+            <span className="max-md:hidden">엑셀 불러오기</span>
           </Button>
           <Button
             disabled={!canEdit}
@@ -113,7 +113,7 @@ export function AssessmentsPage({
         onQuery={setQ}
         placeholder="공정 이름 찾기"
         shown={list.length}
-        extra={canEdit && <button type="button" className="grid size-11 place-content-center rounded-[10px] active:bg-muted" onClick={() => fileRef.current?.click()} aria-label="엑셀 가져오기"><FileUp className="size-[22px]" /></button>}
+        extra={canEdit && <button type="button" className="grid size-11 place-content-center rounded-[10px] active:bg-muted" onClick={() => fileRef.current?.click()} aria-label="엑셀 불러오기"><FileUp className="size-[22px]" /></button>}
       />
 
       {list.length === 0 ? (

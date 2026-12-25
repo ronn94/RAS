@@ -506,7 +506,7 @@ function NearMissBody({ v, onOpen, onFlip }: { v: NearMiss; onOpen: () => void; 
       </section>
       <section className="flex gap-2 p-3">
         {onFlip && <Button className="flex-1" onClick={onFlip}><RefreshCw className="size-4" /> 조치 결과</Button>}
-        <Button className="flex-1" variant="outline" onClick={onOpen}><FileText className="size-4" /> {onFlip ? "상세 · PDF" : "상세 · PDF · 편집"}</Button>
+        <Button className="flex-1" variant="outline" onClick={onOpen}><FileText className="size-4" /> 상세 보기</Button>
       </section>
     </div>
   );
@@ -541,7 +541,7 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
             <DoneBack v={picked} tone={headTone(picked)} onClose={() => pick(null)}>
               <div className="flex gap-2">
                 <Button className="flex-1" variant="outline" onClick={() => setFront(true)}><RefreshCw className="size-4" /> 처음 상황</Button>
-                <Button className="flex-1" variant="outline" onClick={() => onOpen(picked.id)}><FileText className="size-4" /> 상세 · PDF</Button>
+                <Button className="flex-1" variant="outline" onClick={() => onOpen(picked.id)}><FileText className="size-4" /> 상세 보기</Button>
               </div>
             </DoneBack>
           ) : (
@@ -562,7 +562,7 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
                 <span className="shrink-0 text-xs opacity-90">{v.date}</span>
               </button>
             ))}
-            <button type="button" onClick={() => pick(null)} className="mt-2 w-full text-center text-sm text-muted-foreground">전체 목록 {rows.length}건 보기</button>
+            <button type="button" onClick={() => pick(null)} className="mt-2 w-full text-center text-sm text-muted-foreground">전체 {rows.length}건 보기</button>
           </div>
         )}
       </div>

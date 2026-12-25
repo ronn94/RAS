@@ -154,7 +154,7 @@ export function RowEditor({ row, process, linked, canEdit, canDelete, canMove, o
         <Button variant="outline" size="sm" disabled={off} onClick={onUp}><ChevronUp />위로</Button>
         <Button variant="outline" size="sm" disabled={off} onClick={onDown}><ChevronDown />아래로</Button>
         <Button variant="outline" size="sm" disabled={off} onClick={onCopy}><Copy />복제</Button>
-        <Button variant="outline" size="sm" disabled={off || !canMove} title={canMove ? undefined : "이동할 다른 평가표가 없습니다"} onClick={onMove}><ArrowRightLeft />다른 공정으로</Button>
+        <Button variant="outline" size="sm" disabled={off || !canMove} title={canMove ? undefined : "이동할 다른 평가표가 없습니다"} onClick={onMove}><ArrowRightLeft />공정 이동</Button>
         <Button variant="destructive" size="sm" className="ml-auto" disabled={!canDelete} onClick={onRemove}><Trash2 />삭제</Button>
       </div>
     </div>

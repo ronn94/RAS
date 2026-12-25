@@ -384,7 +384,7 @@ export function InspectionDetail({ inspection, onBack }: { inspection: Inspectio
             취소
           </Button>
           <Button disabled={!moveTargetId} onClick={() => void moveToAssessment()}>
-            옮기기
+            이관
           </Button>
         </DialogFooter>
       </Dialog>

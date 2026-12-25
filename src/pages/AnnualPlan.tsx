@@ -81,7 +81,7 @@ export function AnnualPlanPage() {
   const [newYear, setNewYear] = React.useState(String(new Date().getFullYear()));
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  /** 휴대폰 — 달마다 보기(기본)와 12개월 표 */
+  /** 휴대폰 — 월별 보기(기본)와 12개월 표 */
   const [table, setTable] = React.useState(false);
 
   const current = annualPlans.find((p) => p.year === (year ?? years[0])) ?? null;
@@ -188,7 +188,7 @@ export function AnnualPlanPage() {
             )}
             {editing && (
               <Button disabled={saving} onClick={() => void finishEdit()}>
-                <Check className="size-3.5" /> {saving ? "저장 중…" : "수정 완료"}
+                <Check className="size-3.5" /> {saving ? "저장 중…" : "저장"}
               </Button>
             )}
             {canEdit && !editing && (
@@ -220,7 +220,7 @@ export function AnnualPlanPage() {
               <div className="flex items-center gap-2 rounded-2xl bg-accent px-4 py-2.5 text-sm">
                 <Pencil className="size-3.5 shrink-0" />
                 {draft.year}년 계획표를 고치는 중입니다. 월 칸을 눌러 계획·실적을 켜고 끕니다. 다 고쳤으면
-                &lsquo;수정 완료&rsquo;를 누르세요.
+                &lsquo;저장&rsquo;을 누르세요.
               </div>
             )}
 
@@ -241,7 +241,7 @@ export function AnnualPlanPage() {
             {!editing && (
               <div className="space-y-3 md:hidden">
                 {!table && <MonthView plan={draft} auto={auto} />}
-                <Button variant="outline" size="lg" className="w-full" onClick={() => setTable((v) => !v)}>{table ? "달마다 보기" : "12개월 표로 보기"}</Button>
+                <Button variant="outline" size="lg" className="w-full" onClick={() => setTable((v) => !v)}>{table ? "월별 보기" : "연간 표 보기"}</Button>
               </div>
             )}
 

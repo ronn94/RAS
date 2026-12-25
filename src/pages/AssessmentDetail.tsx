@@ -83,6 +83,26 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
   const first = React.useRef(true);
   /** 아직 저장하지 못한 내용 — 저장하기 전에 화면을 나가면 나가면서 저장한다 */
   const unsaved = React.useRef<Assessment | null>(null);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** 보내고 있는 저장 — 끝나면 성공했는지 알려 준다 */
+  const sending = React.useRef<Promise<boolean>>(Promise.resolve(true));
+  const save = React.useCallback((v: Assessment) => {
+    unsaved.current = null;
+    sending.current = saveAssessment(v).then(
+      () => { setSaving("저장했습니다"); return true; },
+      () => { unsaved.current ??= v; setSaving("저장하지 못했습니다"); return false; },
+    );
+    return sending.current;
+  }, [saveAssessment]);
+  /** '저장' 단추 — 남은 내용까지 저장된 것을 보고 닫는다. 실패하면 닫지 않는다 */
+  const [closing, setClosing] = React.useState(false);
+  const saveAndClose = async () => {
+    clearTimeout(timer.current);
+    setClosing(true);
+    const ok = await (unsaved.current ? save(unsaved.current) : sending.current);
+    setClosing(false);
+    if (ok) setRowId(null);
+  };
   React.useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -90,15 +110,10 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
     }
     unsaved.current = draft;
     setSaving("저장 중…");
-    const t = setTimeout(() => {
-      unsaved.current = null;
-      saveAssessment(draft).then(() => setSaving("저장했습니다")).catch(() => {
-        unsaved.current = draft;
-        setSaving("저장하지 못했습니다");
-      });
-    }, 400);
+    const t = setTimeout(() => void save(draft), 400);
+    timer.current = t;
     return () => clearTimeout(t);
-  }, [draft, saveAssessment]);
+  }, [draft, save]);
   React.useEffect(() => () => {
     if (unsaved.current) void saveAssessment(unsaved.current);
   }, [saveAssessment]);
@@ -223,7 +238,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
     <>
       <b className="text-[17px]">{current.code || `${rows.findIndex((r) => r.id === current.id) + 1}번`}</b>
       <RowBadge status={current.status} />
-      <span role="status" className={`min-w-0 flex-1 truncate text-right text-xs ${saving === "저장하지 못했습니다" ? "font-bold text-destructive" : "text-muted-foreground"}`}>{saving || (canEdit ? "고치면 바로 저장됩니다" : "보기 전용")}</span>
+      <span role="status" className={`min-w-0 flex-1 truncate text-right text-xs ${saving === "저장하지 못했습니다" ? "font-bold text-destructive" : "text-muted-foreground"}`}>{saving || (canEdit ? "자동 저장" : "보기 전용")}</span>
     </>
   );
   const step = (d: -1 | 1) => (
@@ -260,7 +275,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
           {(close) => (
             <>
               <button type="button" className={menuRow} disabled={!canEdit} onClick={() => { close(); fileRef.current?.click(); }}><FileUp />엑셀 불러오기</button>
-              <button type="button" className={menuRow} onClick={() => { close(); void exportAssessment(draft); }}><FileDown />엑셀로 저장</button>
+              <button type="button" className={menuRow} onClick={() => { close(); void exportAssessment(draft); }}><FileDown />엑셀 저장</button>
             </>
           )}
         </Popup>
@@ -351,7 +366,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             <>
               <button type="button" className={menuRow} onClick={() => { close(); setInfoOpen(true); }}><Info />문서 정보</button>
               <button type="button" className={menuRow} disabled={!canEdit} onClick={() => { close(); fileRef.current?.click(); }}><FileUp />엑셀 불러오기</button>
-              <button type="button" className={menuRow} onClick={() => { close(); void exportAssessment(draft); }}><FileDown />엑셀로 저장</button>
+              <button type="button" className={menuRow} onClick={() => { close(); void exportAssessment(draft); }}><FileDown />엑셀 저장</button>
             </>
           )}
         </Popup>
@@ -360,7 +375,7 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
       </div>
 
       {overlay && (
-        <div role="dialog" aria-modal="true" aria-label="항목 고치기" className="no-print fixed inset-0 z-40 m-0! flex flex-col bg-background">
+        <div role="dialog" aria-modal="true" aria-label="항목 수정" className="no-print fixed inset-0 z-40 m-0! flex flex-col bg-background">
           <div className="flex h-14 shrink-0 items-center gap-2 border-b pr-1.5 pl-4">
             {editorHead}
             <Button variant="ghost" size="icon" onClick={() => setRowId(null)} aria-label="닫기"><X className="size-6!" /></Button>
@@ -370,7 +385,11 @@ export function AssessmentDetail({ assessment, focusRow, onBack }: { assessment:
             {step(-1)}
             <span className="min-w-14 text-center text-sm text-muted-foreground tabular-nums">{currentAt + 1} / {visible.length}</span>
             {step(1)}
-            <Button size="lg" className="flex-1" onClick={() => setRowId(null)}>다 고쳤습니다</Button>
+            {canEdit ? (
+              <Button size="lg" className="flex-1" disabled={closing} onClick={() => void saveAndClose()}>{closing ? "저장 중…" : "저장"}</Button>
+            ) : (
+              <Button size="lg" className="flex-1" onClick={() => setRowId(null)}>닫기</Button>
+            )}
           </div>
         </div>
       )}

@@ -333,7 +333,7 @@ export function EducationDetail({
                 <Plus className="size-3.5" /> 줄 추가
               </Button>
               <Button variant="outline" size="sm" disabled={!canWrite} onClick={resetTopics}>
-                설정 기본값으로 되돌리기
+                기본값 복원
               </Button>
             </div>
           </CardContent>

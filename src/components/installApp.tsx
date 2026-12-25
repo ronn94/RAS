@@ -64,13 +64,13 @@ export function InstallAppButton({ className }: { className?: string } = {}) {
       ) : (
         <Button variant="outline" size="lg" className="w-full" onClick={() => void onClick()}>
           <Download className="size-4" />
-          앱 설치 · 홈 화면에 추가
+          앱 설치
         </Button>
       )}
 
       <Dialog open={guideOpen} onClose={() => setGuideOpen(false)}>
         <DialogHeader>
-          <DialogTitle>홈 화면에 추가하기</DialogTitle>
+          <DialogTitle>홈 화면에 추가</DialogTitle>
         </DialogHeader>
         {ios ? (
           <ol className="space-y-2 text-sm">

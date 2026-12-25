@@ -256,7 +256,7 @@ export function SignatureField({
           <img src={url} alt={`${label} 서명`} className="h-full max-h-full w-full min-h-0 object-contain p-1" />
         ) : (
           <span className="text-xs text-muted-foreground">
-            {disabled ? disabledText : "눌러서 서명 (없으면 인쇄 후 수기)"}
+            {disabled ? disabledText : "눌러서 서명"}
           </span>
         )}
       </button>

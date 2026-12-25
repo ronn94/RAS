@@ -207,7 +207,7 @@ export function BackupPage() {
               await storageUsage().then(setUsage);
               alert(n ? `사용하지 않는 사진 ${n}장을 정리했습니다.` : "정리할 사진이 없습니다.");
             }}
-          ><Eraser />안 쓰는 사진 정리</Button>
+          ><Eraser />미사용 사진 정리</Button>
           <Button
             variant="destructive"
             onClick={() => setConfirmWipe(true)}

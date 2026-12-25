@@ -106,10 +106,10 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
   return (
     <div className="space-y-3 md:space-y-4">
       <PageHead desc={`위험성 ${getRiskThreshold()}점 이상 ${all.length}건 · 사진을 넣고 골라서 사진대지로 인쇄합니다`} className="max-md:hidden">
-        <Button variant="outline" disabled={!sorted.length} onClick={toggleAll}>{allSelected ? "모두 해제" : "모두 고르기"}</Button>
+        <Button variant="outline" disabled={!sorted.length} onClick={toggleAll}>{allSelected ? "전체 해제" : "전체 선택"}</Button>
         <Button disabled={printEntries.length === 0} onClick={() => window.print()}>
           <Printer />
-          {printEntries.length ? `고른 ${printEntries.length}건 사진대지 인쇄` : "사진대지 인쇄"}
+          {printEntries.length ? `사진대지 인쇄 ${printEntries.length}건` : "사진대지 인쇄"}
         </Button>
       </PageHead>
 
@@ -175,7 +175,7 @@ export function HighRiskPage({ initialFilter }: { initialFilter?: HighRiskFilter
       {/* 휴대폰 — 하나라도 고르면 아래에 인쇄 줄이 뜬다 */}
       {printEntries.length > 0 && (
         <div className="no-print m-0! fixed inset-x-3 bottom-[calc(62px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2 rounded-2xl bg-ink p-2 pl-4 text-white shadow-xl md:hidden">
-          <b className="flex-1 text-sm">{printEntries.length}건 골랐습니다</b>
+          <b className="flex-1 text-sm">{printEntries.length}건 선택</b>
           <button type="button" className="h-11 px-2 text-sm font-bold" onClick={() => setSelected(new Set())}>해제</button>
           <Button onClick={() => window.print()}><Printer />사진대지</Button>
         </div>

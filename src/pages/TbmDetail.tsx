@@ -309,7 +309,7 @@ export function TbmDetail({
           ) : current ? (
             <div className="space-y-3">
               <StepRail label="위험요인" current={current.key} onOpen={setRiskKey} items={picked.map((r) => ({ id: r.key, name: r.label, bad: !hasMeasureFor(draft, r.key) }))}>
-                {canWrite && <button type="button" onClick={() => setRiskKey("")} aria-label="위험요인 더 고르기" title="위험요인 더 고르기" className={RAIL_ADD}><Plus className="size-5" /></button>}
+                {canWrite && <button type="button" onClick={() => setRiskKey("")} aria-label="위험요인 추가" title="위험요인 추가" className={RAIL_ADD}><Plus className="size-5" /></button>}
               </StepRail>
               {riskCard(current, at + 1)}
             </div>
@@ -361,7 +361,7 @@ function StepInfo({ draft, patch, canWrite, lacks, children }: { draft: Tbm; pat
               {names.map((n) => { const on = draft.workNames.includes(n); return <button key={n} type="button" disabled={off} aria-pressed={on} onClick={() => patch({ workNames: toggleIn(draft.workNames, n) })} className={cn(chip(on), "max-w-full")}>{on && <Check className="size-4 shrink-0" />}<span className="truncate">{n}</span></button>; })}
             </div>
           )}
-          <Textarea rows={1} className="min-h-11 md:min-h-10 md:py-2" aria-label="작업내용 직접 적기" disabled={off} value={draft.workDescription} onChange={(e) => patch({ workDescription: e.target.value })} placeholder="목록에 없으면 직접 적기" />
+          <Textarea rows={1} className="min-h-11 md:min-h-10 md:py-2" aria-label="작업내용 직접 입력" disabled={off} value={draft.workDescription} onChange={(e) => patch({ workDescription: e.target.value })} placeholder="목록에 없으면 직접 입력" />
         </Field>
         <Field label="작업유형" need={lacks("작업유형")}>
           <div className="flex flex-wrap gap-1.5">
@@ -407,7 +407,7 @@ function RiskCard({ risk: r, no, draft, patch, canWrite, need, onRemove }: { ris
         {canWrite && (
           <div className="ml-auto">
             <Popup label={`${r.label} 메뉴`} className="w-48" triggerClassName="grid size-11 place-content-center rounded-xl hover:bg-muted md:size-9" trigger={<Ellipsis className="size-5" />}>
-              {(close) => <button type="button" className={cn(MENU_ROW, "text-destructive")} onClick={() => { close(); onRemove(); }}>이 위험요인 빼기</button>}
+              {(close) => <button type="button" className={cn(MENU_ROW, "text-destructive")} onClick={() => { close(); onRemove(); }}>위험요인 삭제</button>}
             </Popup>
           </div>
         )}
@@ -422,7 +422,7 @@ function RiskCard({ risk: r, no, draft, patch, canWrite, need, onRemove }: { ris
       {free || text || !r.measures.length ? (
         <Textarea rows={2} className="min-h-16" autoFocus={free} aria-label={`${r.label} 직접 적을 대책`} disabled={!canWrite} placeholder="직접 적을 대책 (한 줄에 하나씩)" value={text} onChange={(e) => { setFree(true); patch({ customMeasures: { ...draft.customMeasures, [r.key]: e.target.value } }); }} />
       ) : (
-        canWrite && <button type="button" className={cn(LINK, "my-0 ml-0 text-foreground max-md:min-h-11")} onClick={() => setFree(true)}><Plus className="size-4" />직접 적기</button>
+        canWrite && <button type="button" className={cn(LINK, "my-0 ml-0 text-foreground max-md:min-h-11")} onClick={() => setFree(true)}><Plus className="size-4" />직접 입력</button>
       )}
     </section>
   );
