@@ -1,7 +1,7 @@
 /**
  * 화면 틀(2026-12-24 개편, 작업허가서와 같은 모양)
  * PC: 상단바(로고 | 위험성평가, 남은 시간, 새로고침, 계정) + 왼쪽 메뉴(접으면 아이콘만)
- * 휴대폰: 상단바(로고 | 화면 이름, 새로고침, ⋮) + 하단 메뉴 5개(할 일·평가·제보·고위험군·전체)
+ * 휴대폰: 상단바(로고 | 화면 이름, 새로고침, ⋮) + 하단 메뉴 5개(대시보드·평가·제보·고위험군·전체)
  */
 import * as React from "react";
 import {
@@ -15,12 +15,9 @@ import { SessionTimer, type Session } from "@/components/sessionTimer";
 import { Brand } from "@/components/brand";
 import { ShellContext, type DetailHead } from "@/components/pageHead";
 
-/** 대시보드(타일)·할 일(네모 체크) — 대시보드는 작업허가서 메뉴와 같은 그림 */
+/** 대시보드(타일) — 작업허가서 메뉴와 같은 그림. PC 메뉴와 휴대폰 하단 메뉴가 같이 쓴다 */
 const DashIcon = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="10" rx="1.6" /><rect x="14" y="3" width="7" height="5.5" rx="1.6" /><rect x="14" y="12" width="7" height="9" rx="1.6" /><rect x="3" y="16.5" width="7.5" height="4.5" rx="1.6" /></svg>
-);
-const TodoIcon = () => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="m8 12.3 2.8 2.8L16 9.6" /></svg>
 );
 
 export type ViewKey =
@@ -268,7 +265,7 @@ export function Shell({
 
         {!detail && (
           <nav aria-label="주 메뉴" className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center border-t bg-background px-2 pt-0.5 pb-[calc(2px+max(0px,env(safe-area-inset-bottom)-12px))] md:hidden">
-            {tab("dashboard", "할 일", <TodoIcon />, view === "dashboard")}
+            {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
             {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><Siren /></span>, inReport)}
             {tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
