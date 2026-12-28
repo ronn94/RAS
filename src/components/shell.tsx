@@ -149,7 +149,7 @@ function SideQr({ open }: { open: boolean }) {
   );
 }
 
-function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; secondary: NavItem[] }) {
+function SideNav({ view, onSelect, open, onToggle, secondary }: { view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; onToggle: () => void; secondary: NavItem[] }) {
   const item = (x: NavItem) => (
     <button
       key={x.key}
@@ -176,6 +176,10 @@ function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect:
         open ? "w-52" : "w-[60px]",
       )}
     >
+      {/* 접기 버튼 — 상단바가 아니라 메뉴 맨 위(work-permit과 같은 짜임). 폭 43px이면 접든 펴든 아래 아이콘들과 세로로 맞는다 */}
+      <button type="button" onClick={onToggle} aria-label={open ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={open} className="grid h-10 w-[43px] shrink-0 place-content-center rounded-[10px] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 [@media(max-height:820px)]:h-9 [&_svg]:size-5">
+        <Menu />
+      </button>
       <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         {NAV_GROUPS.map((g, i) => (
           <React.Fragment key={g.label}>
@@ -287,10 +291,7 @@ export function Shell({
   return (
     <ShellContext.Provider value={ctx}>
       <div className="min-h-svh">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center border-b bg-background pr-1.5 pl-4 md:px-3 [&>:nth-last-child(-n+3)]:ml-1 md:[&>:nth-last-child(-n+3)]:ml-2">
-          <button type="button" className={cn(ICON_BTN, "mr-1 max-md:hidden")} onClick={toggleNav} aria-label={navOpen ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={navOpen}>
-            <Menu />
-          </button>
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center border-b bg-background pr-1.5 pl-4 md:pr-3 [&>:nth-last-child(-n+3)]:ml-1 md:[&>:nth-last-child(-n+3)]:ml-2">
           {detail?.onBack ? (
             <button type="button" className={cn(ICON_BTN, "-ml-3 shrink-0 md:hidden")} onClick={detail.onBack} aria-label="뒤로">
               <ChevronLeft className="size-6!" />
@@ -321,7 +322,7 @@ export function Shell({
         </header>
 
         <div className="flex">
-          <SideNav view={view} onSelect={onSelect} open={navOpen} secondary={secondary} />
+          <SideNav view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
           <main ref={main} tabIndex={-1} data-slot="app-main" className="@container/main min-w-0 flex-1 outline-none">
             <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
               {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
