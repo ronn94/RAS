@@ -4,6 +4,7 @@
  * 휴대폰: 상단바(로고 | 화면 이름, 새로고침, ⋮) + 하단 메뉴 5개(대시보드·평가·제보·고위험군·전체)
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import {
   BadgeCheck, CalendarRange, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
   GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
@@ -78,6 +79,76 @@ const NAV_SECONDARY: NavItem[] = [
 type User = { name: string; role: string };
 const ROW = "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
+/** 왼쪽 메뉴 아래 '휴대폰으로 접속'(PC, 2026-12-28, 작업허가서와 같은 모양) — 누르면 버튼 옆에 큰 QR코드와 사용 순서가 열린다. 바깥을 누르거나 Esc면 닫힌다 */
+function SideQr({ open }: { open: boolean }) {
+  const btn = React.useRef<HTMLButtonElement>(null);
+  const pop = React.useRef<HTMLDivElement>(null);
+  const [at, setAt] = React.useState<{ left: number; bottom: number } | null>(null);
+  const shown = !!at;
+  React.useEffect(() => setAt(null), [open]);
+  React.useEffect(() => {
+    if (!shown) return;
+    const close = () => setAt(null);
+    const out = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!pop.current?.contains(t) && !btn.current?.contains(t)) close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      close();
+      btn.current?.focus();
+    };
+    document.addEventListener("pointerdown", out);
+    document.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", out);
+      document.removeEventListener("keydown", key);
+      window.removeEventListener("resize", close);
+    };
+  }, [shown]);
+  const toggle = () => {
+    if (at || !btn.current) return setAt(null);
+    const r = btn.current.getBoundingClientRect();
+    setAt({ left: r.right + 14, bottom: Math.max(12, window.innerHeight - r.bottom) });
+  };
+  return (
+    <>
+      <button
+        ref={btn}
+        type="button"
+        onClick={toggle}
+        aria-haspopup="dialog"
+        aria-expanded={shown}
+        aria-label="휴대폰으로 접속"
+        title={open ? undefined : "휴대폰으로 접속"}
+        className={cn(
+          "my-1.5 flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] font-bold whitespace-nowrap text-accent-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9 [@media(min-height:940px)]:h-11",
+          open ? "px-3" : "justify-center",
+          shown ? "bg-accent" : "bg-[#F0F5F4]",
+        )}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /><path d="M8.5 12h7" /></svg>
+        {open && "휴대폰으로 접속"}
+      </button>
+      {at && createPortal(
+        <div ref={pop} role="dialog" aria-label="휴대폰으로 접속" style={at} className="no-print fixed z-50 w-60 rounded-2xl border bg-background p-[18px] text-center text-foreground shadow-[0_12px_32px_rgba(30,39,45,.16)]">
+          <b className="text-base font-extrabold">휴대폰으로 접속</b>
+          <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="mx-auto my-3.5 size-[170px]" />
+          <ol className="grid gap-2 border-t pt-3.5 text-left text-sm">
+            {["휴대폰 카메라를 켭니다", "QR코드를 비춥니다", "화면에 뜬 주소를 누릅니다"].map((t, i) => (
+              <li key={t} className="flex items-center gap-2 whitespace-nowrap">
+                <span aria-hidden="true" className="size-5 shrink-0 rounded-full bg-accent text-center text-xs leading-5 font-bold text-accent-foreground">{i + 1}</span>{t}
+              </li>
+            ))}
+          </ol>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; secondary: NavItem[] }) {
   const item = (x: NavItem) => (
     <button
@@ -117,7 +188,7 @@ function SideNav({ view, onSelect, open, secondary }: { view: ViewKey; onSelect:
           </React.Fragment>
         ))}
       </div>
-      {open && <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="mb-2 ml-2 size-[76px] rounded-lg border bg-white [@media(max-height:820px)]:hidden" />}
+      <SideQr open={open} />
       {secondary.length > 0 && <div className="border-t pt-1.5">{secondary.map(item)}</div>}
     </nav>
   );
