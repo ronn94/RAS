@@ -40,7 +40,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { PhotoSlot, usePhotoUrl } from "@/components/photo";
-import { SignatureCanvas, signatureDataUrl } from "@/components/signature";
+import { SignatureCanvas, clearSignFailed, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { TrainingSheet } from "@/print/TrainingSheet";
 import {
   ASSESS_KINDS,
@@ -168,7 +168,9 @@ export function TrainingDetail({
   /** 서명은 즉시 서버에 남기고, 돌아온 문서로 화면의 사본도 맞춘다 */
   const applySign = async (attendeeId: string, image: string | null) => {
     const next = await signTraining(draft.id, attendeeId, image);
-    setDraft((d) => ({ ...d, attendees: next.attendees, updatedAt: next.updatedAt }));
+    // 서명 칸만 옮긴다 — 명단을 통째로 바꾸면 아직 저장하지 않은 참석자가 사라진다
+    const signed = new Map(next.attendees.map((a) => [a.id, a]));
+    setDraft((d) => ({ ...d, updatedAt: next.updatedAt, attendees: d.attendees.map((a) => { const s = signed.get(a.id); return s ? { ...a, sign: s.sign, signedAt: s.signedAt } : a; }) }));
   };
 
   return (
@@ -593,7 +595,7 @@ export function TrainingDetail({
                           disabled={!canSign}
                           hint={isNew ? "등록한 뒤에 서명할 수 있습니다" : undefined}
                           onOpen={() => setSignTarget(a)}
-                          onClear={() => void applySign(a.id, null)}
+                          onClear={() => void applySign(a.id, null).catch(clearSignFailed)}
                         />
                       </TD>
                       {canWrite && (
@@ -697,7 +699,7 @@ function SignCell({
         size="icon-sm"
         disabled={disabled}
         className="text-destructive hover:text-destructive"
-        onClick={onClear}
+        onClick={() => confirmClearSign() && onClear()}
         aria-label="서명 지우기"
       >
         <Trash2 className="size-3.5" />
@@ -739,7 +741,7 @@ function SignDialog({
   };
 
   return (
-    <Dialog open={!!attendee} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={!!attendee} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>{attendee?.name || "참석자"} 서명</DialogTitle>
       </DialogHeader>

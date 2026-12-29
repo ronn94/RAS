@@ -543,8 +543,8 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     setPriorityActions((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const saveTraining = React.useCallback(async (v: Training) => {
-    await db.putTraining(v);
+  const saveTraining = React.useCallback(async (draft: Training) => {
+    const v = await db.putTraining(draft); // 그새 받은 서명까지 담긴 서버 것을 쓴다
     setTrainings((prev) => {
       const next = prev.some((x) => x.id === v.id)
         ? prev.map((x) => (x.id === v.id ? { ...v, updatedAt: Date.now() } : x))
@@ -595,8 +595,8 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     setAnnualPlans((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const saveJobAssessment = React.useCallback(async (v: JobAssessment) => {
-    await db.putJobAssessment(v);
+  const saveJobAssessment = React.useCallback(async (draft: JobAssessment) => {
+    const v = await db.putJobAssessment(draft); // 그새 받은 서명까지 담긴 서버 것을 쓴다
     setJobAssessments((prev) => {
       const next = prev.some((x) => x.id === v.id)
         ? prev.map((x) => (x.id === v.id ? { ...v, updatedAt: Date.now() } : x))
@@ -623,8 +623,8 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
   }, []);
 
   /* ── 상시평가 ─────────────────────────────────────────── */
-  const saveRoutine = React.useCallback(async (v: RoutineDoc) => {
-    await db.putRoutine(v);
+  const saveRoutine = React.useCallback(async (draft: RoutineDoc) => {
+    const v = await db.putRoutine(draft); // 그새 받은 서명까지 담긴 서버 것을 쓴다
     setRoutines((prev) => {
       const i = prev.findIndex((x) => x.id === v.id);
       return i < 0 ? [v, ...prev] : prev.map((x) => (x.id === v.id ? v : x));

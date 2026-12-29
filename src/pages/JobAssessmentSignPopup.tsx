@@ -10,9 +10,10 @@
  * 갖춰져야 열린다 — approverSignEnabled가 그 규칙을 판단한다.
  */
 import * as React from "react";
-import { Eraser, PenLine, X } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
-import { SignatureCanvas, signatureDataUrl } from "@/components/signature";
+import { InlineSigner } from "@/components/signList";
+import { clearSignFailed } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { approverSignEnabled, type JobAssessment, type JobParticipant, type JobRow } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,7 @@ export function JobAssessmentSignPopup({
   const ownerRows = job.rows.filter((r) => r.owner.trim());
 
   return (
-    <Dialog open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
@@ -61,7 +62,7 @@ export function JobAssessmentSignPopup({
               await onSign("evaluator", dataUrl);
               setExpanded(null);
             }}
-            onClear={() => void onSign("evaluator", null)}
+            onClear={() => void onSign("evaluator", null).catch(clearSignFailed)}
           />
         </Section>
 
@@ -79,7 +80,7 @@ export function JobAssessmentSignPopup({
                   await onSign(p.id, dataUrl);
                   setExpanded(null);
                 }}
-                onClear={() => void onSign(p.id, null)}
+                onClear={() => void onSign(p.id, null).catch(clearSignFailed)}
               />
             ))
           )}
@@ -99,7 +100,7 @@ export function JobAssessmentSignPopup({
                   await onSign(p.id, dataUrl);
                   setExpanded(null);
                 }}
-                onClear={() => void onSign(p.id, null)}
+                onClear={() => void onSign(p.id, null).catch(clearSignFailed)}
               />
             ))
           )}
@@ -117,7 +118,7 @@ export function JobAssessmentSignPopup({
                   await onSign(`row:${r.id}`, dataUrl);
                   setExpanded(null);
                 }}
-                onClear={() => void onSign(`row:${r.id}`, null)}
+                onClear={() => void onSign(`row:${r.id}`, null).catch(clearSignFailed)}
               />
             ))}
           </Section>
@@ -136,7 +137,7 @@ export function JobAssessmentSignPopup({
               await onSign("approver", dataUrl);
               setExpanded(null);
             }}
-            onClear={() => void onSign("approver", null)}
+            onClear={() => void onSign("approver", null).catch(clearSignFailed)}
           />
         </Section>
       </div>
@@ -285,63 +286,6 @@ function SignRow({
           }
         />
       )}
-    </div>
-  );
-}
-
-/** 목록 줄 아래에 펼쳐지는 서명 캔버스 — 저장하면 접힌다 */
-function InlineSigner({
-  onSave,
-  onCancel,
-  onClear,
-}: {
-  onSave: (dataUrl: string) => Promise<void>;
-  onCancel: () => void;
-  onClear?: () => void;
-}) {
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const [busy, setBusy] = React.useState(false);
-
-  const eraseCanvas = () => {
-    const c = canvasRef.current;
-    const ctx = c?.getContext("2d");
-    if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
-  };
-
-  const save = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    setBusy(true);
-    try {
-      await onSave(signatureDataUrl(canvas));
-    } catch (e) {
-      alert(`서명을 저장하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="space-y-2 border-t border-border/60 px-3 py-2.5">
-      <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={eraseCanvas}>
-          <Eraser className="size-3.5" /> 지우기
-        </Button>
-        <div className="flex items-center gap-1.5">
-          {onClear && (
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onClear}>
-              <X className="size-3.5" /> 서명 삭제
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={onCancel}>
-            취소
-          </Button>
-          <Button size="sm" disabled={busy} onClick={() => void save()}>
-            {busy ? "저장 중…" : "저장"}
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }

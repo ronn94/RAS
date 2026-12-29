@@ -8,6 +8,7 @@
 import * as React from "react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { SignEmpty, SignRow } from "@/components/signList";
+import { clearSignFailed } from "@/components/signature";
 import { signedEducationAttendees, type Education } from "@/lib/routine";
 
 export function EducationSignPopup({
@@ -30,7 +31,7 @@ export function EducationSignPopup({
   const signed = signedEducationAttendees(education);
 
   return (
-    <Dialog open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
@@ -54,7 +55,7 @@ export function EducationSignPopup({
                 await onSign(a.id, dataUrl);
                 setExpanded(null);
               }}
-              onClear={() => void onSign(a.id, null)}
+              onClear={() => void onSign(a.id, null).catch(clearSignFailed)}
             />
           ))
         )}

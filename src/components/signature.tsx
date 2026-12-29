@@ -26,9 +26,14 @@ const H = 360;
 /** 그리는 칸 자체. 저장 방식이 다른 화면(회의·교육 실시서의 참석자 서명)도 이걸 그대로 쓴다 */
 export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasElement | null) => void }) {
   const ref = React.useRef<HTMLCanvasElement>(null);
-  const drawing = React.useRef(false);
+  /** 지금 획을 긋는 손가락(펜) 하나 — 손바닥이나 두 번째 손가락이 닿아도 획이 튀거나 끊기지 않는다 */
+  const drawing = React.useRef<number | null>(null);
   const last = React.useRef<{ x: number; y: number } | null>(null);
+  const ready = React.useRef(onReady);
+  ready.current = onReady;
 
+  // 준비는 칸이 열릴 때 **딱 한 번**만 한다. canvas.width를 다시 넣으면 그린 것이 모두 지워지는데,
+  // onReady를 의존성에 넣어 두었더니 화면이 다시 그려질 때마다(로그인 남은 시간이 바뀌는 1초마다) 서명이 지워졌다(2026-12-29)
   React.useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -43,9 +48,9 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#111";
     }
-    onReady(canvas);
-    return () => onReady(null);
-  }, [onReady]);
+    ready.current(canvas);
+    return () => ready.current(null);
+  }, []);
 
   /** 화면 좌표 → 캔버스 논리 좌표(W×H). 캔버스가 축소돼 보여도 그린 위치가 맞는다 */
   const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -54,6 +59,21 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
       x: ((e.clientX - rect.left) / rect.width) * W,
       y: ((e.clientY - rect.top) / rect.height) * H,
     };
+  };
+  const line = (canvas: HTMLCanvasElement, to: { x: number; y: number }) => {
+    const ctx = canvas.getContext("2d");
+    if (ctx && last.current) {
+      ctx.beginPath();
+      ctx.moveTo(last.current.x, last.current.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+    }
+    last.current = to;
+  };
+  const end = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (drawing.current !== e.pointerId) return;
+    drawing.current = null;
+    last.current = null;
   };
 
   // PC(마우스만 있는 기기)에서는 서명을 막는다(2026-11-29) — 휴대폰·태블릿에서만 서명
@@ -75,30 +95,18 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
       style={{ aspectRatio: `${W} / ${H}`, maxWidth: `calc((96dvh - 200px) * ${W / H})` }}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
+        if (drawing.current !== null && !e.isPrimary) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drawing.current = true;
+        drawing.current = e.pointerId;
         last.current = pos(e);
+        line(e.currentTarget, last.current); // 점만 찍어도 남는다
       }}
       onPointerMove={(e) => {
-        if (!drawing.current) return;
-        const ctx = e.currentTarget.getContext("2d");
-        const p = pos(e);
-        if (ctx && last.current) {
-          ctx.beginPath();
-          ctx.moveTo(last.current.x, last.current.y);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        }
-        last.current = p;
+        if (drawing.current === e.pointerId) line(e.currentTarget, pos(e));
       }}
-      onPointerUp={() => {
-        drawing.current = false;
-        last.current = null;
-      }}
-      onPointerLeave={() => {
-        drawing.current = false;
-        last.current = null;
-      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onLostPointerCapture={end}
     />
     {pcBlocked && (
       <div className="absolute inset-0 z-10 grid place-content-center gap-1 rounded-xl bg-background/95 text-center ring-1 ring-foreground/10" onPointerDown={(e) => e.preventDefault()}>
@@ -110,11 +118,10 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
   );
 }
 
-/** 캔버스를 PNG data URL로 굳힌다 — 서버가 R2에 바로 넣을 수 있는 형태 */
 /**
  * 획이 있는 부분만 남기고 빈 여백을 잘라낸 캔버스를 돌려준다.
  * 인쇄 칸은 이미지를 object-contain으로 맞추므로, 여백째 저장하면 칸이 클수록 서명이 작게 찍힌다.
- * 아무것도 그리지 않았으면 원본을 그대로 돌려준다.
+ * 아무것도 그리지 않았으면 오류를 낸다 — 빈 그림이 '서명 완료'로 저장되지 않게.
  */
 export function trimSignature(canvas: HTMLCanvasElement): HTMLCanvasElement {
   const ctx = canvas.getContext("2d");
@@ -132,7 +139,7 @@ export function trimSignature(canvas: HTMLCanvasElement): HTMLCanvasElement {
       }
     }
   }
-  if (right < 0) return canvas;
+  if (right < 0) throw new Error("서명을 먼저 해 주세요.");
   const pad = Math.round(6 * (window.devicePixelRatio || 1));
   left = Math.max(0, left - pad);
   top = Math.max(0, top - pad);
@@ -147,6 +154,11 @@ export function trimSignature(canvas: HTMLCanvasElement): HTMLCanvasElement {
 
 /** PC에서는 서명을 저장하지 않는다(2026-11-29) — 빈 서명이 저장되지 않게 */
 export const isPcSign = () => typeof window !== "undefined" && !window.matchMedia("(any-pointer: coarse)").matches;
+/** 받은 서명을 지우기 전에 꼭 묻는다 — '지우기'(다시 쓰기)와 헷갈려 누르거나 스쳐 눌러 서명이 사라지지 않게 */
+export const confirmClearSign = () => confirm("저장된 서명을 삭제할까요?");
+export const clearSignFailed = (e: unknown) => alert(`서명을 삭제하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
+
+/** 캔버스를 PNG data URL로 굳힌다 — 서버가 R2에 바로 넣을 수 있는 형태 */
 export function signatureDataUrl(canvas: HTMLCanvasElement): string {
   if (isPcSign()) throw new Error("모바일에서 서명하세요.");
   return trimSignature(canvas).toDataURL("image/png");
@@ -190,8 +202,9 @@ export function SignatureField({
       const blob = await new Promise<Blob | null>((resolve) => trimSignature(canvas).toBlob(resolve, "image/png"));
       if (!blob) throw new Error("서명을 이미지로 만들지 못했습니다");
       const id = await uploadPhoto(blob);
-      if (signId) await deletePhoto(signId); // 다시 서명하면 옛 이미지는 지운다
       onChange(id);
+      // 다시 서명하면 옛 이미지는 지운다 — 정리일 뿐이라 실패해도 방금 받은 서명은 그대로 둔다
+      if (signId) void deletePhoto(signId).catch(() => {});
       setOpen(false);
     } catch (e) {
       alert(`서명을 저장하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
@@ -229,9 +242,10 @@ export function SignatureField({
               size="icon-xs"
               disabled={disabled}
               className="text-destructive hover:text-destructive"
-              onClick={async () => {
-                await deletePhoto(signId);
+              onClick={() => {
+                if (!confirmClearSign()) return;
                 onChange(undefined);
+                void deletePhoto(signId).catch(() => {});
               }}
               aria-label={`${label} 서명 삭제`}
             >
@@ -262,7 +276,7 @@ export function SignatureField({
       </button>
 
       {/* 팝업 전체에 걸어 둔다 — 캔버스를 살짝 벗어나 눌러도 선택·돋보기가 뜨지 않게 */}
-      <Dialog open={open} onClose={() => setOpen(false)} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+      <Dialog keepOpen open={open} onClose={() => setOpen(false)} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
         <DialogHeader>
           <DialogTitle>{label.endsWith("서명") ? label : `${label} 서명`}</DialogTitle>
         </DialogHeader>

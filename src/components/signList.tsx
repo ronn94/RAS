@@ -7,7 +7,7 @@
 import * as React from "react";
 import { Eraser, PenLine, X } from "lucide-react";
 import { Button } from "@/components/ui";
-import { SignatureCanvas, signatureDataUrl } from "@/components/signature";
+import { SignatureCanvas, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { cn } from "@/lib/utils";
 
@@ -125,7 +125,7 @@ export function InlineSigner({
         </Button>
         <div className="flex items-center gap-1.5">
           {onClear && (
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={onClear}>
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => confirmClearSign() && onClear()}>
               <X className="size-3.5" /> 서명 삭제
             </Button>
           )}

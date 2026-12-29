@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { InlineSigner } from "@/components/signList";
+import { clearSignFailed } from "@/components/signature";
 import { cn } from "@/lib/utils";
 
 export type SignSlot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
@@ -181,7 +182,7 @@ export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; o
   const [askedName, setAskedName] = React.useState("");
   React.useEffect(() => setAskedName(""), [slot]);
   return (
-    <Dialog open={!!slot} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={!!slot} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>{slot ? `${slot.label} 서명` : "서명"}</DialogTitle>
       </DialogHeader>
@@ -202,7 +203,7 @@ export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; o
           onClear={
             slot.signed
               ? () => {
-                  void onSign(slot.target, null);
+                  void onSign(slot.target, null).catch(clearSignFailed);
                   onClose();
                 }
               : undefined

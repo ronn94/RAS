@@ -226,11 +226,14 @@ export function Dialog({
   onClose,
   children,
   className,
+  keepOpen,
 }: {
   open: boolean;
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
+  /** 바깥을 눌러도 닫지 않는다 — 서명 창에서 손이 칸을 벗어나 닿으면 그리던 서명이 사라진다 */
+  keepOpen?: boolean;
 }) {
   React.useEffect(() => {
     if (!open) return;
@@ -241,7 +244,7 @@ export function Dialog({
 
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 isolate z-50 m-0! bg-black/45" onMouseDown={onClose}>
+    <div className="no-print fixed inset-0 isolate z-50 m-0! bg-black/45" onMouseDown={keepOpen ? undefined : onClose}>
       <div
         role="dialog"
         aria-modal="true"

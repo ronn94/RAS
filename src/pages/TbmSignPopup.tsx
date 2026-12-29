@@ -9,6 +9,7 @@
 import * as React from "react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { SignEmpty, SignRow, SignSection } from "@/components/signList";
+import { clearSignFailed } from "@/components/signature";
 import type { Tbm, TbmParticipant } from "@/lib/routine";
 
 export function TbmSignPopup({
@@ -44,12 +45,12 @@ export function TbmSignPopup({
         await onSign(p.id, dataUrl);
         setExpanded(null);
       }}
-      onClear={() => void onSign(p.id, null)}
+      onClear={() => void onSign(p.id, null).catch(clearSignFailed)}
     />
   );
 
   return (
-    <Dialog open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={open} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
@@ -67,7 +68,7 @@ export function TbmSignPopup({
               await onSign("leader", dataUrl);
               setExpanded(null);
             }}
-            onClear={() => void onSign("leader", null)}
+            onClear={() => void onSign("leader", null).catch(clearSignFailed)}
           />
         </SignSection>
 

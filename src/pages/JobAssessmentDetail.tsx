@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Select, Textarea } from "@/components/ui";
 import { ApproverSelect } from "@/components/approver";
-import { SignatureCanvas, signatureDataUrl } from "@/components/signature";
+import { SignatureCanvas, clearSignFailed, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { Popup } from "@/components/shell";
 import { BlankLine, CARD, CheckLine, Field, LINK, MENU_ROW, Need, RAIL_ADD, SheetView, StaffPicker, StepRail, Toggle, Totals, WriteFoot, WriteHead, chip, toggleIn } from "@/components/writeSteps";
@@ -300,7 +300,9 @@ export function JobAssessmentDetail({
   /** 서명은 즉시 서버에 남기고 돌아온 문서로 화면 사본도 맞춘다 */
   const applySign = async (participantId: string, image: string | null) => {
     const next = await signJobAssessment(draft.id, participantId, image);
-    setDraft((d) => ({ ...d, participants: next.participants, updatedAt: next.updatedAt }));
+    // 서명 칸만 옮긴다 — 명단을 통째로 바꾸면 아직 저장하지 않은 참여자가 사라진다
+    const signed = new Map(next.participants.map((p) => [p.id, p]));
+    setDraft((d) => ({ ...d, updatedAt: next.updatedAt, participants: d.participants.map((p) => { const s = signed.get(p.id); return s ? { ...p, sign: s.sign, signedAt: s.signedAt } : p; }) }));
   };
 
   /** 담당자 후보 — 이 작업의 참여자 */
@@ -369,7 +371,7 @@ export function JobAssessmentDetail({
             deselectAllStaff={deselectAllStaff}
             patchParticipant={patchParticipant}
             onSign={setSignTarget}
-            onClearSign={(id) => void applySign(id, null)}
+            onClearSign={(id) => void applySign(id, null).catch(clearSignFailed)}
           />
         )}
         {step === 3 && (
@@ -1002,7 +1004,7 @@ function SignCell({
         size="icon-sm"
         disabled={disabled}
         className="text-destructive hover:text-destructive"
-        onClick={onClear}
+        onClick={() => confirmClearSign() && onClear()}
         aria-label="서명 지우기"
       >
         <Trash2 className="size-3.5" />
@@ -1043,7 +1045,7 @@ function SignDialog({
   };
 
   return (
-    <Dialog open={!!participant} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
+    <Dialog keepOpen open={!!participant} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>{participant?.name || "참여자"} 서명</DialogTitle>
       </DialogHeader>
