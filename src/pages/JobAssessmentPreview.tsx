@@ -50,7 +50,7 @@ export function JobAssessmentPreview({
   /** PC 2열 — 목록 옆 칸에 맞춘 모양으로 그린다 */
   split?: SplitMenu;
 }) {
-  const { signJobAssessment, saveJobAssessment, identity } = useStore();
+  const { signJobAssessment, identity } = useStore();
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<SummaryTab>("summary");
   useDetailHead(undefined, onBack, !!split);
@@ -60,9 +60,7 @@ export function JobAssessmentPreview({
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!job.locked || identity.role === "admin");
 
-  const onSign = async (target: string, image: string | null, name?: string) => {
-    // '미정' 자리 — 이름을 먼저 채워 저장한 뒤 서명한다
-    if (name) await saveJobAssessment({ ...job, participants: job.participants.map((p) => (p.id === target ? { ...p, name, undecided: false } : p)) });
+  const onSign = async (target: string, image: string | null) => {
     await signJobAssessment(job.id, target, image);
   };
 

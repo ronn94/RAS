@@ -5,12 +5,12 @@ import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { cn } from "@/lib/utils";
 
-export type SignSlot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
+export type SignSlot = { target: string; sec: string; label: string; signed: boolean };
 
 /** 이 칸의 서명 창을 열 수 없는 까닭 — 이미 받은 서명은 지울 수 있는 사람(본인·관리자)에게도 열린다 */
 export function cannotOpen(s: SignSlot, guard: SignGuard): string | null {
   if (s.signed) return guard.clear(s.target) && guard.refuse(s.target);
-  return s.askName ? null : guard.refuse(s.target);
+  return guard.refuse(s.target);
 }
 
 /**
@@ -29,8 +29,7 @@ export function SignablePreview({
 }: {
   children: React.ReactNode;
   canSign: boolean;
-  /** name: '미정' 자리에서 받은 이름(있을 때만) — 저장하는 쪽이 이름을 먼저 채운 뒤 서명한다 */
-  onSign: (target: string, image: string | null, name?: string) => Promise<void>;
+  onSign: (target: string, image: string | null) => Promise<void>;
   /** 본인 칸에만 서명하게 하는 규칙 */
   guard: SignGuard;
   /** 문서 내용이 바뀌면 서명 현황을 다시 읽는다 */
@@ -53,7 +52,6 @@ export function SignablePreview({
           sec: x.dataset.signSec || "",
           label: x.dataset.signLabel || "",
           signed: x.dataset.signed === "1",
-          askName: x.dataset.signAskName === "1",
         })),
       );
     read();
@@ -124,7 +122,7 @@ export function SignablePreview({
                   <b className="block truncate text-sm leading-snug">{s.label || "이름 없음"}</b>
                   <span className="block truncate text-xs text-muted-foreground">{s.sec}</span>
                 </span>
-                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : s.askName || !guard.refuse(s.target) ? "서명" : "서명 전"}</b>
+                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : !guard.refuse(s.target) ? "서명" : "서명 전"}</b>
               </button>
             ))}
           </aside>
@@ -185,31 +183,19 @@ export function SignablePreview({
 }
 
 /** 서명 창 — 완성본 미리보기와 휴대폰 요약본이 함께 쓴다 */
-export function SignDialog({ slot, guard, onClose, onSign }: { slot: SignSlot | null; guard: SignGuard; onClose: () => void; onSign: (target: string, image: string | null, name?: string) => Promise<void> }) {
-  const [askedName, setAskedName] = React.useState("");
-  // 우리 직원의 미정 자리는 본인만 채울 수 있어 내 이름을 미리 적어 둔다
-  React.useEffect(() => setAskedName(slot?.askName && !guard.external(slot.target) ? guard.me : ""), [slot]); // eslint-disable-line react-hooks/exhaustive-deps
+export function SignDialog({ slot, guard, onClose, onSign }: { slot: SignSlot | null; guard: SignGuard; onClose: () => void; onSign: (target: string, image: string | null) => Promise<void> }) {
   return (
     <Dialog keepOpen open={!!slot} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
         <DialogTitle>{slot ? `${slot.label} 서명` : "서명"}</DialogTitle>
       </DialogHeader>
-      {slot?.askName && (
-        <label className="grid gap-1 text-sm">
-          <span className="text-muted-foreground">'미정' 자리입니다. 서명할 사람의 이름을 적어 주세요.</span>
-          <input className="h-11 rounded-xl border border-input bg-transparent px-3 md:h-9" value={askedName} onChange={(e) => setAskedName(e.target.value)} placeholder="이름" autoFocus />
-        </label>
-      )}
       {slot && (
         <InlineSigner
-          locked={slot.askName ? null : guard.refuse(slot.target)}
-          who={slot.askName ? askedName : slot.label}
+          locked={guard.refuse(slot.target)}
+          who={slot.label}
           onCancel={onClose}
           onSave={async (dataUrl) => {
-            if (slot.askName && !askedName.trim()) throw new Error("이름을 먼저 적어 주세요.");
-            const why = slot.askName ? guard.refuse(slot.target, askedName.trim()) : null;
-            if (why) throw new Error(why);
-            await onSign(slot.target, dataUrl, slot.askName ? askedName.trim() : undefined);
+            await onSign(slot.target, dataUrl);
             onClose();
           }}
           onClear={

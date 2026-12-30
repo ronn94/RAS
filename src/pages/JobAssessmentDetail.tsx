@@ -313,7 +313,7 @@ export function JobAssessmentDetail({
   };
 
   /** 담당자 후보 — 이 작업의 참여자 */
-  const people = [...new Set([draft.evaluator, ...draft.participants.filter((p) => !p.undecided).map((p) => p.name)].map((n) => n.trim()).filter(Boolean))];
+  const people = [...new Set([draft.evaluator, ...draft.participants.map((p) => p.name)].map((n) => n.trim()).filter(Boolean))];
 
   const title = draft.content || (isNew ? "새 작업 위험성평가" : "작업 위험성평가");
   const saveButton = canWrite && (
@@ -714,15 +714,13 @@ function StepPeople({
               <li key={p.id} className="flex min-h-14 items-center gap-2 py-1.5">
                 {p.external && <span className="shrink-0 rounded-full bg-[#e3eeff] px-2 py-0.5 text-xs font-bold text-[#1d46b8]">외부</span>}
                 <div className="min-w-0 flex-1">
-                  {/* '미정'은 아직 누가 올지 모를 때 쓴다 */}
-                  {p.undecided ? <span className="text-muted-foreground">미정</span> : canWrite && (p.external || !staff.includes(p.name.trim())) ? <Input aria-label="성명" value={p.name} onChange={(e) => patchParticipant(p.id, { name: e.target.value })} placeholder="성명" /> : <b className="block truncate text-[15px]">{p.name || "이름 없음"}</b>}
+                  {canWrite && (p.external || !staff.includes(p.name.trim())) ? <Input aria-label="성명" value={p.name} onChange={(e) => patchParticipant(p.id, { name: e.target.value })} placeholder="성명" /> : <b className="block truncate text-[15px]">{p.name || "이름 없음"}</b>}
                 </div>
-                {!isNew && <div className="w-24 shrink-0"><SignCell participant={p} disabled={!canSign || p.undecided} hint={p.undecided ? "'미정'인 자리에는 서명할 수 없습니다" : undefined} onOpen={() => onSign(p)} onClear={() => onClearSign(p.id)} /></div>}
+                {!isNew && <div className="w-24 shrink-0"><SignCell participant={p} disabled={!canSign} onOpen={() => onSign(p)} onClear={() => onClearSign(p.id)} /></div>}
                 {canWrite && (
                   <Popup label={`${p.name || "참여자"} 메뉴`} className="w-44" triggerClassName="grid size-10 place-content-center rounded-xl hover:bg-muted" trigger={<Ellipsis className="size-5" />}>
                     {(close) => (
                       <>
-                        <button type="button" className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] hover:bg-muted" onClick={() => { close(); patchParticipant(p.id, { undecided: !p.undecided }); }}>{p.undecided ? "이름 입력" : "미정으로 변경"}</button>
                         <button
                           type="button"
                           className="flex h-11 w-full items-center rounded-lg px-3 text-[15px] text-destructive hover:bg-muted"

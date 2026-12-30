@@ -19,7 +19,7 @@ export function jobOwner(v: JobAssessment, target: string): SignOwner | null {
     return r ? { name: r.owner, external: false } : null;
   }
   const p = v.participants.find((x) => x.id === target);
-  return p ? { name: p.undecided ? "" : p.name, external: !!p.external } : null;
+  return p ? { name: p.name, external: !!p.external } : null;
 }
 export function routineOwner(v: RoutineDoc, target: string): SignOwner | null {
   if (isEducation(v)) {

@@ -16,8 +16,8 @@ export type SummarySlot = SignSlot & { name: string; role: string; sign?: string
 export type SummaryTab = "summary" | "sheet";
 export const SUMMARY_CARD = "rounded-2xl border bg-card px-4";
 
-export const makeSlot = (target: string, role: string, name: string, sign?: string, askName = false): SummarySlot => ({
-  target, role, sign, askName, sec: role, signed: !!sign, name: name.trim(), label: name.trim() || role,
+export const makeSlot = (target: string, role: string, name: string, sign?: string): SummarySlot => ({
+  target, role, sign, sec: role, signed: !!sign, name: name.trim(), label: name.trim() || role,
 });
 
 export function PhoneDocHead({ title, meta, chip, locked, tab, onTab }: { title: string; meta: string; chip?: React.ReactNode; locked?: boolean; tab: SummaryTab; onTab: (v: SummaryTab) => void }) {
@@ -61,7 +61,7 @@ export function SignCard({ slots, canSign, onSign, guard }: {
   const done = slots.filter((s) => s.signed);
   const pick = (s: SummarySlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
-    if (!s.name && !s.askName) return alert(`${s.role} 이름이 비어 있습니다. '수정'에서 이름부터 적어 주세요.`);
+    if (!s.name) return alert(`${s.role} 이름이 비어 있습니다. '수정'에서 이름부터 적어 주세요.`);
     const why = cannotOpen(s, guard);
     if (why) return alert(why);
     setOpen(s);
@@ -75,7 +75,7 @@ export function SignCard({ slots, canSign, onSign, guard }: {
             {done.length} / {slots.length}
           </span>
         </div>
-        {left.map((s) => <SignLine key={s.target} s={s} todo={canSign && (s.askName || (!!s.name && !guard.refuse(s.target)))} onPick={pick} />)}
+        {left.map((s) => <SignLine key={s.target} s={s} todo={canSign && !!s.name && !guard.refuse(s.target)} onPick={pick} />)}
         {done.length > 0 && (
           <button type="button" aria-expanded={showDone} onClick={() => setShowDone((v) => !v)} className={cn("flex min-h-13 w-full items-center gap-3 text-left", left.length > 0 && "mt-1 border-t")}>
             <Dot on />
@@ -84,7 +84,7 @@ export function SignCard({ slots, canSign, onSign, guard }: {
             <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", showDone && "rotate-180")} />
           </button>
         )}
-        {showDone && done.map((s) => <SignLine key={s.target} s={s} todo={canSign && (s.askName || (!!s.name && !guard.refuse(s.target)))} onPick={pick} />)}
+        {showDone && done.map((s) => <SignLine key={s.target} s={s} todo={canSign && !!s.name && !guard.refuse(s.target)} onPick={pick} />)}
       </section>
       <SignDialog slot={open} guard={guard} onClose={() => setOpen(null)} onSign={onSign} />
     </>
@@ -121,7 +121,7 @@ function SignLine({ s, todo, onPick }: { s: SummarySlot; /** 지금 이 화면�
     <button type="button" onClick={() => onPick(s)} className="flex min-h-14 w-full items-center gap-3 text-left">
       <Dot on={s.signed} />
       <span className="min-w-0 flex-1">
-        <span className="block leading-snug font-bold break-keep wrap-anywhere">{s.name || (s.askName ? "미정" : "이름 없음")}</span>
+        <span className="block leading-snug font-bold break-keep wrap-anywhere">{s.name || "이름 없음"}</span>
         <span className="block text-sm leading-snug break-keep wrap-anywhere text-muted-foreground">{s.role}</span>
       </span>
       {s.signed ? url && <img src={url} alt="서명" className="h-8 w-16 shrink-0 object-contain" /> : todo ? <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground">서명</span> : <span className="shrink-0 text-sm font-medium text-muted-foreground">서명 전</span>}

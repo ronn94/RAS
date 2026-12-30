@@ -67,7 +67,7 @@ const jobUnsigned = (v: JobAssessment) =>
   unsignedPeople([
     { name: v.evaluator, sign: v.evaluatorSign },
     { name: v.approvedBy, sign: v.approvedBySign },
-    ...v.participants.map((p) => ({ name: p.undecided ? "" : p.name, sign: p.sign })),
+    ...v.participants.map((p) => ({ name: p.name, sign: p.sign })),
     ...v.rows.filter((r) => r.owner.trim()).map((r) => ({ name: r.owner, sign: r.ownerSign })),
   ]);
 

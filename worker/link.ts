@@ -57,9 +57,9 @@ const title = (d: JobAssessment) => d.content || [d.mainCategory, d.subCategory,
 const summary = async (d: JobAssessment) => ({
   id: d.id, title: title(d), date: d.date, team: d.team, category: [d.mainCategory, d.subCategory, d.detailCategory].filter(Boolean).join(" · "),
   evaluator: d.evaluator, evaluated: !!d.evaluatorSign, approved: !!d.approvedBySign, locked: !!d.locked && !(d.autoLocked && !handSignaturesComplete(d)), version: await version(d), render_version: await renderVersion(d),
-  external: d.participants.filter((p) => p.external).map((p) => ({ name: p.undecided ? "" : p.name, signed: !!p.sign, undecided: !!p.undecided })),
+  external: d.participants.filter((p) => p.external).map((p) => ({ name: p.name, signed: !!p.sign })),
   // 지정된 내부 참여자(구성원) — BP 내 서명함에서 본인 칸에 서명할 수 있게(2026-11-30). 이름 있는 칸만
-  internal: d.participants.filter((p) => !p.external && !p.undecided && p.name.trim()).map((p) => ({ name: p.name.trim(), signed: !!p.sign })),
+  internal: d.participants.filter((p) => !p.external && p.name.trim()).map((p) => ({ name: p.name.trim(), signed: !!p.sign })),
 });
 
 export async function linkRoutes(c: C) {
@@ -117,8 +117,8 @@ export async function linkRoutes(c: C) {
       if (d.autoLocked && !handSignaturesComplete(d)) { d.locked = false; d.autoLocked = false; }
       if (d.locked) return c.json({ error: "잠긴(서명 완료된) 작업평가라 서명을 더 받을 수 없습니다." }, 409);
       // 지정된 내부 참여자(구성원) 본인 칸이면 그 칸에 서명한다(2026-11-30, BP 내 서명함). 외부 명단에 같은 이름이 있으면 외부가 먼저
-      const mine = d.participants.find((x) => !x.external && !x.undecided && x.name.trim() === name);
-      if (mine && !d.participants.some((x) => x.external && !x.undecided && x.name.trim() === name)) {
+      const mine = d.participants.find((x) => !x.external && x.name.trim() === name);
+      if (mine && !d.participants.some((x) => x.external && x.name.trim() === name)) {
         const previous = mine.sign;
         mine.sign = signId; mine.signedAt = Date.now();
         if (handSignaturesComplete(d)) { d.locked = true; d.autoLocked = true; }
@@ -133,18 +133,16 @@ export async function linkRoutes(c: C) {
         raw = again.data;
         continue;
       }
-      // 외부 참여자만 — 누른 칸(target) → 같은 이름 → 비어 있는 '미정' 칸 → 새 줄 순서로 찾는다
+      // 외부 참여자만 — 누른 칸(target) → 같은 이름 → 이름이 비어 있는 칸 → 새 줄 순서로 찾는다
       const ext = d.participants.filter((x) => x.external);
       let p: JobParticipant | undefined = body.target ? ext.find((x) => x.id === body.target) : undefined;
-      if (p && !p.undecided && p.name.trim() && p.name.trim() !== name) p = undefined;
-      // 미정 칸·새 칸을 눌렀으면 어느 칸을 눌렀든 등록된 미정 칸을 앞에서부터 차례로 채운다
-      if (p?.undecided) p = undefined;
+      if (p && p.name.trim() && p.name.trim() !== name) p = undefined;
       // 이미 다른 사람 서명이 들어간 칸은 건너뛴다(동시에 같은 칸을 누른 경우)
       if (p && p.sign && p.name.trim() !== name) p = undefined;
-      p ??= ext.find((x) => !x.undecided && x.name.trim() === name) ?? ext.find((x) => x.undecided && !x.sign);
+      p ??= ext.find((x) => x.name.trim() === name) ?? ext.find((x) => !x.name.trim() && !x.sign);
       let added = false;
-      if (!p) { p = { id: crypto.randomUUID(), name, external: true, undecided: false }; d.participants.push(p); added = true; }
-      if (p.undecided || !p.name.trim()) { p.name = name; p.undecided = false; }
+      if (!p) { p = { id: crypto.randomUUID(), name, external: true }; d.participants.push(p); added = true; }
+      if (!p.name.trim()) p.name = name;
       const previous = p.sign;
       p.sign = signId; p.signedAt = Date.now();
       // 서명이 다 모이면 저절로 잠근다(worker/index.ts applyAutoLock과 같은 규칙)

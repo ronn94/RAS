@@ -187,9 +187,8 @@ function ParticipantRow({
     <SignRow
       guard={guard}
       target={p.id}
-      name={p.undecided ? "" : p.name}
-      emptyHint={p.undecided ? "아직 '미정'이라 이름이 없어 서명할 수 없습니다" : "이름이 비어 있습니다"}
-      disabled={p.undecided}
+      name={p.name}
+      emptyHint="이름이 비어 있습니다"
       sign={p.sign}
       expanded={expanded}
       onToggle={onToggle}

@@ -141,8 +141,6 @@ export type JobParticipant = {
   name: string;
   /** true면 용역업체 직원 */
   external: boolean;
-  /** 아직 누가 올지 모를 때 — 원본의 '미정' 토글 */
-  undecided: boolean;
   /** 손 서명 이미지 id (R2) — 실시서·공람표와 같은 방식으로 게스트가 직접 남긴다 */
   sign?: string;
   signedAt?: number;
@@ -239,7 +237,7 @@ export function emptyJobRow(kind: JobRow["kind"] = "normal"): JobRow {
 }
 
 export function emptyJobParticipant(external = false, name = ""): JobParticipant {
-  return { id: crypto.randomUUID(), name, external, undecided: false };
+  return { id: crypto.randomUUID(), name, external };
 }
 
 export function emptyJobAssessment(defaults: {
@@ -289,24 +287,19 @@ export function overLimitCount(v: JobAssessment, threshold: number): number {
 /** 서명을 받은 참여자 수 */
 export const signedParticipants = (v: JobAssessment) => v.participants.filter((x) => x.sign).length;
 
-/** '미정' 자리는 아직 이름이 없어 서명 자체가 불가능하므로 완료 여부를 따질 때는 뺀다 */
-const signable = (list: JobParticipant[]) => list.filter((p) => !p.undecided);
-
-/** 그 구분(내부·외부)에 서명 가능한 사람이 없거나(=0명이거나 전부 미정), 있다면 전원 서명했는가 */
+/** 그 구분(내부·외부)에 사람이 없거나, 있다면 전원 서명했는가 */
 export function sectionAllSigned(list: JobParticipant[]): boolean {
-  const s = signable(list);
-  return s.length === 0 || s.every((p) => !!p.sign);
+  return list.length === 0 || list.every((p) => !!p.sign);
 }
 
-/** 그 구분에 서명 가능한 사람이 없거나, 있다면 최소 1명이라도 서명했는가 */
+/** 그 구분에 사람이 없거나, 있다면 최소 1명이라도 서명했는가 */
 export function sectionAnySigned(list: JobParticipant[]): boolean {
-  const s = signable(list);
-  return s.length === 0 || s.some((p) => !!p.sign);
+  return list.length === 0 || list.some((p) => !!p.sign);
 }
 
 /**
  * 자동 잠금 기준 — 손 서명이 다 들어왔는가.
- * 평가자, 승인자, 담당자, 내부·외부 참여자(미정 없음) 전원이 서명하면 참이다.
+ * 평가자, 승인자, 담당자, 내부·외부 참여자 전원이 서명하면 참이다.
  * (2026-11-18부터 승인자 서명도 포함 — 승인자까지 서명해야 잠긴다)
  */
 export function handSignaturesComplete(v: JobAssessment): boolean {
@@ -320,8 +313,6 @@ export function jobFullySigned(v: JobAssessment): boolean {
   if (!v.evaluatorSign) return false;
   // 승인자 서명까지 다 모여야 한다(2026-11-18 변경 — 예전엔 승인자는 빼고 잠갔다)
   if (!v.approvedBySign) return false;
-  // '미정' 칸이 남아 있으면 아직 서명받을 사람이 있다(2026-11-14)
-  if (v.participants.some((p) => p.undecided)) return false;
   // 담당자(이름이 있는 세부내역 행)의 서명도 다 모여야 한다
   if (v.rows.some((r) => r.owner.trim() && !r.ownerSign)) return false;
   const internal = v.participants.filter((p) => !p.external);

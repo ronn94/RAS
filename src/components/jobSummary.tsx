@@ -18,10 +18,7 @@ const MORE = "-my-2 flex min-h-11 items-center gap-1 text-sm font-bold text-acce
 function slotsOf(job: JobAssessment): SummarySlot[] {
   const make = makeSlot;
   const people = (external: boolean, role: string) =>
-    job.participants.filter((p) => !!p.external === external).map((p) => {
-      const name = p.undecided ? "" : p.name;
-      return make(p.id, role, name, p.sign, !name.trim());
-    });
+    job.participants.filter((p) => !!p.external === external).map((p) => make(p.id, role, p.name, p.sign));
   return [
     make("evaluator", "평가자", job.evaluator, job.evaluatorSign),
     ...people(false, "내부 참여자"),
@@ -39,7 +36,7 @@ export function JobSummary({
 }: {
   job: JobAssessment;
   canSign: boolean;
-  onSign: (target: string, image: string | null, name?: string) => Promise<void>;
+  onSign: (target: string, image: string | null) => Promise<void>;
   guard: SignGuard;
 }) {
   const internal = job.participants.filter((p) => !p.external).length;

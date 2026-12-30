@@ -24,7 +24,7 @@ export function findMySigns(name: string, d: { jobs: JobAssessment[]; routines: 
   for (const v of d.jobs) {
     const slots: MySlot[] = [];
     if (mine(v.evaluator, v.evaluatorSign)) slots.push({ target: "evaluator", label: "평가자" });
-    for (const p of v.participants) if (!p.undecided && mine(p.name, p.sign)) slots.push({ target: p.id, label: "참여자" });
+    for (const p of v.participants) if (mine(p.name, p.sign)) slots.push({ target: p.id, label: "참여자" });
     for (const r of v.rows) if (mine(r.owner, r.ownerSign)) slots.push({ target: `row:${r.id}`, label: "담당자" });
     if (mine(v.approvedBy, v.approvedBySign)) slots.push({ target: "approver", label: "승인자" });
     const work = [v.mainCategory, v.subCategory, v.detailCategory].filter(Boolean).join(" · ");
