@@ -6,8 +6,7 @@
  * 순서로 한 화면에 모아 보여주고, 이름을 누르면 그 자리에서 서명 캔버스가 펼쳐진다
  * (참여자 단계의 개별 서명 다이얼로그와 달리 팝업 하나 안에서 목록과 서명을 오간다).
  *
- * 승인자는 설정(작업평가 서명 규칙)에 따라 평가자·내부·외부 서명이 어느 정도
- * 갖춰져야 열린다 — approverSignEnabled가 그 규칙을 판단한다.
+ * 승인자는 다른 서명을 기다리지 않고 언제든 서명한다(2026-12-30, 평가자 먼저 규칙을 없앴다).
  */
 import * as React from "react";
 import { PenLine } from "lucide-react";
@@ -16,7 +15,7 @@ import { SIGN_RULE, type SignGuard } from "@/components/signGuard";
 import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
-import { approverSignEnabled, type JobAssessment, type JobParticipant, type JobRow } from "@/lib/jobAssessment";
+import type { JobAssessment, JobParticipant, JobRow } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
 
 export function JobAssessmentSignPopup({
@@ -24,14 +23,12 @@ export function JobAssessmentSignPopup({
   guard,
   open,
   onClose,
-  approverRequireAll,
   onSign,
 }: {
   job: JobAssessment;
   guard: SignGuard;
   open: boolean;
   onClose: () => void;
-  approverRequireAll: boolean;
   onSign: (target: string, image: string | null) => Promise<void>;
 }) {
   const [expanded, setExpanded] = React.useState<string | null>(null);
@@ -42,7 +39,6 @@ export function JobAssessmentSignPopup({
 
   const internal = job.participants.filter((p) => !p.external);
   const external = job.participants.filter((p) => p.external);
-  const approverOk = approverSignEnabled(job, approverRequireAll);
   // 담당자 이름이 채워진 행만 — 세부내역에 몇 줄이 있든 이름 없는 행은 서명할 자리가 없다
   const ownerRows = job.rows.filter((r) => r.owner.trim());
 
@@ -138,8 +134,6 @@ export function JobAssessmentSignPopup({
             target="approver"
             name={job.approvedBy}
             emptyHint="2단계에서 승인자 이름부터 채워 주세요"
-            disabled={!approverOk}
-            disabledHint="평가자 서명 후에 승인자가 서명할 수 있습니다"
             sign={job.approvedBySign}
             expanded={expanded === "approver"}
             onToggle={() => setExpanded((k) => (k === "approver" ? null : "approver"))}
@@ -244,7 +238,6 @@ function SignRow({
   subtitle,
   emptyHint,
   disabled,
-  disabledHint,
   sign,
   expanded,
   onToggle,
@@ -257,7 +250,6 @@ function SignRow({
   subtitle?: string;
   emptyHint: string;
   disabled?: boolean;
-  disabledHint?: string;
   sign?: string;
   expanded: boolean;
   onToggle: () => void;
@@ -270,7 +262,7 @@ function SignRow({
   const refuse = noName ? null : guard.refuse(target);
   const canClear = !!sign && !guard.clear(target);
   const blocked = noName || (!!refuse && !canClear) || (!!disabled && !canClear);
-  const hint = noName ? emptyHint : (refuse ?? disabledHint);
+  const hint = noName ? emptyHint : (refuse ?? undefined);
 
   return (
     <div className="rounded-xl bg-muted/40">

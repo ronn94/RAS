@@ -83,12 +83,6 @@ export type AppSettings = {
   educationTopics: EducationTopic[];
   /** 일일교육 실시자 기본값 — 늘 같은 사람이 같은 자리에서 하므로 등록 때 미리 채운다 */
   educationDefaults: { instructorRole: string; instructorName: string; place: string };
-  /** 작업평가 서명 규칙 */
-  jobAssessment: {
-    /** true(기본) — 평가자·내부 참여자·외부 참여자 전원이 서명해야 승인자 서명이 열린다.
-     * false — 각 구분(평가자·내부·외부)에서 최소 1명만 서명하면 열린다(구분에 아무도 없으면 자동 통과). */
-    approverRequireAll: boolean;
-  };
   updatedAt: number;
 };
 
@@ -144,7 +138,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tbmRisks: DEFAULT_TBM_RISKS.map((r) => ({ ...r, measures: [...r.measures] })),
   educationTopics: DEFAULT_EDUCATION_TOPICS.map((t) => ({ ...t })),
   educationDefaults: { instructorRole: "운영팀장", instructorName: "김원동", place: "관리동 사무실" },
-  jobAssessment: { approverRequireAll: true },
   updatedAt: 0,
 };
 
@@ -208,9 +201,6 @@ export function withDefaults(saved: Partial<AppSettings> | undefined | null): Ap
       note: t.note ?? "",
     })),
     educationDefaults: { ...DEFAULT_SETTINGS.educationDefaults, ...saved.educationDefaults },
-    jobAssessment: {
-      approverRequireAll: saved.jobAssessment?.approverRequireAll ?? DEFAULT_SETTINGS.jobAssessment.approverRequireAll,
-    },
     updatedAt: saved.updatedAt ?? 0,
   };
 }

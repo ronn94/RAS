@@ -48,11 +48,10 @@ export function PhoneDocBar({ canEdit, onEdit, canSign, onSign }: { canEdit: boo
   );
 }
 
-export function SignCard({ slots, canSign, onSign, blocked, guard }: {
+export function SignCard({ slots, canSign, onSign, guard }: {
   slots: SummarySlot[];
   canSign: boolean;
   onSign: (target: string, image: string | null, name?: string) => Promise<void>;
-  blocked?: (target: string) => string | null;
   guard: SignGuard;
 }) {
   const [open, setOpen] = React.useState<SummarySlot | null>(null);
@@ -63,7 +62,7 @@ export function SignCard({ slots, canSign, onSign, blocked, guard }: {
   const pick = (s: SummarySlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
     if (!s.name && !s.askName) return alert(`${s.role} 이름이 비어 있습니다. '수정'에서 이름부터 적어 주세요.`);
-    const why = cannotOpen(s, guard, blocked);
+    const why = cannotOpen(s, guard);
     if (why) return alert(why);
     setOpen(s);
   };

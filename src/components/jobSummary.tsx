@@ -35,13 +35,11 @@ export function JobSummary({
   job,
   canSign,
   onSign,
-  blocked,
   guard,
 }: {
   job: JobAssessment;
   canSign: boolean;
   onSign: (target: string, image: string | null, name?: string) => Promise<void>;
-  blocked: (target: string) => string | null;
   guard: SignGuard;
 }) {
   const internal = job.participants.filter((p) => !p.external).length;
@@ -56,7 +54,7 @@ export function JobSummary({
 
   return (
     <div className="no-print space-y-3">
-      <SignCard slots={slotsOf(job)} canSign={canSign} onSign={onSign} blocked={blocked} guard={guard} />
+      <SignCard slots={slotsOf(job)} canSign={canSign} onSign={onSign} guard={guard} />
       <InfoCard title="작업 개요" info={info} />
 
       <h2 className="px-0.5 pt-2 text-base font-extrabold">작업 순서</h2>

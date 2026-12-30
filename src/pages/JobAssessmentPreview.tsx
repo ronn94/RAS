@@ -12,7 +12,6 @@ import { Badge, Button } from "@/components/ui";
 import { JobAssessmentContinuousSheet, JobAssessmentSheet } from "@/print/JobAssessmentSheet";
 import { JobAssessmentSignPopup } from "@/pages/JobAssessmentSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
-import { approverSignEnabled } from "@/lib/jobAssessment";
 import { jraGrade, jraLabel, jraScore, signedParticipants, type JobAssessment } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
 import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSummary";
@@ -51,7 +50,7 @@ export function JobAssessmentPreview({
   /** PC 2열 — 목록 옆 칸에 맞춘 모양으로 그린다 */
   split?: SplitMenu;
 }) {
-  const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
+  const { signJobAssessment, saveJobAssessment, identity } = useStore();
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<SummaryTab>("summary");
   useDetailHead(undefined, onBack, !!split);
@@ -66,7 +65,6 @@ export function JobAssessmentPreview({
     if (name) await saveJobAssessment({ ...job, participants: job.participants.map((p) => (p.id === target ? { ...p, name, undecided: false } : p)) });
     await signJobAssessment(job.id, target, image);
   };
-  const blocked = (t: string) => (t === "approver" && !approverSignEnabled(job, settings.jobAssessment.approverRequireAll) ? "평가자 서명 후에 승인자가 서명할 수 있습니다." : null);
 
   if (split)
     return (
@@ -87,7 +85,6 @@ export function JobAssessmentPreview({
         deps={job}
         sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}
         onSign={onSign}
-        blocked={blocked}
       >
         <JobAssessmentContinuousSheet job={job} />
       </SignablePreview>
@@ -97,7 +94,6 @@ export function JobAssessmentPreview({
         guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
-        approverRequireAll={settings.jobAssessment.approverRequireAll}
         onSign={(target, image) => signJobAssessment(job.id, target, image).then(() => undefined)}
       />
         <JobAssessmentSheet job={job} />
@@ -161,7 +157,6 @@ export function JobAssessmentPreview({
         guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
-        approverRequireAll={settings.jobAssessment.approverRequireAll}
         onSign={(target, image) => signJobAssessment(job.id, target, image).then(() => undefined)}
       />
 
@@ -170,13 +165,12 @@ export function JobAssessmentPreview({
           no-print를 붙여도 인쇄 내용에는 영향이 없다(오히려 화면 전용 프리뷰가 그대로
           찍히는 걸 막아 준다) */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황. 승인자는 다른 서명이 갖춰진 뒤에 */}
-      {phone && tab === "summary" ? <JobSummary guard={guard} job={job} canSign={canSign} onSign={onSign} blocked={blocked} /> : <SignablePreview
+      {phone && tab === "summary" ? <JobSummary guard={guard} job={job} canSign={canSign} onSign={onSign} /> : <SignablePreview
         guard={guard}
         canSign={canSign}
         deps={job}
         sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}
         onSign={onSign}
-        blocked={blocked}
       >
         <JobAssessmentContinuousSheet job={job} />
       </SignablePreview>}

@@ -8,22 +8,20 @@ import { cn } from "@/lib/utils";
 export type SignSlot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
 
 /** 이 칸의 서명 창을 열 수 없는 까닭 — 이미 받은 서명은 지울 수 있는 사람(본인·관리자)에게도 열린다 */
-export function cannotOpen(s: SignSlot, guard: SignGuard, blocked?: (target: string) => string | null): string | null {
+export function cannotOpen(s: SignSlot, guard: SignGuard): string | null {
   if (s.signed) return guard.clear(s.target) && guard.refuse(s.target);
-  return (s.askName ? null : guard.refuse(s.target)) ?? blocked?.(s.target) ?? null;
+  return s.askName ? null : guard.refuse(s.target);
 }
 
 /**
  * 완성본 미리보기 + 문서 위 서명(2026-11-14).
  * - 서명 칸([data-sign])을 강조하고, 누르면 서명 창이 열려 그 자리에 서명한다.
  * - PC(1024px 이상)는 오른쪽에 '서명 현황'(구역별, 서명 완료 초록·미서명 빨강)을 둔다.
- * - blocked(target)가 글을 돌려주면 그 칸은 아직 서명할 수 없다(예: 승인자 — 다른 서명이 먼저).
  */
 export function SignablePreview({
   children,
   canSign,
   onSign,
-  blocked,
   guard,
   deps,
   sections,
@@ -33,7 +31,6 @@ export function SignablePreview({
   canSign: boolean;
   /** name: '미정' 자리에서 받은 이름(있을 때만) — 저장하는 쪽이 이름을 먼저 채운 뒤 서명한다 */
   onSign: (target: string, image: string | null, name?: string) => Promise<void>;
-  blocked?: (target: string) => string | null;
   /** 본인 칸에만 서명하게 하는 규칙 */
   guard: SignGuard;
   /** 문서 내용이 바뀌면 서명 현황을 다시 읽는다 */
@@ -89,7 +86,7 @@ export function SignablePreview({
 
   const pick = (s: SignSlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
-    const why = cannotOpen(s, guard, blocked);
+    const why = cannotOpen(s, guard);
     if (why) return alert(why);
     setOpen(s);
   };

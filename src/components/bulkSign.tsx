@@ -6,18 +6,15 @@ import * as React from "react";
 import { Check, Eraser } from "lucide-react";
 import { Button, Checkbox, Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
 import { SignatureCanvas, isPcSign, signatureDataUrl } from "@/components/signature";
-import { findMySigns, slotText, type MySign } from "@/lib/mySigns";
+import { slotText, type MySign } from "@/lib/mySigns";
 import { useMySign } from "@/lib/mySign";
-import type { JobAssessment } from "@/lib/jobAssessment";
-import type { RoutineDoc } from "@/lib/routine";
-import type { Training } from "@/lib/types";
 import { useStore } from "@/store";
 
 /** 한 번에 처리하는 문서 수 — 서로 다른 문서라 부딪히지 않는다 */
 const LANES = 4;
 
 export function BulkSignDialog({ items, onClose }: { items: MySign[]; onClose: () => void }) {
-  const { identity, signJobAssessment, signRoutine, signTraining } = useStore();
+  const { signJobAssessment, signRoutine, signTraining } = useStore();
   // 서명하는 동안 목록이 줄어들므로 연 때의 목록을 붙들어 둔다
   const [list] = React.useState(items);
   const [off, setOff] = React.useState<Set<string>>(new Set());
@@ -34,19 +31,10 @@ export function BulkSignDialog({ items, onClose }: { items: MySign[]; onClose: (
 
   const toggle = (ids: string[], on: boolean) => setOff((p) => { const n = new Set(p); for (const id of ids) if (on) n.delete(id); else n.add(id); return n; });
 
+  // 칸마다 따로 저장한다 — 서버가 그 칸만 바꾸므로 다른 사람의 서명·내용을 덮어쓰지 않는다
   const signOne = async (x: MySign, image: string) => {
-    let slots = x.slots;
-    const did = new Set<string>();
-    while (slots.length) {
-      let doc: JobAssessment | RoutineDoc | Training | undefined;
-      for (const s of slots) {
-        doc = await (x.from === "job" ? signJobAssessment : x.from === "routine" ? signRoutine : signTraining)(x.id, s.target, image);
-        did.add(s.target);
-      }
-      // 평가자이면서 승인자인 경우 — 평가자 서명이 들어가야 승인 칸이 열리므로 한 번 더 본다
-      const next = x.from === "job" ? findMySigns(identity.name, { jobs: [doc as JobAssessment], routines: [], trainings: [] }, identity.role === "guest") : [];
-      slots = (next[0]?.slots ?? []).filter((s) => !did.has(s.target));
-    }
+    const sign = x.from === "job" ? signJobAssessment : x.from === "routine" ? signRoutine : signTraining;
+    for (const s of x.slots) await sign(x.id, s.target, image);
   };
 
   const start = async () => {

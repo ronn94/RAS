@@ -304,12 +304,6 @@ export function sectionAnySigned(list: JobParticipant[]): boolean {
   return s.length === 0 || s.some((p) => !!p.sign);
 }
 
-/** 승인자 서명을 열어도 되는가 — 평가자 서명만 들어가면 된다(2026-12-07 변경, 참여자 서명은 기다리지 않는다).
- *  requireAll은 예전 설정값으로, 더 이상 쓰지 않는다 */
-export function approverSignEnabled(v: JobAssessment, _requireAll?: boolean): boolean {
-  return !!v.evaluatorSign;
-}
-
 /**
  * 자동 잠금 기준 — 손 서명이 다 들어왔는가.
  * 평가자, 승인자, 담당자, 내부·외부 참여자(미정 없음) 전원이 서명하면 참이다.

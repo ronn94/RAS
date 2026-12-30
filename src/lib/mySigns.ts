@@ -2,7 +2,7 @@
  * 내 서명함(2026-12-30) — 문서에 적힌 이름이 로그인한 이름과 같고 아직 비어 있는 서명 칸.
  * target은 store의 sign 함수에 넘기는 값 그대로다(완성본 화면의 서명 칸과 같다).
  */
-import { approverSignEnabled, type JobAssessment } from "@/lib/jobAssessment";
+import type { JobAssessment } from "@/lib/jobAssessment";
 import { isEducation, type RoutineDoc } from "@/lib/routine";
 import { nameKey } from "@/lib/signRule";
 import type { Training } from "@/lib/types";
@@ -26,8 +26,7 @@ export function findMySigns(name: string, d: { jobs: JobAssessment[]; routines: 
     if (mine(v.evaluator, v.evaluatorSign)) slots.push({ target: "evaluator", label: "평가자" });
     for (const p of v.participants) if (!p.undecided && mine(p.name, p.sign)) slots.push({ target: p.id, label: "참여자" });
     for (const r of v.rows) if (mine(r.owner, r.ownerSign)) slots.push({ target: `row:${r.id}`, label: "담당자" });
-    // 승인자는 평가자가 서명한 뒤에만 서명할 수 있다 — 그 전에는 목록에 올리지 않는다
-    if (approverSignEnabled(v) && mine(v.approvedBy, v.approvedBySign)) slots.push({ target: "approver", label: "승인자" });
+    if (mine(v.approvedBy, v.approvedBySign)) slots.push({ target: "approver", label: "승인자" });
     const work = [v.mainCategory, v.subCategory, v.detailCategory].filter(Boolean).join(" · ");
     add({ id: v.id, from: "job", kind: "작업평가", title: v.content || work || "(작업내용 없음)", date: v.date, info: [["작업", work], ["부서", v.team], ["평가자", v.evaluator]], slots }, v.locked);
   }
