@@ -7,7 +7,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import {
   BadgeCheck, CalendarRange, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
-  GraduationCap, Inbox, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
+  GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
@@ -19,6 +19,11 @@ import { ShellContext, type DetailHead } from "@/components/pageHead";
 /** 대시보드(타일) — 작업허가서 메뉴와 같은 그림. PC 메뉴와 휴대폰 하단 메뉴가 같이 쓴다 */
 const DashIcon = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="10" rx="1.6" /><rect x="14" y="3" width="7" height="5.5" rx="1.6" /><rect x="14" y="12" width="7" height="9" rx="1.6" /><rect x="3" y="16.5" width="7.5" height="4.5" rx="1.6" /></svg>
+);
+
+/** 서명함 — 작업허가서와 같은 그림 */
+const TrayIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8.4 5.5h7.2a1.7 1.7 0 0 1 1.3.6l3.6 4.4a1.7 1.7 0 0 1 .4 1.1v5.2a1.7 1.7 0 0 1-1.7 1.7H4.8a1.7 1.7 0 0 1-1.7-1.7v-5.2a1.7 1.7 0 0 1 .4-1.1l3.6-4.4a1.7 1.7 0 0 1 1.3-.6z" /><path d="M3.2 11.6h4.7c.5 0 .8.3.9.8a3.25 3.25 0 0 0 6.4 0c.1-.5.4-.8.9-.8h4.7" /></svg>
 );
 
 export type ViewKey =
@@ -46,7 +51,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "평가",
     items: [
-      { key: "mysigns", title: "내 서명함", icon: <Inbox /> },
+      { key: "mysigns", title: "내 서명함", icon: <TrayIcon /> },
       { key: "dashboard", title: "대시보드", icon: <DashIcon /> },
       { key: "assessments", title: "위험성평가", icon: <ListChecks /> },
       { key: "highrisk", title: "고위험군", icon: <ShieldAlert /> },
@@ -290,7 +295,7 @@ export function Shell({
 
   const tab = (key: ViewKey, label: string, icon: React.ReactNode, on: boolean) => (
     <button key={key} type="button" onClick={() => onSelect(key)} aria-current={on ? "page" : undefined}
-      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] [&_svg]:size-[22px]", on ? "font-bold text-accent-foreground" : key === "report" ? "font-bold" : "font-medium text-muted-foreground")}>
+      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] [&_svg]:size-[22px]", key === "report" ? "font-bold text-destructive" : on ? "font-bold text-accent-foreground" : key === "mysigns" ? "font-bold" : "font-medium text-muted-foreground")}>
       {icon}
       <span className="leading-4">{label}</span>
     </button>
@@ -348,11 +353,12 @@ export function Shell({
 
         {!detail && (
           <nav aria-label="주 메뉴" className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center border-t bg-background px-2 pt-0.5 pb-[calc(2px+max(0px,env(safe-area-inset-bottom)-12px))] md:hidden">
-            {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
+            {/* 작업허가서와 같은 자리(2026-12-30, 시안 2안) — 가운데 내 서명함, 그 옆 대시보드. 제보는 빨간색으로 눈에 띄게 */}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
-            {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><Siren /></span>, inReport)}
-            {/* 이름으로 들어왔으면 내 서명함이 이 자리에 온다 — 고위험군은 '전체'에 있다 */}
-            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative"><Inbox /><Count n={signCount} className="absolute -top-1.5 -right-3" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {tab("report", "제보", <span className={cn("-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px]", inReport && "bg-destructive/12")}><Siren /></span>, inReport)}
+            {/* 이름 없이 들어온 관리자에게는 내 서명함이 없어 고위험군을 둔다 */}
+            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative -my-[3px] flex h-7 w-11 items-center justify-center rounded-[12px] bg-primary text-primary-foreground"><TrayIcon /><Count n={signCount} className="absolute -top-1.5 -right-[7px]" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
             {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", hasSigns ? "mysigns" : "highrisk"].includes(view))}
           </nav>
         )}
