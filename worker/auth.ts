@@ -58,7 +58,10 @@ export async function readSession<Env extends { Bindings: AuthEnv }>(c: Context<
   if (!timingSafeEqual(await sign(body, secret), fromB64(signature))) return null;
   try {
     const payload = JSON.parse(decoder.decode(fromB64(body))) as SessionPayload;
-    return payload.exp > Date.now() ? payload : null;
+    if (payload.exp <= Date.now()) return null;
+    // 관리자는 이름 없이 쓴다(2026-12-30) — 그 전에 이름을 적고 들어온 접속도 이름을 떼고 이어 간다
+    if (payload.sub !== "guest") delete payload.name;
+    return payload;
   } catch {
     return null;
   }
@@ -117,6 +120,7 @@ export async function loginStaff<Env extends { Bindings: AuthEnv }>(c: Context<E
   const body = await c.req.json<LoginBody>().catch(() => ({}) as LoginBody);
   const name = cleanName(body.name);
   if (!NAME.test(name)) return c.json({ error: "이름은 한글로만 입력해 주세요." }, 422);
+  if (name === "관리자") return c.json({ error: "쓸 수 없는 이름입니다. 본인 이름을 입력해 주세요." }, 422);
   // 비밀번호를 정하기 전에는 이름만으로 들어온다(예전 게스트 접속과 같은 문턱)
   if (saved && !timingSafeEqual(await hashStaff(saved.salt, String(body.password ?? ""), secret), fromB64(saved.hash)))
     return c.json({ error: "비밀번호가 올바르지 않습니다." }, 401);
@@ -130,7 +134,7 @@ export async function loginStaff<Env extends { Bindings: AuthEnv }>(c: Context<E
  */
 export async function mySign<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const who = await readSession(c);
-  const allowed = !!who?.name && (who.sub !== "guest" || !!who.v);
+  const allowed = !!who?.name && !!who.v;
   const db = c.env.ras_db, id = `sign:${who?.name}`;
   // 첫 로그인 서명 등록 창은 한 사람에게 한 번만 — 저장하거나 '나중에'를 누르면 이름으로 표시해 둔다(기기를 바꿔도 다시 묻지 않는다)
   const askedId = `signask:${who?.name}`;
@@ -171,9 +175,7 @@ export async function login<Env extends { Bindings: AuthEnv }>(c: Context<Env>) 
     return c.json({ error: "아이디 또는 비밀번호가 올바르지 않습니다." }, 401);
   }
 
-  const name = cleanName(body.name);
-  if (name && !NAME.test(name)) return c.json({ error: "이름은 한글로만 입력해 주세요." }, 422);
-  await issue(c, { sub: username, ...(name ? { name } : {}) }, SESSION_SECRET);
+  await issue(c, { sub: username }, SESSION_SECRET);
   return c.json({ ok: true, username });
 }
 

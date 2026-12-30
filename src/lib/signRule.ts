@@ -45,7 +45,7 @@ export function signRefusal(o: SignOwner, who: Signer): string | null {
   const name = nameKey(o.name);
   if (!name) return "이름이 비어 있는 칸에는 서명할 수 없습니다.";
   if (name === nameKey(who.me)) return null;
-  return who.me ? `${name} 님 본인만 서명할 수 있습니다. 본인 이름으로 로그인해 주세요.` : "본인 이름으로 로그인해야 서명할 수 있습니다.";
+  return who.me ? `${name} 님 본인만 서명할 수 있습니다. 본인 이름으로 로그인해 주세요.` : who.admin ? "관리자 로그인으로는 서명할 수 없습니다. 직원으로 로그인해 주세요." : "본인 이름으로 로그인해야 서명할 수 있습니다.";
 }
 /** 받은 서명을 지울 수 있는가 — 본인과 관리자만 */
 export const clearRefusal = (o: SignOwner, who: Signer): string | null =>

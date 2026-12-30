@@ -18,6 +18,8 @@ import { CertReviewsPage } from "@/pages/CertReviews";
 import { DashboardPage } from "@/pages/Dashboard";
 import { SettingsPage } from "@/pages/Settings";
 import { MySignsPage, useMySigns } from "@/pages/MySigns";
+import { TodoPage } from "@/pages/Todo";
+import { useTodo, type TodoDocs } from "@/lib/todo";
 import { BackupPage } from "@/pages/Backup";
 import { LoginPage } from "@/pages/Login";
 import { checkAuth, logout as apiLogout, type Identity } from "@/lib/auth";
@@ -30,6 +32,7 @@ import { ViewJobPage } from "@/pages/ViewJob";
 
 const TITLES: Record<ViewKey, string> = {
   mysigns: "내 서명함",
+  todo: "처리할 일",
   dashboard: "대시보드",
   assessments: "위험성평가",
   highrisk: "고위험군",
@@ -48,8 +51,8 @@ const TITLES: Record<ViewKey, string> = {
 };
 
 /** 관리자 전용 화면 — 게스트가 직접 상태를 조작해도 여기서 막는다 */
-const ADMIN_ONLY_VIEWS = new Set<ViewKey>(["settings", "backup"]);
-/** 이름 없이 들어온 접속(예전 게스트, 이름을 안 적은 관리자)에는 내 서명함이 없다 */
+const ADMIN_ONLY_VIEWS = new Set<ViewKey>(["todo", "settings", "backup"]);
+/** 이름 없이 들어온 접속(예전 게스트, 관리자)에는 내 서명함이 없다 — 관리자는 그 자리에 처리할 일을 둔다 */
 const NO_NAME_VIEWS = new Set<ViewKey>(["mysigns"]);
 const VIEW_KEYS = new Set<ViewKey>(Object.keys(TITLES) as ViewKey[]);
 
@@ -72,7 +75,7 @@ function Router({ identity }: { identity: Identity }) {
   const ready = React.useRef(false);
   if (!loading && !error) ready.current = true;
   const initialFromUrl = React.useMemo(initialViewFromUrl, []);
-  /* 로그인하면 내 서명함부터(2026-12-30) — 이름 없이 들어온 접속은 아래에서 위험성평가로 바뀐다 */
+  /* 로그인하면 내 서명함부터(2026-12-30) — 관리자는 아래에서 처리할 일로, 이름 없는 게스트는 위험성평가로 바뀐다 */
   const [view, setView] = React.useState<ViewKey>(initialFromUrl?.view ?? "mysigns");
   const [openId, setOpenId] = React.useState<string | null>(initialFromUrl?.id ?? null);
   const isAdmin = identity.role === "admin";
@@ -80,7 +83,7 @@ function Router({ identity }: { identity: Identity }) {
   const mySigns = useMySigns();
   React.useEffect(() => void initMySign(identity.name), [identity.name]);
   /** 다른 화면에서 넘어올 때 함께 건네는 것 — 펼칠 평가표 줄, 고위험군 조건, 새 문서 바로 쓰기 */
-  const [hint, setHint] = React.useState<{ row?: string; filter?: HighRiskFilter; create?: ViewKey }>({});
+  const [hint, setHint] = React.useState<{ row?: string; filter?: HighRiskFilter; create?: ViewKey; docs?: TodoDocs["kind"]; /** 처리할 일에서 연 문서 — 닫으면 처리할 일로 돌아간다 */ todo?: boolean }>({});
   const go = (v: ViewKey, id: string | null = null, h: typeof hint = {}) => {
     setView(v);
     setOpenId(id);
@@ -107,7 +110,9 @@ function Router({ identity }: { identity: Identity }) {
   }, []);
 
   const hidden = React.useMemo(() => new Set<ViewKey>([...(isAdmin ? [] : ADMIN_ONLY_VIEWS), ...(identity.name ? [] : NO_NAME_VIEWS)]), [isAdmin, identity.name]);
-  const activeView = hidden.has(view) ? "assessments" : view;
+  const activeView = hidden.has(view) ? (isAdmin ? "todo" : "assessments") : view;
+  const todo = useTodo(isAdmin, `${activeView}:${openId ?? ""}`);
+  const openReport = (id: string | null) => (id === null && hint.todo ? go("todo") : setOpenId(id));
 
   const logout = async () => {
     await apiLogout();
@@ -132,19 +137,21 @@ function Router({ identity }: { identity: Identity }) {
       onLogout={() => void logout()}
       hiddenViews={hidden}
       signCount={mySigns.length}
+      todoCount={todo.reports.length}
     >
       {activeView === "mysigns" && <MySignsPage onOpen={(x) => go(x.from === "training" ? "trainings" : "assessments", x.id)} />}
+      {activeView === "todo" && <TodoPage todo={todo} onReport={(x) => go(x.view, x.id, { todo: true })} onDocs={(x) => go("assessments", null, { docs: x.kind })} />}
       {activeView === "dashboard" && (
         <DashboardPage onNavigate={(v, o) => go(v, o?.id ?? null, { row: o?.row, filter: o?.filter })} />
       )}
       {activeView === "report" && <ReportPage onOpen={(v, id) => go(v, id ?? null)} onNew={(v) => go(v, null, { create: v })} />}
-      {activeView === "assessments" && <AssessmentTabs openId={openId} focusRow={hint.row} onOpen={(id) => { setHint({}); setOpenId(id); scrollPageTop(); }} />}
+      {activeView === "assessments" && <AssessmentTabs start={hint.docs} openId={openId} focusRow={hint.row} onOpen={(id) => { setHint({}); setOpenId(id); scrollPageTop(); }} />}
       {activeView === "highrisk" && <HighRiskPage initialFilter={hint.filter} />}
       {activeView === "hazardinfo" && <HazardInfoPage openId={openId} onOpen={setOpenId} />}
       {activeView === "inspections" && <InspectionsPage openId={openId} onOpen={setOpenId} />}
-      {activeView === "surveys" && <SurveysPage startNew={hint.create === "surveys"} openId={openId} onOpen={setOpenId} />}
-      {activeView === "stopworks" && <StopWorksPage startNew={hint.create === "stopworks"} openId={openId} onOpen={setOpenId} />}
-      {activeView === "nearmiss" && <NearMissesPage startNew={hint.create === "nearmiss"} openId={openId} onOpen={setOpenId} />}
+      {activeView === "surveys" && <SurveysPage startNew={hint.create === "surveys"} openId={openId} onOpen={openReport} />}
+      {activeView === "stopworks" && <StopWorksPage startNew={hint.create === "stopworks"} openId={openId} onOpen={openReport} />}
+      {activeView === "nearmiss" && <NearMissesPage startNew={hint.create === "nearmiss"} openId={openId} onOpen={openReport} />}
       {activeView === "annualplan" && <AnnualPlanPage />}
       {activeView === "trainings" && <TrainingsPage openId={openId} onOpen={setOpenId} />}
       {activeView === "certreviews" && <CertReviewsPage />}

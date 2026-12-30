@@ -36,9 +36,9 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if ((!admin || name) && !/^[가-힣]{2,20}$/.test(name)) return setError("이름은 한글로만 입력해 주세요.");
+    if (!admin && !/^[가-힣]{2,20}$/.test(name)) return setError("이름은 한글로만 입력해 주세요.");
     setBusy(true);
-    const res = admin ? await login(username, password, name) : await loginStaff(name, password);
+    const res = admin ? await login(username, password) : await loginStaff(name, password);
     setBusy(false);
     if (!res.ok) {
       setError(res.message);
@@ -46,7 +46,7 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
       passwordRef.current?.focus();
       return;
     }
-    keepName(name);
+    if (!admin) keepName(name);
     onSuccess();
   };
 
@@ -71,10 +71,12 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
                   <Input id="username" name="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
                 </div>
               )}
-              <div className="grid gap-1.5">
-                <Label htmlFor="login-name">이름</Label>
-                <Input id="login-name" name="name" autoComplete="name" placeholder="예: 홍길동 (한글만)" value={name} onChange={(e) => setName(hangul(e.target.value))} />
-              </div>
+              {!admin && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="login-name">이름</Label>
+                  <Input id="login-name" name="name" autoComplete="name" placeholder="예: 홍길동 (한글만)" value={name} onChange={(e) => setName(hangul(e.target.value))} />
+                </div>
+              )}
               <div className="grid gap-1.5">
                 <Label htmlFor="password">비밀번호</Label>
                 <Input
@@ -102,7 +104,7 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
         </Card>
 
         <InstallAppButton />
-        <p className="text-center text-sm break-keep text-muted-foreground">입력한 이름으로 내 서명함을 찾습니다.</p>
+        <p className="text-center text-sm break-keep text-muted-foreground">{admin ? "서명은 직원으로 로그인해서 합니다." : "입력한 이름으로 내 서명함을 찾습니다."}</p>
       </div>
     </div>
   );

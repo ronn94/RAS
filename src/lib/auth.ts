@@ -7,7 +7,7 @@
 export type Role = "admin" | "guest";
 
 export type Identity = {
-  /** 로그인할 때 적은 본인 이름 — 비어 있을 수 있다(이름 없는 게스트, 이름을 안 적은 관리자) */
+  /** 로그인할 때 적은 본인 이름 — 비어 있을 수 있다(이름 없는 게스트, 관리자) */
   name: string;
   role: Role;
   authenticated: boolean;
@@ -43,7 +43,7 @@ async function postAuth(path: string, body?: unknown): Promise<{ ok: true } | { 
   }
 }
 
-export const login = (username: string, password: string, name = "") => postAuth("/api/auth/login", { username, password, name });
+export const login = (username: string, password: string) => postAuth("/api/auth/login", { username, password });
 /** 직원 — 권한은 게스트와 같고, 이름이 있어 내 서명함을 쓴다 */
 export const loginStaff = (name: string, password: string) => postAuth("/api/auth/login-staff", { name, password });
 

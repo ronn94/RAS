@@ -370,10 +370,10 @@ app.use("/api/nearmisses/*", async (c, next) => {
   await nearMissReady;
   await next();
 });
-/** 하트를 누른 사람 — 로그인한 이름으로 센다. 이름 없는 관리자는 계정 하나로, 이름 없는 게스트는 누를 수 없다 */
+/** 하트를 누른 사람 — 로그인한 이름으로 센다. 이름 없이 들어온 접속(관리자 · 게스트)은 수만 본다 */
 const heartWho = async (c: Context<{ Bindings: Bindings; Variables: Variables }>) => {
   const s = await readSession(c);
-  return s?.name || (s && s.sub !== "guest" ? `@${s.sub}` : "");
+  return s?.name || "";
 };
 app.get("/api/nearmisses/hearts", async (c) => {
   const who = await heartWho(c);

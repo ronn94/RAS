@@ -27,8 +27,14 @@ const TrayIcon = () => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8.4 5.5h7.2a1.7 1.7 0 0 1 1.3.6l3.6 4.4a1.7 1.7 0 0 1 .4 1.1v5.2a1.7 1.7 0 0 1-1.7 1.7H4.8a1.7 1.7 0 0 1-1.7-1.7v-5.2a1.7 1.7 0 0 1 .4-1.1l3.6-4.4a1.7 1.7 0 0 1 1.3-.6z" /><path d="M3.2 11.6h4.7c.5 0 .8.3.9.8a3.25 3.25 0 0 0 6.4 0c.1-.5.4-.8.9-.8h4.7" /></svg>
 );
 
+/** 처리할 일(관리자) — 작업허가서와 같은 그림 */
+const TodoIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.5 11.5V19a1.8 1.8 0 0 1-1.8 1.8H5A1.8 1.8 0 0 1 3.2 19V5.3A1.8 1.8 0 0 1 5 3.5h10.5" /><path d="m8.5 11.3 3.2 3.2L21 5" /></svg>
+);
+
 export type ViewKey =
   | "mysigns"
+  | "todo"
   | "dashboard"
   | "assessments"
   | "highrisk"
@@ -54,6 +60,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "현황",
     items: [
       { key: "mysigns", title: "내 서명함", icon: <TrayIcon /> },
+      { key: "todo", title: "처리할 일", icon: <TodoIcon /> },
       { key: "dashboard", title: "대시보드", icon: <DashIcon /> },
     ],
   },
@@ -166,7 +173,7 @@ function SideQr({ open }: { open: boolean }) {
 /** 서명할 문서 수 */
 const Count = ({ n, className }: { n: number; className?: string }) => (n > 0 ? <b className={cn("min-w-[18px] rounded-full bg-[#D92D2D] px-1 text-center text-[11px] leading-[18px] font-bold text-white", className)}>{n > 99 ? "99+" : n}</b> : null);
 
-function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary }: { groups: typeof NAV_GROUPS; signCount: number; view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; onToggle: () => void; secondary: NavItem[] }) {
+function SideNav({ groups, counts, view, onSelect, open, onToggle, secondary }: { groups: typeof NAV_GROUPS; counts: Partial<Record<ViewKey, number>>; view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; onToggle: () => void; secondary: NavItem[] }) {
   const item = (x: NavItem) => (
     <button
       key={x.key}
@@ -183,7 +190,7 @@ function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary 
     >
       {x.icon}
       {open && x.title}
-      {x.key === "mysigns" && <Count n={signCount} className={open ? "ml-auto" : "absolute top-0.5 right-0.5"} />}
+      <Count n={counts[x.key] ?? 0} className={open ? "ml-auto" : "absolute top-0.5 right-0.5"} />
     </button>
   );
   return (
@@ -250,6 +257,7 @@ export function Shell({
   onLogout,
   hiddenViews,
   signCount = 0,
+  todoCount = 0,
   children,
 }: {
   view: ViewKey;
@@ -262,6 +270,8 @@ export function Shell({
   hiddenViews?: Set<ViewKey>;
   /** 내 서명함에 남은 문서 수 */
   signCount?: number;
+  /** 관리자가 처리할 새 제보 수 */
+  todoCount?: number;
   children: React.ReactNode;
 }) {
   const [navOpen, setNavOpen] = React.useState(() => localStorage.getItem("ras.sidebarOpen") !== "0");
@@ -276,7 +286,8 @@ export function Shell({
   }, [view]);
   const secondary = NAV_SECONDARY.filter((x) => !hiddenViews?.has(x.key));
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => !hiddenViews?.has(x.key)) }));
-  const hasSigns = !hiddenViews?.has("mysigns");
+  /** 휴대폰 하단 가운데 — 직원은 내 서명함, 관리자는 처리할 일, 이름 없는 게스트는 고위험군 */
+  const mid: ViewKey = !hiddenViews?.has("mysigns") ? "mysigns" : !hiddenViews.has("todo") ? "todo" : "highrisk";
   const [headSlot, setHeadSlot] = React.useState<HTMLElement | null>(null);
   const ctx = React.useMemo(() => ({ title, setDetail, headSlot }), [title, headSlot]);
   const toggleNav = () => {
@@ -302,13 +313,13 @@ export function Shell({
 
   const tab = (key: ViewKey, label: string, icon: React.ReactNode, on: boolean) => (
     <button key={key} type="button" onClick={() => onSelect(key)} aria-current={on ? "page" : undefined}
-      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] [&_svg]:size-[22px]", key === "report" ? "font-bold text-destructive" : on ? "font-bold text-accent-foreground" : key === "mysigns" ? "font-bold" : "font-medium text-muted-foreground")}>
+      className={cn("flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] [&_svg]:size-[22px]", key === "report" ? "font-bold text-destructive" : on ? "font-bold text-accent-foreground" : key === "mysigns" || key === "todo" ? "font-bold" : "font-medium text-muted-foreground")}>
       {icon}
       <span className="leading-4">{label}</span>
     </button>
   );
   /** 휴대폰 화면 이름 — 하단 메뉴에 이름이 있는 화면은 되풀이하지 않는다 */
-  const phoneTitle = detail ? detail.title : ["dashboard", "assessments", "report", "menu", hasSigns ? "mysigns" : "highrisk"].includes(view) ? "" : title;
+  const phoneTitle = detail ? detail.title : ["dashboard", "assessments", "report", "menu", mid].includes(view) ? "" : title;
   const inReport = view === "report" || view === "surveys" || view === "nearmiss" || view === "stopworks";
 
   return (
@@ -345,7 +356,7 @@ export function Shell({
         </header>
 
         <div className="flex">
-          <SideNav groups={groups} signCount={signCount} view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
+          <SideNav groups={groups} counts={{ mysigns: signCount, todo: todoCount }} view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
           <main ref={main} tabIndex={-1} data-slot="app-main" className="@container/main min-w-0 flex-1 outline-none">
             <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
               {phoneTitle && (
@@ -368,10 +379,9 @@ export function Shell({
             {/* 작업허가서와 같은 자리(2026-12-30, 시안 2안) — 가운데 내 서명함, 그 옆 대시보드. 제보는 빨간색으로 눈에 띄게 */}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
             {tab("report", "제보", <span className={cn("-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px]", inReport && "bg-destructive/12")}><Siren /></span>, inReport)}
-            {/* 이름 없이 들어온 관리자에게는 내 서명함이 없어 고위험군을 둔다 */}
-            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative -my-[3px] flex h-7 w-11 items-center justify-center"><TrayIcon /><Count n={signCount} className="absolute -top-0.5 left-[25px]" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {mid !== "highrisk" ? tab(mid, mid === "todo" ? "처리할 일" : "내 서명함", <span className="relative -my-[3px] flex h-7 w-11 items-center justify-center">{mid === "todo" ? <TodoIcon /> : <TrayIcon />}<Count n={mid === "todo" ? todoCount : signCount} className="absolute -top-0.5 left-[25px]" /></span>, view === mid) : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
             {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
-            {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", hasSigns ? "mysigns" : "highrisk"].includes(view))}
+            {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", mid].includes(view))}
           </nav>
         )}
 

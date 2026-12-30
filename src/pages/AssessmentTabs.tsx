@@ -21,11 +21,11 @@ import { cn, scrollPageTop } from "@/lib/utils";
 
 type Tab = "regular" | "job" | "routine";
 
-export function AssessmentTabs({ openId, focusRow, onOpen }: { openId: string | null; focusRow?: string | null; onOpen: (id: string | null) => void }) {
+export function AssessmentTabs({ start, openId, focusRow, onOpen }: { /** 처리할 일에서 고른 종류를 바로 연다 */ start?: "job" | Sub; openId: string | null; focusRow?: string | null; onOpen: (id: string | null) => void }) {
   const { assessments, jobAssessments, routines, settings, loading } = useStore();
-  const [tab, setTab] = React.useState<Tab>("regular");
+  const [tab, setTab] = React.useState<Tab>(!start ? "regular" : start === "job" ? "job" : "routine");
   /** 상시평가 안의 TBM·일일교육 — 휴대폰은 제목 메뉴에서 바로 고른다 */
-  const [sub, setSub] = React.useState<Sub>("tbm");
+  const [sub, setSub] = React.useState<Sub>(start === "education" ? "education" : "tbm");
 
   /* 알림·대시보드에서 id로 바로 들어올 수 있다 — 그 id가 어느 쪽 문서인지 보고 탭을 맞춘다 */
   React.useEffect(() => {
