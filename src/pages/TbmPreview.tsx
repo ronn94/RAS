@@ -15,6 +15,8 @@ import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSumm
 import { TbmSummary } from "@/components/routineSummary";
 import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
+import { useSignGuard } from "@/components/signGuard";
+import { routineOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -37,6 +39,7 @@ export function TbmPreview({
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<SummaryTab>("summary");
   useDetailHead(undefined, onBack, !!split);
+  const guard = useSignGuard((t) => routineOwner(tbm, t));
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!tbm.locked || identity.role === "admin");
   const signed = signedTbmParticipants(tbm);
@@ -54,12 +57,14 @@ export function TbmPreview({
           menu={split}
         >
           <SignablePreview
+        guard={guard}
         fit="page" canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
         <TbmContinuousSheet tbm={tbm} />
       </SignablePreview>
         </DocPane>
       <TbmSignPopup
         tbm={tbm}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}
@@ -117,6 +122,7 @@ export function TbmPreview({
 
       <TbmSignPopup
         tbm={tbm}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}
@@ -125,7 +131,7 @@ export function TbmPreview({
       {/* 화면 미리보기는 쪽을 나누지 않고 이어서 보여준다 — .print-root가 아니라서
           no-print를 붙여도 실제 인쇄 내용에는 영향이 없다 */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황 */}
-      {phone && tab === "summary" ? <TbmSummary tbm={tbm} canSign={canSign} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)} /> : <SignablePreview canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
+      {phone && tab === "summary" ? <TbmSummary guard={guard} tbm={tbm} canSign={canSign} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)} /> : <SignablePreview guard={guard} canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
         <TbmContinuousSheet tbm={tbm} />
       </SignablePreview>}
 

@@ -12,6 +12,7 @@
 import * as React from "react";
 import { PenLine } from "lucide-react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import { SIGN_RULE, type SignGuard } from "@/components/signGuard";
 import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
@@ -20,12 +21,14 @@ import { cn } from "@/lib/utils";
 
 export function JobAssessmentSignPopup({
   job,
+  guard,
   open,
   onClose,
   approverRequireAll,
   onSign,
 }: {
   job: JobAssessment;
+  guard: SignGuard;
   open: boolean;
   onClose: () => void;
   approverRequireAll: boolean;
@@ -48,11 +51,13 @@ export function JobAssessmentSignPopup({
       <DialogHeader>
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
-      <p className="text-sm text-muted-foreground">이름을 누르면 그 자리에서 손서명을 받습니다.</p>
+      <p className="text-sm break-keep text-muted-foreground">{SIGN_RULE}</p>
 
       <div className="max-h-[65vh] space-y-4 overflow-auto pr-0.5">
         <Section title="평가자">
           <SignRow
+            guard={guard}
+            target="evaluator"
             name={job.evaluator}
             emptyHint="2단계에서 평가자 이름부터 채워 주세요"
             sign={job.evaluatorSign}
@@ -73,6 +78,7 @@ export function JobAssessmentSignPopup({
             internal.map((p) => (
               <ParticipantRow
                 key={p.id}
+                guard={guard}
                 p={p}
                 expanded={expanded === p.id}
                 onToggle={() => setExpanded((k) => (k === p.id ? null : p.id))}
@@ -93,6 +99,7 @@ export function JobAssessmentSignPopup({
             external.map((p) => (
               <ParticipantRow
                 key={p.id}
+                guard={guard}
                 p={p}
                 expanded={expanded === p.id}
                 onToggle={() => setExpanded((k) => (k === p.id ? null : p.id))}
@@ -111,6 +118,7 @@ export function JobAssessmentSignPopup({
             {ownerRows.map((r) => (
               <OwnerRow
                 key={r.id}
+                guard={guard}
                 row={r}
                 expanded={expanded === `row:${r.id}`}
                 onToggle={() => setExpanded((k) => (k === `row:${r.id}` ? null : `row:${r.id}`))}
@@ -126,6 +134,8 @@ export function JobAssessmentSignPopup({
 
         <Section title="승인자">
           <SignRow
+            guard={guard}
+            target="approver"
             name={job.approvedBy}
             emptyHint="2단계에서 승인자 이름부터 채워 주세요"
             disabled={!approverOk}
@@ -165,12 +175,14 @@ function Empty() {
 }
 
 function ParticipantRow({
+  guard,
   p,
   expanded,
   onToggle,
   onSave,
   onClear,
 }: {
+  guard: SignGuard;
   p: JobParticipant;
   expanded: boolean;
   onToggle: () => void;
@@ -179,6 +191,8 @@ function ParticipantRow({
 }) {
   return (
     <SignRow
+      guard={guard}
+      target={p.id}
       name={p.undecided ? "" : p.name}
       emptyHint={p.undecided ? "아직 '미정'이라 이름이 없어 서명할 수 없습니다" : "이름이 비어 있습니다"}
       disabled={p.undecided}
@@ -193,12 +207,14 @@ function ParticipantRow({
 
 /** 세부내역 행의 담당자 한 명 — 이름만으로는 같은 이름이 여러 줄에 나올 수 있어 작업단계를 함께 보여준다 */
 function OwnerRow({
+  guard,
   row,
   expanded,
   onToggle,
   onSave,
   onClear,
 }: {
+  guard: SignGuard;
   row: JobRow;
   expanded: boolean;
   onToggle: () => void;
@@ -207,6 +223,8 @@ function OwnerRow({
 }) {
   return (
     <SignRow
+      guard={guard}
+      target={`row:${row.id}`}
       name={row.owner}
       subtitle={row.stepName || undefined}
       emptyHint="이름이 비어 있습니다"
@@ -220,6 +238,8 @@ function OwnerRow({
 }
 
 function SignRow({
+  guard,
+  target,
   name,
   subtitle,
   emptyHint,
@@ -231,6 +251,8 @@ function SignRow({
   onSave,
   onClear,
 }: {
+  guard: SignGuard;
+  target: string;
   name: string;
   subtitle?: string;
   emptyHint: string;
@@ -244,8 +266,11 @@ function SignRow({
 }) {
   const url = usePhotoUrl(sign);
   const noName = !name?.trim();
-  const blocked = disabled || noName;
-  const hint = noName ? emptyHint : disabledHint;
+  // 남의 칸 — 서명은 못 하고, 관리자는 받은 서명을 지울 수만 있다
+  const refuse = noName ? null : guard.refuse(target);
+  const canClear = !!sign && !guard.clear(target);
+  const blocked = noName || (!!refuse && !canClear) || (!!disabled && !canClear);
+  const hint = noName ? emptyHint : (refuse ?? disabledHint);
 
   return (
     <div className="rounded-xl bg-muted/40">
@@ -253,7 +278,7 @@ function SignRow({
         type="button"
         disabled={blocked}
         onClick={onToggle}
-        title={blocked ? hint : undefined}
+        title={hint}
         className={cn(
           "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm",
           blocked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted",
@@ -267,7 +292,7 @@ function SignRow({
           <img src={url} alt="" className="h-7 w-14 rounded bg-white object-contain ring-1 ring-foreground/10" />
         ) : (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <PenLine className="size-3.5" /> {blocked ? "서명 불가" : "서명"}
+            <PenLine className="size-3.5" /> {refuse ? "본인만 서명" : blocked ? "서명 불가" : "서명"}
           </span>
         )}
       </button>
@@ -275,10 +300,11 @@ function SignRow({
       {expanded && (
         <InlineSigner
           who={name}
+          locked={refuse}
           onCancel={onToggle}
           onSave={onSave}
           onClear={
-            sign
+            canClear
               ? () => {
                   onClear();
                   onToggle();

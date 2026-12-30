@@ -7,6 +7,7 @@
 import * as React from "react";
 import { Eraser, PenLine, X } from "lucide-react";
 import { Button } from "@/components/ui";
+import type { SignGuard } from "@/components/signGuard";
 import { UseSavedSign } from "@/components/savedSign";
 import { SignatureCanvas, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
@@ -28,6 +29,8 @@ export function SignEmpty() {
 export function SignRow({
   name,
   emptyHint,
+  guard,
+  target,
   sign,
   expanded,
   onToggle,
@@ -36,6 +39,8 @@ export function SignRow({
 }: {
   name: string;
   emptyHint: string;
+  guard: SignGuard;
+  target: string;
   sign?: string;
   expanded: boolean;
   onToggle: () => void;
@@ -43,7 +48,11 @@ export function SignRow({
   onClear: () => void;
 }) {
   const url = usePhotoUrl(sign);
-  const blocked = !name?.trim();
+  const noName = !name?.trim();
+  // 남의 칸 — 서명은 못 하고, 관리자는 받은 서명을 지울 수만 있다
+  const refuse = noName ? null : guard.refuse(target);
+  const canClear = !!sign && !guard.clear(target);
+  const blocked = noName || (!!refuse && !canClear);
 
   return (
     <div className="rounded-xl bg-muted/40">
@@ -51,7 +60,7 @@ export function SignRow({
         type="button"
         disabled={blocked}
         onClick={onToggle}
-        title={blocked ? emptyHint : undefined}
+        title={noName ? emptyHint : (refuse ?? undefined)}
         className={cn(
           "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm",
           blocked ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-muted",
@@ -62,7 +71,7 @@ export function SignRow({
           <img src={url} alt="" className="h-7 w-14 rounded bg-white object-contain ring-1 ring-foreground/10" />
         ) : (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <PenLine className="size-3.5" /> {blocked ? "서명 불가" : "서명"}
+            <PenLine className="size-3.5" /> {noName ? "서명 불가" : refuse ? "본인만 서명" : "서명"}
           </span>
         )}
       </button>
@@ -70,10 +79,11 @@ export function SignRow({
       {expanded && (
         <InlineSigner
           who={name}
+          locked={refuse}
           onCancel={onToggle}
           onSave={onSave}
           onClear={
-            sign
+            canClear
               ? () => {
                   onClear();
                   onToggle();
@@ -92,9 +102,12 @@ export function InlineSigner({
   onCancel,
   onClear,
   who,
+  locked,
 }: {
   /** 이 칸의 이름 — 내 이름이면 저장된 서명을 쓸 수 있다 */
   who?: string;
+  /** 서명할 수 없는 까닭 — 있으면 받은 서명 지우기만 남긴다 */
+  locked?: string | null;
   onSave: (dataUrl: string) => Promise<void>;
   onCancel: () => void;
   onClear?: () => void;
@@ -123,12 +136,11 @@ export function InlineSigner({
 
   return (
     <div className="space-y-2 border-t border-border/60 px-3 py-2.5">
-      <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />
-      <UseSavedSign who={who} onUse={onSave} />
+      {locked ? <p className="py-2 text-[15px] break-keep">{locked}</p> : <><SignatureCanvas onReady={(c) => (canvasRef.current = c)} /><UseSavedSign who={who} onUse={onSave} /></>}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={eraseCanvas}>
+        {locked ? <span /> : <Button variant="ghost" size="sm" onClick={eraseCanvas}>
           <Eraser className="size-3.5" /> 지우기
-        </Button>
+        </Button>}
         <div className="flex items-center gap-1.5">
           {onClear && (
             <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => confirmClearSign() && onClear()}>
@@ -136,11 +148,11 @@ export function InlineSigner({
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onCancel}>
-            취소
+            {locked ? "닫기" : "취소"}
           </Button>
-          <Button size="sm" disabled={busy} onClick={() => void save()}>
+          {!locked && <Button size="sm" disabled={busy} onClick={() => void save()}>
             {busy ? "저장 중…" : "저장"}
-          </Button>
+          </Button>}
         </div>
       </div>
     </div>

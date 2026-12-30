@@ -966,7 +966,7 @@ export function SettingsPage() {
               />
               <RolePicker
                 title="승인자"
-                hint="작업평가의 승인자와 인쇄물 결재란의 ‘승인’에 들어갈 사람입니다."
+                hint="작업평가의 승인자와 인쇄물 결재란의 ‘승인’에 들어갈 사람입니다. 내 서명함에서 여러 문서를 일괄 서명할 수 있습니다."
                 staff={settings.staff}
                 picked={settings.roles.approvers}
                 onChange={(approvers) => void patch({ roles: { ...settings.roles, approvers } })}

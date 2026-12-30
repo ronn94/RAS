@@ -4,6 +4,7 @@
  */
 import { approverSignEnabled, type JobAssessment } from "@/lib/jobAssessment";
 import { isEducation, type RoutineDoc } from "@/lib/routine";
+import { nameKey } from "@/lib/signRule";
 import type { Training } from "@/lib/types";
 
 export type MySlot = { target: string; label: string };
@@ -11,7 +12,7 @@ export type MySign = {
   id: string; from: "job" | "routine" | "training"; kind: string; title: string; date: string; info: [string, string][]; slots: MySlot[];
 };
 
-const norm = (v?: string) => (v ?? "").replace(/\s+/g, "");
+const norm = nameKey;
 
 export function findMySigns(name: string, d: { jobs: JobAssessment[]; routines: RoutineDoc[]; trainings: Training[] }, skipLocked: boolean): MySign[] {
   const me = norm(name);

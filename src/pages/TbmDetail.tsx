@@ -31,6 +31,8 @@ import { supervisorNames, workNamesOf } from "@/lib/settings";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { cn, scrollPageTop } from "@/lib/utils";
 import { useDetailHead, useMedia, useSplit } from "@/components/pageHead";
+import { useSigner } from "@/components/signGuard";
+import { signRefusal } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -155,6 +157,7 @@ export function TbmDetail({
   };
 
   /** 리더가 바뀌면 앞 사람의 서명은 쓸 수 없다. 리더는 참석자 명단에서 뺀다 — 인쇄물에서 서명 자리가 따로 있다 */
+  const signer = useSigner();
   const setLeader = (name: string) => {
     if (draft.leaderSign && !confirm("앞 리더에게 받은 서명은 지워집니다. 리더를 바꿀까요?")) return;
     setDraft((d) => ({ ...d, leaderName: name, leaderSign: undefined, leaderSignedAt: undefined, participants: d.participants.filter((p) => p.external || p.name !== name) }));
@@ -222,6 +225,7 @@ export function TbmDetail({
     </section>
   );
 
+  const leaderWhy = signRefusal({ name: draft.leaderName, external: false }, signer);
   return (
     <div className="space-y-4" data-write="">
       <WriteHead
@@ -278,7 +282,7 @@ export function TbmDetail({
                 </Select>
               </Field>
               {/* 리더는 회의를 열며 바로 적는 사람이라 이 자리에서 서명한다. 참석자는 등록한 뒤 미리보기의 '서명하기'에서 받는다 */}
-              <SignatureField label="리더 서명" signId={draft.leaderSign} who={draft.leaderName} onChange={(id) => patch({ leaderSign: id, leaderSignedAt: id ? Date.now() : undefined })} disabled={!canWrite || !draft.leaderName} disabledText={canWrite ? "리더를 먼저 고르세요" : undefined} />
+              <SignatureField label="리더 서명" signId={draft.leaderSign} who={draft.leaderName} onChange={(id) => patch({ leaderSign: id, leaderSignedAt: id ? Date.now() : undefined })} disabled={!canWrite || !draft.leaderName || !!leaderWhy} disabledText={!canWrite ? undefined : !draft.leaderName ? "리더를 먼저 고르세요" : "리더 본인만 서명할 수 있습니다"} />
             </section>
             <div className="space-y-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
               {lacks("참석자(1명 이상)") && canWrite && <p className="flex items-center gap-2 text-sm"><Need />참석자를 1명 이상 고르세요.</p>}

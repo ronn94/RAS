@@ -15,6 +15,8 @@ import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSumm
 import { EducationSummary } from "@/components/routineSummary";
 import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
+import { useSignGuard } from "@/components/signGuard";
+import { routineOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -41,6 +43,7 @@ export function EducationPreview({
   const phone = useMedia("(max-width: 767px)");
   const [tab, setTab] = React.useState<SummaryTab>("summary");
   useDetailHead(undefined, onBack, !!split);
+  const guard = useSignGuard((t) => routineOwner(education, t));
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canSignPermission && (!education.locked || identity.role === "admin");
   const signed = signedEducationAttendees(education);
@@ -58,12 +61,14 @@ export function EducationPreview({
           menu={split}
         >
           <SignablePreview
+        guard={guard}
         fit="page" canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
         <EducationContinuousSheet education={education} />
       </SignablePreview>
         </DocPane>
       <EducationSignPopup
         education={education}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}
@@ -116,6 +121,7 @@ export function EducationPreview({
 
       <EducationSignPopup
         education={education}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}
@@ -123,7 +129,7 @@ export function EducationPreview({
 
       {/* 화면 미리보기는 쪽을 나누지 않고 이어서 보여준다 */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황 */}
-      {phone && tab === "summary" ? <EducationSummary education={education} canSign={canSign} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)} /> : <SignablePreview canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
+      {phone && tab === "summary" ? <EducationSummary guard={guard} education={education} canSign={canSign} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)} /> : <SignablePreview guard={guard} canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
         <EducationContinuousSheet education={education} />
       </SignablePreview>}
 

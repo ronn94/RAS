@@ -17,6 +17,7 @@ import { DEFAULT_SETTINGS, withDefaults, type AppSettings } from "../src/lib/set
 import type { PriorityAction, StopWork, Survey, Training, TrainingAttendee } from "../src/lib/types";
 import { handSignaturesComplete, type JobAssessment, type JobParticipant } from "../src/lib/jobAssessment";
 import { isEducation, routineFullySigned, type Education, type RoutineDoc, type Tbm, type TbmParticipant } from "../src/lib/routine";
+import { clearRefusal, jobOwner, nameKey, openSlot, routineOwner, signRefusal, trainingOwner, type SignOwner, type Signer } from "../src/lib/signRule";
 import type { Bindings } from "./bindings";
 import { runDailyDigest } from "./digest";
 import { sendPush } from "./push";
@@ -129,6 +130,15 @@ const pause = (attempt: number) => new Promise((r) => setTimeout(r, Math.random(
 type Refuse = { error: string; status: 403 | 404 };
 type SignPlace = { previous: string | undefined; apply: (signId: string | undefined, signedAt: number | undefined) => void };
 
+/** 지금 서명하려는 사람 — 로그인한 이름은 세션에서만 읽는다(본문에 적어 보낸 이름은 믿지 않는다) */
+async function loadSigner(c: Context<{ Bindings: Bindings; Variables: Variables }>): Promise<Signer> {
+  const [session, row] = await Promise.all([
+    readSession(c),
+    c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>(),
+  ]);
+  return { me: session?.name ?? "", admin: c.get("role") === "admin", staff: withDefaults(row ? JSON.parse(row.data) : null).staff };
+}
+
 async function dropPhoto(env: Bindings, id: string) {
   await env.ras_photos.delete(id);
   await env.ras_db.prepare("DELETE FROM photo_meta WHERE id = ?1").bind(id).run();
@@ -141,9 +151,12 @@ async function signDoc<T extends { updatedAt: number }>(
   image: string | null,
   /** 서명이 들어갈 칸을 찾는다. 받을 수 없으면 까닭을 돌려준다 */
   place: (doc: T) => SignPlace | Refuse,
+  /** 그 칸의 주인 — 본인만 서명하고, 지우기는 본인과 관리자만 한다(src/lib/signRule.ts) */
+  owner: (doc: T) => SignOwner | null,
   /** 서명이 바뀐 뒤 할 일(자동 잠금) */
   after?: (doc: T) => void,
 ) {
+  const who = await loadSigner(c);
   let signId: string | undefined;
   const refuse = async (error: string, status: 403 | 404 | 409) => {
     if (signId) await dropPhoto(c.env, signId);
@@ -155,6 +168,9 @@ async function signDoc<T extends { updatedAt: number }>(
     const doc = JSON.parse(row.data) as T;
     const slot = place(doc);
     if ("error" in slot) return refuse(slot.error, slot.status);
+    const mine = owner(doc);
+    const why = mine ? (image ? signRefusal(mine, who) : clearRefusal(mine, who)) : "서명 칸을 찾을 수 없습니다.";
+    if (why) return refuse(why, 403);
     if (image && !signId) {
       // 서명 그림은 사진과 같은 취급이다 — R2에 넣고 id만 문서에 남긴다. 사진 업로드 권한(/api/photos)에 기대지 않고
       // 여기서 직접 넣는다: 관리자가 그 권한을 꺼 두더라도 서명은 항상 받을 수 있어야 하기 때문이다
@@ -189,14 +205,17 @@ async function signDoc<T extends { updatedAt: number }>(
   return refuse("동시에 서명하는 사람이 많아 저장하지 못했습니다. 다시 저장해 주세요.", 409);
 }
 
-/** 문서 저장(PUT)에서 이미 있는 사람의 서명 칸은 **서버 것이 기준**이다 — 서명은 전용 경로로만 바뀌므로,
-    열어 둔 지 오래된 화면에서 저장해도 그새 받은 서명·다시 받은 서명이 옛것으로 돌아가지 않는다 */
-function keepSigns<T extends { id: string; sign?: string; signedAt?: number }>(incoming: unknown, stored: unknown): T[] {
-  const signs = new Map(((stored as T[] | undefined) ?? []).map((p) => [p.id, p]));
-  return ((incoming as T[] | undefined) ?? []).map((p) => {
-    const kept = signs.get(p.id);
-    return kept ? { ...p, sign: kept.sign, signedAt: kept.signedAt } : p;
-  });
+/** 문서 저장(PUT)에서 서명 칸은 **서버 것이 기준**이다 — 서명은 전용 경로로만 바뀌므로,
+    열어 둔 지 오래된 화면에서 저장해도 그새 받은 서명·다시 받은 서명이 옛것으로 돌아가지 않는다.
+    본문에 실려 온 새 서명은 받지 않고, 이름이 다른 사람으로 바뀌면 앞사람 서명을 떼어 낸다(대리 서명 방지, 2026-12-30) */
+function keptSign(next: SignOwner, old: (SignOwner & { sign?: string; signedAt?: number }) | undefined, staff: string[]) {
+  const keep = old && (nameKey(old.name) === nameKey(next.name) || (openSlot(old, staff) && openSlot(next, staff)));
+  return { sign: keep ? old.sign : undefined, signedAt: keep ? old.signedAt : undefined };
+}
+function keepSigns<T extends { id: string; name: string; external?: boolean; sign?: string; signedAt?: number }>(incoming: unknown, stored: unknown, staff: string[], external?: boolean): T[] {
+  const own = (p: T) => ({ ...p, external: external ?? !!p.external });
+  const olds = new Map(((stored as T[] | undefined) ?? []).map((p) => [p.id, own(p)]));
+  return ((incoming as T[] | undefined) ?? []).map((p) => ({ ...p, ...keptSign(own(p), olds.get(p.id), staff) }));
 }
 
 /** 서명이 있는 문서의 저장 — 저장된 서명을 새 본문에 얹고, 얹는 사이 또 서명이 들어왔으면 다시 읽어 처음부터 한다 */
@@ -205,11 +224,12 @@ async function putKeeping(
   table: string,
   id: string,
   body: Record<string, unknown>,
-  preserve: (incoming: Record<string, unknown>, stored: Record<string, unknown>) => Record<string, unknown>,
+  who: Signer,
+  preserve: (incoming: Record<string, unknown>, stored: Record<string, unknown>, who: Signer) => Record<string, unknown>,
 ): Promise<Record<string, unknown> | null> {
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     const row = await env.ras_db.prepare(`SELECT data FROM ${table} WHERE id = ?1`).bind(id).first<{ data: string }>();
-    const kept = row ? preserve(body, JSON.parse(row.data) as Record<string, unknown>) : body;
+    const kept = preserve(body, row ? (JSON.parse(row.data) as Record<string, unknown>) : {}, who);
     const updatedAt = Date.now();
     const doc: Record<string, unknown> = { ...kept, id, updatedAt };
     const values = [id, JSON.stringify(doc), String(kept.facility ?? ""), String(kept.process ?? ""), updatedAt];
@@ -233,7 +253,7 @@ function collection<T extends { id: string } = Record<string, unknown> & { id: s
    * 화면에서 문서를 열어 둔 채 다른 사람이 값을 바꾸면(교육 실시서의 서명이 그렇다)
    * 나중에 누른 저장이 그 값을 통째로 지운다 — 그 사고를 서버에서 막는다.
    */
-  preserve?: (incoming: Record<string, unknown>, stored: Record<string, unknown>) => Record<string, unknown>,
+  preserve?: (incoming: Record<string, unknown>, stored: Record<string, unknown>, who: Signer) => Record<string, unknown>,
 ) {
   const r = new Hono<{ Bindings: Bindings; Variables: Variables }>();
   // 작업 위험성평가 — 2026-11-18부터 승인자 서명까지 다 모여야 자동 잠금. 그 전 기준으로 저절로 잠긴 문서는 읽을 때 풀어 둔다
@@ -268,7 +288,7 @@ function collection<T extends { id: string } = Record<string, unknown> & { id: s
       : true;
     const body = await c.req.json<Record<string, unknown>>();
     if (preserve) {
-      const saved = await putKeeping(c.env, table, id, body, preserve);
+      const saved = await putKeeping(c.env, table, id, body, await loadSigner(c), preserve);
       return saved ? c.json(saved) : c.json({ error: "다른 사람이 서명하는 중이라 저장하지 못했습니다. 다시 저장해 주세요." }, 409);
     }
     const updatedAt = Date.now();
@@ -379,15 +399,15 @@ app.post("/api/trainings/:id/sign", async (c) => {
     const a = doc.attendees.find((x) => x.id === attendeeId);
     if (!a) return { error: "참석자를 찾을 수 없습니다. 문서를 먼저 저장해 주세요.", status: 404 };
     return { previous: a.sign, apply: (sign, signedAt) => Object.assign(a, { sign, signedAt }) };
-  });
+  }, (doc) => trainingOwner(doc, attendeeId));
 });
 
 app.route(
   "/api/trainings",
-  collection<Training>("trainings", undefined, undefined, (incoming, stored) => {
+  collection<Training>("trainings", undefined, undefined, (incoming, stored, who) => {
     // 관리자가 문서를 열어 둔 사이에 받은 서명을 저장 한 번으로 날리지 않게 지킨다.
     // 참석자를 명단에서 아예 빼면 그 사람은 incoming에 없으므로 정상적으로 사라진다.
-    const attendees = keepSigns<TrainingAttendee>(incoming.attendees, stored.attendees);
+    const attendees = keepSigns<TrainingAttendee>(incoming.attendees, stored.attendees, who.staff, true);
     return { ...incoming, attendees };
   }),
 );
@@ -446,35 +466,41 @@ app.post("/api/jobassessments/:id/sign", requirePermission("jobAssessment"), asy
     const p = doc.participants.find((x) => x.id === target);
     if (!p) return { error: "참여자를 찾을 수 없습니다. 문서를 먼저 저장해 주세요.", status: 404 };
     return { previous: p.sign, apply: (sign, signedAt) => Object.assign(p, { sign, signedAt }) };
-  }, (doc) => applyAutoLock(doc, handSignaturesComplete(doc)));
+  }, (doc) => jobOwner(doc, target), (doc) => applyAutoLock(doc, handSignaturesComplete(doc)));
 });
 
 app.route(
   "/api/jobassessments",
   // 작업평가는 게스트가 직접 등록·수정하는 문서라 전용 권한(jobAssessment)으로 연다 —
   // 설문지·작업중지권과 같은 방식이다(관리자의 일반 edit/delete와 분리)
-  collection<JobAssessment>("job_assessments", { write: ["jobAssessment"], remove: ["jobAssessment"] }, undefined, (incoming, stored) => {
+  collection<JobAssessment>("job_assessments", { write: ["jobAssessment"], remove: ["jobAssessment"] }, undefined, (incoming, stored, who) => {
     // 관리자가 문서를 열어 둔 사이에 받은 서명을 저장 한 번으로 날리지 않게 지킨다
     const old = stored as unknown as JobAssessment;
-    const participants = keepSigns<JobParticipant>(incoming.participants, old.participants);
+    const participants = keepSigns<JobParticipant>(incoming.participants, old.participants, who.staff);
     // 담당자 서명(행마다)도 같은 이유로 지킨다
     const rowSigns = new Map((old.rows ?? []).map((r) => [r.id, r]));
     const rows = ((incoming.rows as JobAssessment["rows"] | undefined) ?? []).map((r) => {
       const kept = rowSigns.get(r.id);
-      return kept ? { ...r, ownerSign: kept.ownerSign, ownerSignedAt: kept.ownerSignedAt } : r;
+      const { sign, signedAt } = keptSign({ name: r.owner, external: false }, kept && { name: kept.owner, external: false, sign: kept.ownerSign, signedAt: kept.ownerSignedAt }, who.staff);
+      return { ...r, ownerSign: sign, ownerSignedAt: signedAt };
     });
     // 평가자·승인자 서명도 같은 이유로 지킨다
+    const one = (now: unknown, was: string | undefined, sign?: string, signedAt?: number) =>
+      keptSign({ name: String(now ?? ""), external: false }, { name: was ?? "", external: false, sign, signedAt }, who.staff);
+    const ev = one(incoming.evaluator, old.evaluator, old.evaluatorSign, old.evaluatorSignedAt);
+    const ap = one(incoming.approvedBy, old.approvedBy, old.approvedBySign, old.approvedBySignedAt);
     const next = {
       ...incoming, participants, rows,
-      evaluatorSign: old.evaluatorSign, evaluatorSignedAt: old.evaluatorSignedAt,
-      approvedBySign: old.approvedBySign, approvedBySignedAt: old.approvedBySignedAt,
+      evaluatorSign: ev.sign, evaluatorSignedAt: ev.signedAt,
+      approvedBySign: ap.sign, approvedBySignedAt: ap.signedAt,
     } as JobAssessment;
+    if (next.autoLocked && !handSignaturesComplete(next)) Object.assign(next, { locked: false, autoLocked: false });
     return clearManualLock(next, stored as JobAssessment);
   }),
 );
 
 /** 서명이 달린 한 줄의 공통 모양 — TBM 참석자와 일일교육 참석자가 이만큼은 같다 */
-type SignedRow = { id: string; sign?: string; signedAt?: number };
+type SignedRow = { id: string; name: string; external?: boolean; sign?: string; signedAt?: number };
 
 /* ── 상시평가 (TBM · 일일교육) ────────────────────────────────
    TBM은 등록·수정·삭제·서명 전부 게스트에게 열려 있다(전용 권한 routine, 기본
@@ -494,7 +520,7 @@ app.post("/api/routineassessments/:id/sign", requirePermission("routine"), async
     const p = people.find((x) => x.id === target);
     if (!p) return { error: "참석자를 찾을 수 없습니다. 문서를 먼저 저장해 주세요.", status: 404 };
     return { previous: p.sign, apply: (sign, signedAt) => Object.assign(p, { sign, signedAt }) };
-  }, (doc) => applyAutoLock(doc, routineFullySigned(doc)));
+  }, (doc) => routineOwner(doc, target), (doc) => applyAutoLock(doc, routineFullySigned(doc)));
 });
 
 /**
@@ -505,7 +531,7 @@ app.post("/api/routineassessments/:id/sign", requirePermission("routine"), async
  * 않는다 — 참석자가 직접 서명하는 것은 그대로 routine 권한(기본 켜짐)을 쓴다.
  */
 function routineAssessmentsRouter(
-  preserve: (incoming: Record<string, unknown>, stored: Record<string, unknown>) => Record<string, unknown>,
+  preserve: (incoming: Record<string, unknown>, stored: Record<string, unknown>, who: Signer) => Record<string, unknown>,
 ) {
   const r = new Hono<{ Bindings: Bindings; Variables: Variables }>();
   const table = "routine_assessments";
@@ -543,7 +569,7 @@ function routineAssessmentsRouter(
     const denied = await checkWrite(c, body.kind);
     if (denied) return denied;
     if (await lockedForGuest(c, id)) return c.json({ error: "잠긴 문서는 수정할 수 없습니다." }, 403);
-    const saved = await putKeeping(c.env, table, id, body, preserve);
+    const saved = await putKeeping(c.env, table, id, body, await loadSigner(c), preserve);
     return saved ? c.json(saved) : c.json({ error: "다른 사람이 서명하는 중이라 저장하지 못했습니다. 다시 저장해 주세요." }, 409);
   });
 
@@ -563,11 +589,11 @@ function routineAssessmentsRouter(
 
 app.route(
   "/api/routineassessments",
-  routineAssessmentsRouter((incoming, stored) => {
+  routineAssessmentsRouter((incoming, stored, who) => {
     /* 관리자가 문서를 열어 둔 사이에 받은 서명을 저장 한 번으로 날리지 않게 지킨다.
        서명이 담긴 자리가 종류마다 다르다 — TBM은 participants(+리더), 일일교육은 attendees. */
     const key = incoming.kind === "education" ? "attendees" : "participants";
-    const next = { ...incoming, [key]: keepSigns<SignedRow>(incoming[key], stored[key]) } as RoutineDoc;
+    const next = { ...incoming, [key]: keepSigns<SignedRow>(incoming[key], stored[key], who.staff) } as RoutineDoc;
     // 리더 서명은 작성 화면에서도 받으므로(문서 저장에 실려 온다) 새로 받은 쪽을 쓴다.
     // 리더가 바뀌었거나 작성자가 서명을 보고 지운 것이면 되살리지 않는다
     const old = stored as unknown as Tbm;
@@ -578,6 +604,20 @@ app.route(
         next.leaderSignedAt = old.leaderSignedAt;
       }
     }
+    if (next.kind !== "education" && next.leaderSign !== old.leaderSign) {
+      // 새 서명은 리더 본인이 저장할 때만 받는다. 남이 지운 것이면 되살린다(리더를 바꾼 경우는 그대로 비운다)
+      const same = nameKey(next.leaderName) === nameKey(old.leaderName);
+      const slot = { name: next.leaderName, external: false };
+      if (next.leaderSign ? signRefusal(slot, who) : same && clearRefusal(slot, who)) {
+        next.leaderSign = same ? old.leaderSign : undefined;
+        next.leaderSignedAt = same ? old.leaderSignedAt : undefined;
+      }
+    } else if (next.kind !== "education" && next.leaderSign && nameKey(next.leaderName) !== nameKey(old.leaderName)) {
+      next.leaderSign = undefined;
+      next.leaderSignedAt = undefined;
+    }
+    // 이름이 바뀌어 서명이 떨어진 문서는 저절로 걸렸던 잠금도 푼다
+    if (next.autoLocked && !routineFullySigned(next)) Object.assign(next, { locked: false, autoLocked: false });
     return clearManualLock(next, stored as RoutineDoc);
   }),
 );

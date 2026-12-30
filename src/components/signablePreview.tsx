@@ -1,10 +1,17 @@
 import * as React from "react";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import type { SignGuard } from "@/components/signGuard";
 import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { cn } from "@/lib/utils";
 
 export type SignSlot = { target: string; sec: string; label: string; signed: boolean; askName: boolean };
+
+/** 이 칸의 서명 창을 열 수 없는 까닭 — 이미 받은 서명은 지울 수 있는 사람(본인·관리자)에게도 열린다 */
+export function cannotOpen(s: SignSlot, guard: SignGuard, blocked?: (target: string) => string | null): string | null {
+  if (s.signed) return guard.clear(s.target) && guard.refuse(s.target);
+  return (s.askName ? null : guard.refuse(s.target)) ?? blocked?.(s.target) ?? null;
+}
 
 /**
  * 완성본 미리보기 + 문서 위 서명(2026-11-14).
@@ -17,6 +24,7 @@ export function SignablePreview({
   canSign,
   onSign,
   blocked,
+  guard,
   deps,
   sections,
   fit,
@@ -26,6 +34,8 @@ export function SignablePreview({
   /** name: '미정' 자리에서 받은 이름(있을 때만) — 저장하는 쪽이 이름을 먼저 채운 뒤 서명한다 */
   onSign: (target: string, image: string | null, name?: string) => Promise<void>;
   blocked?: (target: string) => string | null;
+  /** 본인 칸에만 서명하게 하는 규칙 */
+  guard: SignGuard;
   /** 문서 내용이 바뀌면 서명 현황을 다시 읽는다 */
   deps: unknown;
   /** 서명 현황에 늘 보일 구역(순서대로) — 칸이 0개면 '해당 없음'으로 표시 */
@@ -79,7 +89,7 @@ export function SignablePreview({
 
   const pick = (s: SignSlot) => {
     if (!canSign) return alert("서명 권한이 없거나 잠긴 문서입니다.");
-    const why = blocked?.(s.target);
+    const why = cannotOpen(s, guard, blocked);
     if (why) return alert(why);
     setOpen(s);
   };
@@ -117,12 +127,12 @@ export function SignablePreview({
                   <b className="block truncate text-sm leading-snug">{s.label || "이름 없음"}</b>
                   <span className="block truncate text-xs text-muted-foreground">{s.sec}</span>
                 </span>
-                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : "서명"}</b>
+                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : s.askName || !guard.refuse(s.target) ? "서명" : "서명 전"}</b>
               </button>
             ))}
           </aside>
         )}
-        <SignDialog slot={open} onClose={() => setOpen(null)} onSign={onSign} />
+        <SignDialog slot={open} guard={guard} onClose={() => setOpen(null)} onSign={onSign} />
       </div>
     );
 
@@ -144,7 +154,7 @@ export function SignablePreview({
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           <span className="mr-1 inline-block size-2.5 rounded-sm bg-emerald-500" />서명 완료 <span className="mx-1 inline-block size-2.5 rounded-sm bg-red-500" />미서명
-          {canSign ? " · 누르면 서명합니다" : ""}
+          {canSign ? " · 본인 칸을 누르면 서명합니다" : ""}
         </p>
         {!slots.length && <p className="mt-3 text-xs text-muted-foreground">서명 칸이 없습니다.</p>}
         {secs.map(([sec, list]) => (
@@ -172,15 +182,16 @@ export function SignablePreview({
         ))}
       </aside>
 
-      <SignDialog slot={open} onClose={() => setOpen(null)} onSign={onSign} />
+      <SignDialog slot={open} guard={guard} onClose={() => setOpen(null)} onSign={onSign} />
     </div>
   );
 }
 
 /** 서명 창 — 완성본 미리보기와 휴대폰 요약본이 함께 쓴다 */
-export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; onClose: () => void; onSign: (target: string, image: string | null, name?: string) => Promise<void> }) {
+export function SignDialog({ slot, guard, onClose, onSign }: { slot: SignSlot | null; guard: SignGuard; onClose: () => void; onSign: (target: string, image: string | null, name?: string) => Promise<void> }) {
   const [askedName, setAskedName] = React.useState("");
-  React.useEffect(() => setAskedName(""), [slot]);
+  // 우리 직원의 미정 자리는 본인만 채울 수 있어 내 이름을 미리 적어 둔다
+  React.useEffect(() => setAskedName(slot?.askName && !guard.external(slot.target) ? guard.me : ""), [slot]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Dialog keepOpen open={!!slot} onClose={onClose} className="no-callout max-w-lg sm:max-w-[min(96vw,1600px)] max-h-[96vh]">
       <DialogHeader>
@@ -194,15 +205,18 @@ export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; o
       )}
       {slot && (
         <InlineSigner
+          locked={slot.askName ? null : guard.refuse(slot.target)}
           who={slot.askName ? askedName : slot.label}
           onCancel={onClose}
           onSave={async (dataUrl) => {
             if (slot.askName && !askedName.trim()) throw new Error("이름을 먼저 적어 주세요.");
+            const why = slot.askName ? guard.refuse(slot.target, askedName.trim()) : null;
+            if (why) throw new Error(why);
             await onSign(slot.target, dataUrl, slot.askName ? askedName.trim() : undefined);
             onClose();
           }}
           onClear={
-            slot.signed
+            slot.signed && !guard.clear(slot.target)
               ? () => {
                   void onSign(slot.target, null).catch(clearSignFailed);
                   onClose();

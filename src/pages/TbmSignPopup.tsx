@@ -8,17 +8,20 @@
  */
 import * as React from "react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import { SIGN_RULE, type SignGuard } from "@/components/signGuard";
 import { SignEmpty, SignRow, SignSection } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import type { Tbm, TbmParticipant } from "@/lib/routine";
 
 export function TbmSignPopup({
   tbm,
+  guard,
   open,
   onClose,
   onSign,
 }: {
   tbm: Tbm;
+  guard: SignGuard;
   open: boolean;
   onClose: () => void;
   onSign: (target: string, image: string | null) => Promise<void>;
@@ -36,6 +39,8 @@ export function TbmSignPopup({
   const participantRow = (p: TbmParticipant) => (
     <SignRow
       key={p.id}
+      guard={guard}
+      target={p.id}
       name={p.name}
       emptyHint="이름이 비어 있습니다"
       sign={p.sign}
@@ -54,11 +59,13 @@ export function TbmSignPopup({
       <DialogHeader>
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
-      <p className="text-sm text-muted-foreground">이름을 누르면 그 자리에서 손서명을 받습니다.</p>
+      <p className="text-sm break-keep text-muted-foreground">{SIGN_RULE}</p>
 
       <div className="max-h-[65vh] space-y-4 overflow-auto pr-0.5">
         <SignSection title="TBM 리더">
           <SignRow
+            guard={guard}
+            target="leader"
             name={tbm.leaderName}
             emptyHint="작성화면에서 TBM 리더부터 골라 주세요"
             sign={tbm.leaderSign}

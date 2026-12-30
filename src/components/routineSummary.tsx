@@ -3,15 +3,16 @@
  * PC 화면과 인쇄물은 원본 서식 그대로다.
  */
 import { Check, TriangleAlert } from "lucide-react";
+import type { SignGuard } from "@/components/signGuard";
 import { InfoCard, SUMMARY_CARD, SignCard, makeSlot } from "@/components/docSummary";
 import { TBM_PMIS_ITEMS, educationCounts, educationMinutes, educationTopicLines, tbmMeasureLines, type Education, type Tbm } from "@/lib/routine";
 import { useStore } from "@/store";
 import { cn } from "@/lib/utils";
 
-type SignProps = { canSign: boolean; onSign: (target: string, image: string | null) => Promise<void> };
+type SignProps = { guard: SignGuard; canSign: boolean; onSign: (target: string, image: string | null) => Promise<void> };
 const H2 = "px-0.5 pt-2 text-base font-extrabold";
 
-export function TbmSummary({ tbm: v, canSign, onSign }: { tbm: Tbm } & SignProps) {
+export function TbmSummary({ tbm: v, canSign, onSign, guard }: { tbm: Tbm } & SignProps) {
   const { settings } = useStore();
   const risks = settings.tbmRisks.filter((r) => v.risks.includes(r.key));
   const measures = tbmMeasureLines(v, settings.tbmRisks);
@@ -37,6 +38,7 @@ export function TbmSummary({ tbm: v, canSign, onSign }: { tbm: Tbm } & SignProps
         ]}
         canSign={canSign}
         onSign={onSign}
+        guard={guard}
       />
       <InfoCard title="TBM 개요" info={info} />
 
@@ -77,7 +79,7 @@ export function TbmSummary({ tbm: v, canSign, onSign }: { tbm: Tbm } & SignProps
   );
 }
 
-export function EducationSummary({ education: v, canSign, onSign }: { education: Education } & SignProps) {
+export function EducationSummary({ education: v, canSign, onSign, guard }: { education: Education } & SignProps) {
   const { settings } = useStore();
   const n = educationCounts(v, settings.staff.length);
   const minutes = educationMinutes(v);
@@ -93,7 +95,7 @@ export function EducationSummary({ education: v, canSign, onSign }: { education:
   ];
   return (
     <div className="no-print space-y-3">
-      <SignCard slots={v.attendees.map((a) => makeSlot(a.id, a.dept || "참석자", a.name, a.sign))} canSign={canSign} onSign={onSign} />
+      <SignCard slots={v.attendees.map((a) => makeSlot(a.id, a.dept || "참석자", a.name, a.sign))} canSign={canSign} onSign={onSign} guard={guard} />
       <InfoCard title="교육 개요" info={info} />
       <section className={cn(SUMMARY_CARD, "py-4")} aria-label="교육내용">
         <h2 className="mb-2.5 text-base font-extrabold">교육내용</h2>

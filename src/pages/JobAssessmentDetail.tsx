@@ -57,6 +57,8 @@ import { actionsForCode, allTypes, codeLabel } from "@/lib/settings";
 import { riskBadgeClass, riskOf } from "@/lib/risk";
 import { cn, scrollPageTop } from "@/lib/utils";
 import { Segment, useDetailHead, useSplit } from "@/components/pageHead";
+import { useSignGuard } from "@/components/signGuard";
+import { jobOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -102,6 +104,8 @@ function findBlanks(d: JobAssessment, threshold: number): Blank[] {
 }
 
 /** 다른 행·문서로 베낄 때는 서명을 가져가지 않는다 — 서명은 그 문서의 그 행에만 유효하다 */
+/** 사람을 바꾸면 앞사람 서명은 남기지 않는다 */
+const dropSign = (sign?: string) => !sign || confirm("앞사람에게 받은 서명은 지워집니다. 바꿀까요?");
 const copyRow = (r: JobRow): JobRow => ({ ...r, id: crypto.randomUUID(), ownerSign: undefined, ownerSignedAt: undefined });
 
 export function JobAssessmentDetail({
@@ -298,6 +302,8 @@ export function JobAssessmentDetail({
   const patchParticipant = (id: string, p: Partial<JobParticipant>) =>
     setDraft((d) => ({ ...d, participants: d.participants.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
 
+  const guard = useSignGuard((t) => jobOwner(draft, t));
+
   /** 서명은 즉시 서버에 남기고 돌아온 문서로 화면 사본도 맞춘다 */
   const applySign = async (participantId: string, image: string | null) => {
     const next = await signJobAssessment(draft.id, participantId, image);
@@ -371,8 +377,8 @@ export function JobAssessmentDetail({
             selectAllStaff={selectAllStaff}
             deselectAllStaff={deselectAllStaff}
             patchParticipant={patchParticipant}
-            onSign={setSignTarget}
-            onClearSign={(id) => void applySign(id, null).catch(clearSignFailed)}
+            onSign={(p) => { const why = guard.refuse(p.id); if (why) alert(why); else setSignTarget(p); }}
+            onClearSign={(id) => { const why = guard.clear(id); if (why) alert(why); else if (confirmClearSign()) void applySign(id, null).catch(clearSignFailed); }}
           />
         )}
         {step === 3 && (
@@ -630,11 +636,11 @@ function StepInfo({ draft, patch, canWrite, processes, staff, onLoad }: { draft:
               </Select>
             </Field>
             <Field label="평가자" need={!draft.evaluator}>
-              <NamePick label="평가자" options={staff} disabled={!canWrite} value={draft.evaluator} onChange={(evaluator) => patch({ evaluator })} />
+              <NamePick label="평가자" options={staff} disabled={!canWrite} value={draft.evaluator} onChange={(evaluator) => { if (dropSign(draft.evaluatorSign)) patch({ evaluator, evaluatorSign: undefined, evaluatorSignedAt: undefined }); }} />
             </Field>
             <Field label="승인자" need={!draft.approvedBy.trim()}>
               {/* 설정 → 직원 명단에서 '승인자'로 지정한 사람만 고른다 */}
-              <ApproverSelect className="w-full" disabled={!canWrite} value={draft.approvedBy} onChange={(approvedBy) => patch({ approvedBy })} />
+              <ApproverSelect className="w-full" disabled={!canWrite} value={draft.approvedBy} onChange={(approvedBy) => { if (dropSign(draft.approvedBySign)) patch({ approvedBy, approvedBySign: undefined, approvedBySignedAt: undefined }); }} />
             </Field>
           </div>
         </section>
@@ -788,7 +794,7 @@ function RowEditor({ row, no, before, part, onPart, canWrite, threshold, people,
 
   const owner = (
     <Field label="담당자" need={!row.owner.trim() && needsOwner(row)}>
-      <NamePick label="담당자" options={people} others={staff} disabled={off} value={row.owner} onChange={(v) => patch({ owner: v })} />
+      <NamePick label="담당자" options={people} others={staff} disabled={off} value={row.owner} onChange={(v) => { if (dropSign(row.ownerSign)) patch({ owner: v, ownerSign: undefined, ownerSignedAt: undefined }); }} />
     </Field>
   );
   const opinionBox = opinion || row.opinion ? (
@@ -1005,7 +1011,7 @@ function SignCell({
         size="icon-sm"
         disabled={disabled}
         className="text-destructive hover:text-destructive"
-        onClick={() => confirmClearSign() && onClear()}
+        onClick={onClear}
         aria-label="서명 지우기"
       >
         <Trash2 className="size-3.5" />

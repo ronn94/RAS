@@ -58,6 +58,8 @@ import {
 import { cn } from "@/lib/utils";
 import { ApproverSelect } from "@/components/approver";
 import { useDetailHead } from "@/components/pageHead";
+import { useSignGuard } from "@/components/signGuard";
+import { trainingOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -165,6 +167,8 @@ export function TrainingDetail({
 
   const patchAttendee = (id: string, p: Partial<TrainingAttendee>) =>
     setDraft((d) => ({ ...d, attendees: d.attendees.map((a) => (a.id === id ? { ...a, ...p } : a)) }));
+
+  const guard = useSignGuard((t) => trainingOwner(draft, t));
 
   /** 서명은 즉시 서버에 남기고, 돌아온 문서로 화면의 사본도 맞춘다 */
   const applySign = async (attendeeId: string, image: string | null) => {
@@ -595,8 +599,8 @@ export function TrainingDetail({
                           attendee={a}
                           disabled={!canSign}
                           hint={isNew ? "등록한 뒤에 서명할 수 있습니다" : undefined}
-                          onOpen={() => setSignTarget(a)}
-                          onClear={() => void applySign(a.id, null).catch(clearSignFailed)}
+                          onOpen={() => { const why = guard.refuse(a.id); if (why) alert(why); else setSignTarget(a); }}
+                          onClear={() => { const why = guard.clear(a.id); if (why) alert(why); else if (confirmClearSign()) void applySign(a.id, null).catch(clearSignFailed); }}
                         />
                       </TD>
                       {canWrite && (
@@ -700,7 +704,7 @@ function SignCell({
         size="icon-sm"
         disabled={disabled}
         className="text-destructive hover:text-destructive"
-        onClick={() => confirmClearSign() && onClear()}
+        onClick={onClear}
         aria-label="서명 지우기"
       >
         <Trash2 className="size-3.5" />

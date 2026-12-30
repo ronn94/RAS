@@ -7,17 +7,20 @@
  */
 import * as React from "react";
 import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import type { SignGuard } from "@/components/signGuard";
 import { SignEmpty, SignRow } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { signedEducationAttendees, type Education } from "@/lib/routine";
 
 export function EducationSignPopup({
   education,
+  guard,
   open,
   onClose,
   onSign,
 }: {
   education: Education;
+  guard: SignGuard;
   open: boolean;
   onClose: () => void;
   onSign: (target: string, image: string | null) => Promise<void>;
@@ -36,7 +39,7 @@ export function EducationSignPopup({
         <DialogTitle>서명하기</DialogTitle>
       </DialogHeader>
       <p className="text-sm text-muted-foreground">
-        이름을 누르면 그 자리에서 손서명을 받습니다. ({signed}/{education.attendees.length}명)
+        본인 이름 칸에만 서명할 수 있습니다. ({signed}/{education.attendees.length}명)
       </p>
 
       <div className="max-h-[65vh] space-y-1.5 overflow-auto pr-0.5">
@@ -46,6 +49,8 @@ export function EducationSignPopup({
           education.attendees.map((a) => (
             <SignRow
               key={a.id}
+              guard={guard}
+              target={a.id}
               name={a.name}
               emptyHint="이름이 비어 있습니다"
               sign={a.sign}

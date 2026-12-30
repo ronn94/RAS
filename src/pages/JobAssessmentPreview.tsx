@@ -19,6 +19,8 @@ import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSumm
 import { JobSummary } from "@/components/jobSummary";
 import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
+import { useSignGuard } from "@/components/signGuard";
+import { jobOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -55,6 +57,7 @@ export function JobAssessmentPreview({
   useDetailHead(undefined, onBack, !!split);
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
+  const guard = useSignGuard((t) => jobOwner(job, t));
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!job.locked || identity.role === "admin");
 
@@ -78,6 +81,7 @@ export function JobAssessmentPreview({
           menu={split}
         >
           <SignablePreview
+        guard={guard}
         fit="width"
         canSign={canSign}
         deps={job}
@@ -90,6 +94,7 @@ export function JobAssessmentPreview({
         </DocPane>
       <JobAssessmentSignPopup
         job={job}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         approverRequireAll={settings.jobAssessment.approverRequireAll}
@@ -153,6 +158,7 @@ export function JobAssessmentPreview({
 
       <JobAssessmentSignPopup
         job={job}
+        guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
         approverRequireAll={settings.jobAssessment.approverRequireAll}
@@ -164,7 +170,8 @@ export function JobAssessmentPreview({
           no-print를 붙여도 인쇄 내용에는 영향이 없다(오히려 화면 전용 프리뷰가 그대로
           찍히는 걸 막아 준다) */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황. 승인자는 다른 서명이 갖춰진 뒤에 */}
-      {phone && tab === "summary" ? <JobSummary job={job} canSign={canSign} onSign={onSign} blocked={blocked} /> : <SignablePreview
+      {phone && tab === "summary" ? <JobSummary guard={guard} job={job} canSign={canSign} onSign={onSign} blocked={blocked} /> : <SignablePreview
+        guard={guard}
         canSign={canSign}
         deps={job}
         sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}

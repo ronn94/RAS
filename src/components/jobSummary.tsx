@@ -5,6 +5,7 @@
  */
 import * as React from "react";
 import { Check, ChevronDown } from "lucide-react";
+import type { SignGuard } from "@/components/signGuard";
 import { InfoCard, SUMMARY_CARD, SignCard, makeSlot, type SummarySlot } from "@/components/docSummary";
 import { FINISH_ITEMS, PRE_JOB_ITEMS, type JobAssessment, type JobRow } from "@/lib/jobAssessment";
 import { getRiskThreshold, riskOf, riskTone } from "@/lib/risk";
@@ -35,11 +36,13 @@ export function JobSummary({
   canSign,
   onSign,
   blocked,
+  guard,
 }: {
   job: JobAssessment;
   canSign: boolean;
   onSign: (target: string, image: string | null, name?: string) => Promise<void>;
   blocked: (target: string) => string | null;
+  guard: SignGuard;
 }) {
   const internal = job.participants.filter((p) => !p.external).length;
   const external = job.participants.length - internal;
@@ -53,7 +56,7 @@ export function JobSummary({
 
   return (
     <div className="no-print space-y-3">
-      <SignCard slots={slotsOf(job)} canSign={canSign} onSign={onSign} blocked={blocked} />
+      <SignCard slots={slotsOf(job)} canSign={canSign} onSign={onSign} blocked={blocked} guard={guard} />
       <InfoCard title="작업 개요" info={info} />
 
       <h2 className="px-0.5 pt-2 text-base font-extrabold">작업 순서</h2>

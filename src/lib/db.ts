@@ -35,7 +35,10 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`서버 요청에 실패했습니다 (${res.status}) ${text}`.trim());
+    // 서버가 까닭을 적어 보냈으면 그 말만 보여 준다
+    let why = "";
+    try { why = String((JSON.parse(text) as { error?: unknown }).error ?? ""); } catch { /* JSON이 아니다 */ }
+    throw new Error(why || `서버 요청에 실패했습니다 (${res.status}) ${text}`.trim());
   }
   if (pendingDeletes.size && init?.method === "PUT") void retryDeletes();
   if (res.status === 204) return undefined as T;
