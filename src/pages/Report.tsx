@@ -1,6 +1,7 @@
 /** 휴대폰 '제보'(2026-12-24) — 작업중지·아차사고·의견을 한 화면에서 고르고, 최근 들어온 내용을 함께 본다 */
 import * as React from "react";
 import { ChevronRight, MessageSquareText, OctagonAlert, TriangleAlert } from "lucide-react";
+import { FoldHead } from "@/components/signGroup";
 import { Badge } from "@/components/ui";
 import type { ViewKey } from "@/components/shell";
 import { listNearMisses } from "@/lib/db";
@@ -10,8 +11,12 @@ import { useStore } from "@/store";
 
 const DONE = "bg-[#ddf5ea] text-[#0a6b4b]", WAIT = "bg-[#fbe3e3] text-[#a91f1f]", MID = "bg-[#fff0c7] text-[#7a4b00]", GRAY = "bg-secondary text-foreground";
 
+/** 최근 들어온 내용은 접어 둔 채 시작한다. 펼쳐서 한 건을 보고 돌아오면 펼친 그대로, 새로고침하면 다시 접힌다 */
+let recentOpen = false;
+
 export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string) => void; onNew: (v: ViewKey) => void }) {
   const { surveys, stopWorks, coreLoading: loading, canSurvey, canStopWork } = useStore();
+  const [open, setOpen] = React.useState(recentOpen);
   const [near, setNear] = React.useState<NearMiss[]>([]);
   React.useEffect(() => {
     listNearMisses().then(setNear).catch(() => undefined); // 목록을 못 받아도 제보는 할 수 있다
@@ -38,9 +43,9 @@ export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </button>
       ))}
-      <h2 className="pt-2 text-lg font-extrabold">최근 들어온 내용</h2>
-      {recent.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">{loading ? "불러오는 중…" : "아직 들어온 내용이 없습니다."}</p>}
-      {recent.map((x) => (
+      <h2 className="pt-2"><FoldHead label={`최근 들어온 내용${recent.length ? ` ${recent.length}건` : ""}`} open={open} onToggle={() => { recentOpen = !open; setOpen(!open); }} className="min-h-11 rounded-xl text-lg font-extrabold" /></h2>
+      {open && recent.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">{loading ? "불러오는 중…" : "아직 들어온 내용이 없습니다."}</p>}
+      {open && recent.map((x) => (
         <button key={x.v + x.id} type="button" onClick={() => onOpen(x.v, x.id)} className="block w-full rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
           <span className="flex items-center gap-2">
             <Badge className={x.kc}>{x.kind}</Badge>
