@@ -7,6 +7,7 @@ import { Ellipsis, Lock, LockOpen, Maximize, Pencil, Printer, Search, Trash2 } f
 import { Button, Select } from "@/components/ui";
 import { Popup } from "@/components/shell";
 import { cn } from "@/lib/utils";
+import { SIGN_TODO, SignBadge, signGroupLabel } from "@/components/signGroup";
 import { printDoc } from "@/lib/printDoc";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -16,7 +17,7 @@ export function shortDay(date: string): string {
   return y && m && d ? `${m}.${d} ${DOW[new Date(y, m - 1, d).getDay()]}` : "일자 미입력";
 }
 
-export type SplitItem = { id: string; title: string; sub: string; chip?: { label: string; className: string }; bp?: boolean; signed: number; total: number; done: boolean };
+export type SplitItem = { id: string; title: string; sub: string; chip?: { label: string; className: string }; bp?: boolean; /** 아직 서명하지 않은 사람 수 */ left: number; done: boolean };
 export type SplitMenu = { locked: boolean; canLock: boolean; onLock: () => void; canDelete: boolean; onDelete: () => void };
 type Filter = { label: string; value: string; onChange: (v: string) => void; all: string; options: { value: string; label: string }[] };
 
@@ -67,20 +68,22 @@ export function SplitDocs({ items, selected, onSelect, filters, query, onQuery, 
         </div>
         {items.length ? (
           <ul ref={list} onKeyDown={onKey} className="scroll-slim min-h-0 divide-y overflow-y-auto rounded-2xl border bg-card">
-            {items.map((x) => {
+            {items.map((x, i) => {
               const on = x.id === selected;
+              const head = i === 0 || items[i - 1].done !== x.done;
               return (
                 <li key={x.id}>
+                  {head && <p className={cn("border-b bg-muted px-[18px] py-2 text-[13px] leading-[18px] font-bold", x.done ? "text-muted-foreground" : SIGN_TODO)}>{signGroupLabel(x.done, items.filter((y) => y.done === x.done).length)}</p>}
                   <button type="button" aria-current={on} onClick={() => onSelect(x.id)} className={cn("flex min-h-[67px] w-full items-center gap-3 py-2 pr-3.5 pl-[18px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset", on ? "bg-accent shadow-[inset_4px_0_0_#00a875]" : "hover:bg-muted")}>
                     <span className="min-w-0 flex-1">
-                      <b className="line-clamp-2 text-[15px] leading-snug break-keep wrap-anywhere">{x.title}</b>
+                      <b className="line-clamp-3 text-[15px] leading-snug break-keep wrap-anywhere">{x.title}</b>
                       <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
                         {x.bp && <span className="mr-1.5 rounded bg-emerald-600 px-1 text-[11px] font-bold text-white" title="BP 안전포털 작업에 연결됨">BP</span>}
                         {x.sub}
                       </span>
                     </span>
                     {x.chip && <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold whitespace-nowrap", x.chip.className)}>{x.chip.label}</span>}
-                    <b aria-label={x.done ? "서명 완료" : `서명 ${x.signed}/${x.total}`} className={cn("w-10 shrink-0 text-right text-[13px] tabular-nums", x.done ? "text-accent-foreground" : "text-[#a34a00]")}>{x.done ? "완료" : `${x.signed}/${x.total}`}</b>
+                    <SignBadge done={x.done} left={x.left} />
                   </button>
                 </li>
               );

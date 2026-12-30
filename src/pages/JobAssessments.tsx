@@ -37,7 +37,6 @@ import {
   JOB_TEAMS,
   signedParticipants,
   jobFullySigned,
-  jobSignTally,
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
@@ -46,6 +45,7 @@ import { TabActions } from "@/components/TabActions";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** JRA 등급별 색 — 목록에서 위험한 작업이 먼저 눈에 띄어야 한다 */
@@ -61,6 +61,15 @@ const SPLIT_TONE: Record<string, string> = {
   B: "bg-[#fff0c7] text-[#7a4b00]",
   C: "bg-secondary text-muted-foreground",
 };
+
+/** 서명이 남은 사람 수 — 평가자·승인자·참여자·담당자 */
+const jobUnsigned = (v: JobAssessment) =>
+  unsignedPeople([
+    { name: v.evaluator, sign: v.evaluatorSign },
+    { name: v.approvedBy, sign: v.approvedBySign },
+    ...v.participants.map((p) => ({ name: p.undecided ? "" : p.name, sign: p.sign })),
+    ...v.rows.filter((r) => r.owner.trim()).map((r) => ({ name: r.owner, sign: r.ownerSign })),
+  ]);
 
 export function JobAssessmentsPage({
   openId,
@@ -97,6 +106,7 @@ export function JobAssessmentsPage({
   /** 행을 클릭하면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 — 서로 다른 상태다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const keepView = useKeepView();
 
   if (draft) {
     return (
@@ -137,7 +147,7 @@ export function JobAssessmentsPage({
   }
 
   const query = q.trim().toLowerCase();
-  const sorted = [...jobAssessments]
+  const byDate = [...jobAssessments]
     .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
     .filter((v) => {
       if (fYear && !(v.date || "").startsWith(fYear)) return false;
@@ -147,6 +157,10 @@ export function JobAssessmentsPage({
         (t || "").toLowerCase().includes(query),
       );
     });
+  /** 서명이 남은 문서를 위로 */
+  const sorted = unsignedFirst(byDate, jobFullySigned);
+  const doneCount = sorted.filter(jobFullySigned).length;
+  const groupCount = (done: boolean) => (done ? doneCount : sorted.length - doneCount);
 
   const newButton = (
           <Button
@@ -187,7 +201,7 @@ export function JobAssessmentsPage({
 
   /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
   if (split && jobAssessments.length > 0) {
-    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    const view = keepView(sorted, openId);
     return (
       <>
         <TabActions>{newButton}</TabActions>
@@ -201,7 +215,7 @@ export function JobAssessmentsPage({
               sub: [shortDay(v.date), v.mainCategory, v.team].filter(Boolean).join(" · "),
               chip: none ? { label: "JRA 미입력", className: "bg-secondary text-muted-foreground" } : { label: `${grade[0]} ${jraScore(v)}점`, className: SPLIT_TONE[grade[0]] },
               bp: bpLinked.has(v.id),
-              ...jobSignTally(v),
+              left: jobUnsigned(v),
               done: jobFullySigned(v),
             };
           })}
@@ -301,7 +315,7 @@ export function JobAssessmentsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const signed = signedParticipants(v); const full = jobFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator, v.participants.length ? `서명 ${signed}/${v.participants.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), urgent: !full, onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -322,11 +336,13 @@ export function JobAssessmentsPage({
                   </TR>
                 </THead>
                 <TBody>
-                  {sorted.map((v) => {
+                  {sorted.map((v, i) => {
                     const grade = jraGrade(jraScore(v));
                     const signed = signedParticipants(v);
                     return (
-                      <TR key={v.id} className={cn("cursor-pointer", !jobFullySigned(v) && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      <React.Fragment key={v.id}>
+                      {(i === 0 || jobFullySigned(sorted[i - 1]) !== jobFullySigned(v)) && <SignGroupRow done={jobFullySigned(v)} count={groupCount(jobFullySigned(v))} span={9} />}
+                      <TR className={cn("cursor-pointer", !jobFullySigned(v) && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>
                         <TD className="text-center text-muted-foreground">
@@ -418,6 +434,7 @@ export function JobAssessmentsPage({
                           </Button>
                         </TD>
                       </TR>
+                      </React.Fragment>
                     );
                   })}
                 </TBody>

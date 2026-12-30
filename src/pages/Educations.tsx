@@ -43,6 +43,7 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
 
 export function EducationsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
   const { routines, loading, identity, canRoutine, canEducationWrite, createEducation, saveRoutine, removeRoutine } =
@@ -55,6 +56,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const keepView = useKeepView();
 
   const educations = React.useMemo(() => routines.filter(isEducation), [routines]);
   const years = [...new Set(educations.map((v) => (v.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) =>
@@ -101,13 +103,17 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   }
 
   const query = q.trim().toLowerCase();
-  const sorted = [...educations]
+  const byDate = [...educations]
     .sort((a, b) => `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`))
     .filter((v) => {
       if (fYear && !(v.date || "").startsWith(fYear)) return false;
       if (!query) return true;
       return [v.title, v.instructorName, v.place].some((t) => (t || "").toLowerCase().includes(query));
     });
+  /** 서명이 남은 문서를 위로 */
+  const sorted = unsignedFirst(byDate, educationFullySigned);
+  const doneCount = sorted.filter(educationFullySigned).length;
+  const groupCount = (done: boolean) => (done ? doneCount : sorted.length - doneCount);
 
   const newButton = (
           <Button
@@ -148,7 +154,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
 
   /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
   if (split && educations.length > 0) {
-    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    const view = keepView(sorted, openId);
     return (
       <>
         <TabActions>{newButton}</TabActions>
@@ -158,8 +164,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
               id: v.id,
               title: v.title || "(제목 없음)",
               sub: [shortDay(v.date), v.place, v.instructorName].filter(Boolean).join(" · "),
-              signed: signedEducationAttendees(v),
-              total: v.attendees.length,
+              left: unsignedPeople(v.attendees),
               done: educationFullySigned(v),
             };
           })}
@@ -241,7 +246,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = educationFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: done ? "완료" : "진행", tone: done ? ("green" as const) : ("amber" as const) }], title: v.title || "(제목 없음)", sub: [v.instructorName, v.place, v.attendees.length ? `서명 ${signedEducationAttendees(v)}/${v.attendees.length}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = educationFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={unsignedPeople(v.attendees)} />, title: v.title || "(제목 없음)", sub: [v.instructorName, v.place].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -259,12 +264,14 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                   </TR>
                 </THead>
                 <TBody>
-                  {sorted.map((v) => {
+                  {sorted.map((v, i) => {
                     const signed = signedEducationAttendees(v);
                     const done = educationFullySigned(v);
                     const minutes = educationMinutes(v);
                     return (
-                      <TR key={v.id} className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      <React.Fragment key={v.id}>
+                      {(i === 0 || educationFullySigned(sorted[i - 1]) !== educationFullySigned(v)) && <SignGroupRow done={educationFullySigned(v)} count={groupCount(educationFullySigned(v))} span={8} />}
+                      <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">
                           {v.startTime}~{v.endTime}
@@ -345,6 +352,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                           </Button>
                         </TD>
                       </TR>
+                      </React.Fragment>
                     );
                   })}
                 </TBody>

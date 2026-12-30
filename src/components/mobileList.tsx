@@ -15,6 +15,12 @@ export type MobileItem = {
   urgent?: boolean;
   thumb?: React.ReactNode;
   group?: string;
+  /** 묶음 머리글 색 */
+  groupClass?: string;
+  /** 묶음 안의 작은 머리글(달) — 한 묶음이 여러 달에 걸칠 때만 나온다 */
+  month?: string;
+  /** 제목 오른쪽 표시(서명 배지) */
+  badge?: React.ReactNode;
   onClick?: () => void;
 };
 
@@ -50,11 +56,18 @@ export function SummaryChips({ items, value, onChange, extra }: { items: { key: 
 export function MobileList({ items, empty }: { items: MobileItem[]; empty?: React.ReactNode }) {
   if (!items.length) return <div className="no-print rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border md:hidden">{empty ?? "항목이 없습니다."}</div>;
   const out: React.ReactNode[] = [];
-  let last: string | undefined;
+  let last: string | undefined, lastMonth: string | undefined;
+  const months = new Map<string, Set<string>>();
+  for (const it of items) if (it.group && it.month) months.set(it.group, (months.get(it.group) ?? new Set()).add(it.month));
   for (const it of items) {
     if (it.group && it.group !== last) {
-      out.push(<div key={`g-${it.group}`} className="px-1 pt-3 text-sm font-bold text-muted-foreground first:pt-0">{it.group}</div>);
+      out.push(<div key={`g-${it.group}`} className={cn("px-1 pt-3 text-sm font-bold first:pt-0", it.groupClass ?? "text-muted-foreground")}>{it.group}</div>);
       last = it.group;
+      lastMonth = undefined;
+    }
+    if (it.group && it.month && it.month !== lastMonth && months.get(it.group)!.size > 1) {
+      out.push(<div key={`m-${it.group}-${it.month}`} className="px-1 pt-1 text-xs text-muted-foreground">{it.month}</div>);
+      lastMonth = it.month;
     }
     out.push(
       <button key={it.key} type="button" onClick={it.onClick} className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
@@ -66,7 +79,7 @@ export function MobileList({ items, empty }: { items: MobileItem[]; empty?: Reac
             <span className="min-w-0 flex-1 truncate">{it.sub}</span>
             {it.right && <span className="shrink-0 tabular-nums">{it.right}</span>}
           </span>
-          <b className="mt-1 line-clamp-2 text-[15px] leading-snug break-keep">{it.title}</b>
+          <span className="mt-1 flex items-center gap-2.5"><b className="line-clamp-3 min-w-0 flex-1 text-[15px] leading-snug break-keep">{it.title}</b>{it.badge}</span>
         </span>
         {it.thumb}
       </button>,

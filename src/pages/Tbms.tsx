@@ -38,6 +38,10 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
+
+/** 서명이 남은 사람 수 — 리더·참석자 */
+const tbmUnsigned = (v: Tbm) => unsignedPeople([{ name: v.leaderName, sign: v.leaderSign }, ...v.participants]);
 
 export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
   const { routines, loading, identity, canRoutine, createTbm, saveRoutine, removeRoutine } = useStore();
@@ -50,6 +54,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const keepView = useKeepView();
 
   const tbms = React.useMemo(() => routines.filter((v) => v.kind === "tbm"), [routines]);
   const years = [...new Set(tbms.map((v) => (v.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) =>
@@ -95,7 +100,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   }
 
   const query = q.trim().toLowerCase();
-  const sorted = [...tbms]
+  const byDate = [...tbms]
     .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
     .filter((v) => {
       if (fYear && !(v.date || "").startsWith(fYear)) return false;
@@ -105,6 +110,10 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
         (t || "").toLowerCase().includes(query),
       );
     });
+  /** 서명이 남은 문서를 위로 */
+  const sorted = unsignedFirst(byDate, tbmFullySigned);
+  const doneCount = sorted.filter(tbmFullySigned).length;
+  const groupCount = (done: boolean) => (done ? doneCount : sorted.length - doneCount);
 
   const newButton = (
           <Button
@@ -144,7 +153,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
 
   /* PC 2열 — 왼쪽 목록, 오른쪽 고른 문서의 원본 서식 */
   if (split && tbms.length > 0) {
-    const view = sorted.find((v) => v.id === openId) ?? sorted[0] ?? null;
+    const view = keepView(sorted, openId);
     return (
       <>
         <TabActions>{newButton}</TabActions>
@@ -154,7 +163,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
               id: v.id,
               title: tbmWorkLine(v) || "(작업내용 없음)",
               sub: [shortDay(v.date), v.location === "기타" ? v.otherLocation || "기타" : v.location, v.team].filter(Boolean).join(" · "),
-              ...tbmSignTally(v),
+              left: tbmUnsigned(v),
               done: tbmFullySigned(v),
             };
           })}
@@ -253,7 +262,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const { signed, total } = tbmSignTally(v); const done = tbmFullySigned(v); return { key: v.id, group: monthGroup(v.date), chips: [{ label: done ? "완료" : "진행", tone: done ? ("green" as const) : ("amber" as const) }], title: tbmWorkLine(v) || "(작업내용 없음)", sub: [v.team, v.location === "기타" ? v.otherLocation || "기타" : v.location, v.leaderName, total ? `서명 ${signed}/${total}` : ""].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = tbmFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={tbmUnsigned(v)} />, title: tbmWorkLine(v) || "(작업내용 없음)", sub: [v.team, v.location === "기타" ? v.otherLocation || "기타" : v.location, v.leaderName].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -272,11 +281,13 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                   </TR>
                 </THead>
                 <TBody>
-                  {sorted.map((v) => {
+                  {sorted.map((v, i) => {
                     const { signed, total } = tbmSignTally(v);
                     const done = tbmFullySigned(v);
                     return (
-                      <TR key={v.id} className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      <React.Fragment key={v.id}>
+                      {(i === 0 || tbmFullySigned(sorted[i - 1]) !== tbmFullySigned(v)) && <SignGroupRow done={tbmFullySigned(v)} count={groupCount(tbmFullySigned(v))} span={9} />}
+                      <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">{v.time || "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>
@@ -357,6 +368,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                           </Button>
                         </TD>
                       </TR>
+                      </React.Fragment>
                     );
                   })}
                 </TBody>
