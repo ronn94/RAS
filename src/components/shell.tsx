@@ -360,7 +360,7 @@ export function Shell({
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
             {tab("report", "제보", <span className={cn("-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px]", inReport && "bg-destructive/12")}><Siren /></span>, inReport)}
             {/* 이름 없이 들어온 관리자에게는 내 서명함이 없어 고위험군을 둔다 */}
-            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative -my-[3px] flex h-7 w-11 items-center justify-center rounded-[12px] bg-primary text-primary-foreground"><TrayIcon /><Count n={signCount} className="absolute -top-1.5 -right-[7px]" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative -my-[3px] flex h-7 w-11 items-center justify-center"><TrayIcon /><Count n={signCount} className="absolute -top-0.5 left-[25px]" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
             {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
             {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", hasSigns ? "mysigns" : "highrisk"].includes(view))}
           </nav>
