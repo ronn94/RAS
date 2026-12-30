@@ -11,7 +11,9 @@ import { EducationContinuousSheet, EducationSheet } from "@/print/EducationSheet
 import { EducationSignPopup } from "@/pages/EducationSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
 import { educationFullySigned, signedEducationAttendees, type Education } from "@/lib/routine";
-import { useDetailHead } from "@/components/pageHead";
+import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSummary";
+import { EducationSummary } from "@/components/routineSummary";
+import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
@@ -36,7 +38,9 @@ export function EducationPreview({
   split?: SplitMenu;
 }) {
   const { signRoutine, identity } = useStore();
-  useDetailHead(undefined, undefined, !!split);
+  const phone = useMedia("(max-width: 767px)");
+  const [tab, setTab] = React.useState<SummaryTab>("summary");
+  useDetailHead(undefined, onBack, !!split);
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canSignPermission && (!education.locked || identity.role === "admin");
   const signed = signedEducationAttendees(education);
@@ -70,7 +74,9 @@ export function EducationPreview({
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
+      <PhoneDocHead title={education.title || "제목 없음"} meta={`${education.date?.replaceAll("-", ".") || "일자 미입력"} · ${education.startTime}~${education.endTime}`} locked={education.locked} tab={tab} onTab={setTab} />
+
+      <div className="no-print hidden flex-wrap md:flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label="목록으로">
             <ArrowLeft />
@@ -117,9 +123,11 @@ export function EducationPreview({
 
       {/* 화면 미리보기는 쪽을 나누지 않고 이어서 보여준다 */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황 */}
-      <SignablePreview canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
+      {phone && tab === "summary" ? <EducationSummary education={education} canSign={canSign} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)} /> : <SignablePreview canSign={canSign} deps={education} onSign={(target, image) => signRoutine(education.id, target, image).then(() => undefined)}>
         <EducationContinuousSheet education={education} />
-      </SignablePreview>
+      </SignablePreview>}
+
+      <PhoneDocBar canEdit={canWrite} onEdit={onEdit} canSign={canSign} onSign={() => setSignOpen(true)} />
 
       {/* 실제 인쇄물 — 평소에는 화면 밖에 숨어 있다가 인쇄할 때만 나타난다 */}
       <EducationSheet education={education} />

@@ -11,7 +11,9 @@ import { TbmContinuousSheet, TbmSheet } from "@/print/TbmSheet";
 import { TbmSignPopup } from "@/pages/TbmSignPopup";
 import { SignablePreview } from "@/components/signablePreview";
 import { signedTbmParticipants, tbmFullySigned, tbmWorkLine, type Tbm } from "@/lib/routine";
-import { useDetailHead } from "@/components/pageHead";
+import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSummary";
+import { TbmSummary } from "@/components/routineSummary";
+import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
@@ -32,7 +34,9 @@ export function TbmPreview({
   split?: SplitMenu;
 }) {
   const { signRoutine, identity } = useStore();
-  useDetailHead(undefined, undefined, !!split);
+  const phone = useMedia("(max-width: 767px)");
+  const [tab, setTab] = React.useState<SummaryTab>("summary");
+  useDetailHead(undefined, onBack, !!split);
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!tbm.locked || identity.role === "admin");
   const signed = signedTbmParticipants(tbm);
@@ -66,7 +70,9 @@ export function TbmPreview({
 
   return (
     <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
+      <PhoneDocHead title={tbmWorkLine(tbm) || "작업내용 미입력"} meta={[`${tbm.date?.replaceAll("-", ".") || "일자 미입력"} ${tbm.time}`.trim(), tbm.team].filter(Boolean).join(" · ")} locked={tbm.locked} tab={tab} onTab={setTab} />
+
+      <div className="no-print hidden flex-wrap md:flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon-sm" onClick={onBack} aria-label="목록으로">
             <ArrowLeft />
@@ -119,9 +125,11 @@ export function TbmPreview({
       {/* 화면 미리보기는 쪽을 나누지 않고 이어서 보여준다 — .print-root가 아니라서
           no-print를 붙여도 실제 인쇄 내용에는 영향이 없다 */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황 */}
-      <SignablePreview canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
+      {phone && tab === "summary" ? <TbmSummary tbm={tbm} canSign={canSign} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)} /> : <SignablePreview canSign={canSign} deps={tbm} onSign={(target, image) => signRoutine(tbm.id, target, image).then(() => undefined)}>
         <TbmContinuousSheet tbm={tbm} />
-      </SignablePreview>
+      </SignablePreview>}
+
+      <PhoneDocBar canEdit={canEdit} onEdit={onEdit} canSign={canSign} onSign={() => setSignOpen(true)} />
 
       {/* 실제 인쇄물 — 평소에는 화면 밖에 숨어 있다가 인쇄할 때만 나타난다 */}
       <TbmSheet tbm={tbm} />

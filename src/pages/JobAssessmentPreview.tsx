@@ -7,7 +7,7 @@
  * '수정' 버튼으로 넘어간다 — 실수로 값을 건드릴 걱정 없이 훑어볼 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, Lock, Pencil, Printer, Signature } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Signature } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { JobAssessmentContinuousSheet, JobAssessmentSheet } from "@/print/JobAssessmentSheet";
 import { JobAssessmentSignPopup } from "@/pages/JobAssessmentSignPopup";
@@ -15,8 +15,9 @@ import { SignablePreview } from "@/components/signablePreview";
 import { approverSignEnabled } from "@/lib/jobAssessment";
 import { jraGrade, jraLabel, jraScore, signedParticipants, type JobAssessment } from "@/lib/jobAssessment";
 import { cn } from "@/lib/utils";
+import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSummary";
 import { JobSummary } from "@/components/jobSummary";
-import { Segment, useDetailHead, useMedia } from "@/components/pageHead";
+import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
@@ -50,7 +51,7 @@ export function JobAssessmentPreview({
 }) {
   const { settings, signJobAssessment, saveJobAssessment, identity } = useStore();
   const phone = useMedia("(max-width: 767px)");
-  const [tab, setTab] = React.useState<"summary" | "sheet">("summary");
+  const [tab, setTab] = React.useState<SummaryTab>("summary");
   useDetailHead(undefined, onBack, !!split);
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
@@ -100,21 +101,14 @@ export function JobAssessmentPreview({
 
   return (
     <div className="space-y-4">
-      {/* 휴대폰 머리 — 작업 이름 · 등급 · 요약/원본 고르기 */}
-      <div className="no-print -mx-4 -mt-4 space-y-3 border-b bg-background px-4 py-4 md:hidden">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl leading-snug font-extrabold break-keep wrap-anywhere">{job.content || "작업 내용 미입력"}</h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              {[job.date?.replaceAll("-", ".") || "일자 미입력", job.team].filter(Boolean).join(" · ")}
-              <span className={cn("rounded-full px-2.5 py-0.5 font-bold", JRA_PHONE[grade[0]])}>JRA {jraLabel(job)}</span>
-              {job.locked && <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 font-bold"><Lock className="size-3.5" />잠김</span>}
-            </p>
-          </div>
-          <Button variant="ghost" size="icon" className="-mt-1 -mr-2 size-11" onClick={() => printDoc()} aria-label="인쇄"><Printer className="size-5" /></Button>
-        </div>
-        <Segment label="보기" value={tab} onChange={setTab} items={[{ key: "summary", label: "요약" }, { key: "sheet", label: "원본 서식" }]} />
-      </div>
+      <PhoneDocHead
+        title={job.content || "작업 내용 미입력"}
+        meta={[job.date?.replaceAll("-", ".") || "일자 미입력", job.team].filter(Boolean).join(" · ")}
+        chip={<span className={cn("rounded-full px-2.5 py-0.5 font-bold", JRA_PHONE[grade[0]])}>JRA {jraLabel(job)}</span>}
+        locked={job.locked}
+        tab={tab}
+        onTab={setTab}
+      />
 
       <div className="no-print hidden md:flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -180,11 +174,7 @@ export function JobAssessmentPreview({
         <JobAssessmentContinuousSheet job={job} />
       </SignablePreview>}
 
-      {/* 휴대폰 아래 버튼 줄 */}
-      <div className="no-print phone-bar fixed inset-x-0 bottom-0 z-30 m-0! flex gap-2 border-t bg-background px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden">
-        <Button variant="outline" size="lg" className="w-28" disabled={!canEdit} onClick={onEdit}>수정</Button>
-        <Button size="lg" className="flex-1" disabled={!canSign} onClick={() => setSignOpen(true)}>서명하기</Button>
-      </div>
+      <PhoneDocBar canEdit={canEdit} onEdit={onEdit} canSign={canSign} onSign={() => setSignOpen(true)} />
 
       {/* 실제 인쇄물은 이쪽이다 — 기본적으로 화면에는 숨겨져 있고(.print-root 규칙)
           인쇄할 때만 A4 여러 장으로 나뉘어 찍힌다. */}
