@@ -72,7 +72,8 @@ function Router({ identity }: { identity: Identity }) {
   const ready = React.useRef(false);
   if (!loading && !error) ready.current = true;
   const initialFromUrl = React.useMemo(initialViewFromUrl, []);
-  const [view, setView] = React.useState<ViewKey>(initialFromUrl?.view ?? "assessments");
+  /* 로그인하면 내 서명함부터(2026-12-30) — 이름 없이 들어온 접속은 아래에서 위험성평가로 바뀐다 */
+  const [view, setView] = React.useState<ViewKey>(initialFromUrl?.view ?? "mysigns");
   const [openId, setOpenId] = React.useState<string | null>(initialFromUrl?.id ?? null);
   const isAdmin = identity.role === "admin";
   const session = useSession(identity.exp);

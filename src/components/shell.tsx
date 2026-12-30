@@ -50,10 +50,16 @@ type NavItem = { key: ViewKey; title: string; icon: React.ReactNode };
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "평가",
+    // 작업허가서 메뉴와 같은 묶음(2026-12-30)
+    label: "현황",
     items: [
       { key: "mysigns", title: "내 서명함", icon: <TrayIcon /> },
       { key: "dashboard", title: "대시보드", icon: <DashIcon /> },
+    ],
+  },
+  {
+    label: "평가",
+    items: [
       { key: "assessments", title: "위험성평가", icon: <ListChecks /> },
       { key: "highrisk", title: "고위험군", icon: <ShieldAlert /> },
       { key: "hazardinfo", title: "유해위험정보", icon: <ClipboardList /> },
@@ -195,11 +201,8 @@ function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary 
       <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         {groups.map((g, i) => (
           <React.Fragment key={g.label}>
-            {open ? (
-              <div className="px-3 pt-3 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:820px)]:pt-1.5">{g.label}</div>
-            ) : (
-              i > 0 && <hr className="mx-2 my-2 shrink-0" />
-            )}
+            {i > 0 && <hr className={cn("mx-2 shrink-0", open ? "mt-2 [@media(max-height:820px)]:mt-1" : "my-2")} />}
+            {open && <div className="px-3 pt-2.5 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:820px)]:pt-1.5">{g.label}</div>}
             {g.items.map(item)}
           </React.Fragment>
         ))}
