@@ -40,12 +40,12 @@ export function useHearts(): HeartState {
 }
 
 /** 하트 단추 — 이름 없이 들어온 접속에는 숫자만 보인다. 목록 위에 얹을 때는 small(누르는 자리는 44px 그대로).
- *  column은 목록 줄의 오른쪽 끝 칸 — 테두리 없이 하트 아래에 수를 적고, 칸 전체가 눌린다 */
+ *  column은 목록 줄의 오른쪽 끝 칸 — 테두리 없이 하트와 수만 두고, 칸 전체가 눌린다 */
 export function HeartButton({ id, hearts, small, column, className }: { id: string; hearts: HeartState; small?: boolean; column?: boolean; className?: string }) {
   const n = hearts.count(id), on = hearts.mine(id);
-  if (!hearts.can && !n) return column ? <span className="w-3 shrink-0" /> : null;
-  const look = column ? cn("flex w-14 shrink-0 flex-col items-center justify-center gap-0.5 text-[15px] leading-5 font-bold tabular-nums", on ? "text-[#9b1b40]" : "text-foreground", className) : cn("inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-bold tabular-nums", small ? "h-9 min-w-9 px-2.5" : "h-11 min-w-11 px-3", on ? "border-[#e88ba3] bg-[#ffeef2] text-[#9b1b40]" : "border-field bg-white text-foreground", className);
-  const inside = <><Heart aria-hidden className={cn(column ? "size-6" : "size-5", on && "fill-[#d92b5c] text-[#d92b5c]")} />{n > 0 && <span>{n}</span>}</>;
+  if (!hearts.can && !n) return column ? <span className="w-15 shrink-0" /> : null;
+  const look = column ? cn("flex w-15 shrink-0 items-center gap-1 pl-3 text-sm font-bold tabular-nums", on ? "text-[#9b1b40]" : "text-foreground", className) : cn("inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border text-sm font-bold tabular-nums", small ? "h-9 min-w-9 px-2.5" : "h-11 min-w-11 px-3", on ? "border-[#e88ba3] bg-[#ffeef2] text-[#9b1b40]" : "border-field bg-white text-foreground", className);
+  const inside = <><Heart aria-hidden className={cn("size-5 shrink-0", on && "fill-[#d92b5c] text-[#d92b5c]")} />{n > 0 && <span>{n}</span>}</>;
   if (!hearts.can) return <span className={look} role="img" aria-label={`저도 겪었어요 ${n}명`}>{inside}</span>;
   return (
     <button type="button" aria-pressed={on} aria-label={`저도 겪었어요${n ? ` ${n}명` : ""}`} onClick={() => hearts.toggle(id)}

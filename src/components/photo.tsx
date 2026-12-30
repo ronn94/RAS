@@ -10,11 +10,11 @@ export function usePhotoUrl(id?: string): string | null {
   return id ? photoUrl(id) : null;
 }
 
-export function PhotoThumb({ id, className, lazy }: { id?: string; className?: string; /** 목록 — 화면에 가까워질 때 받는다 */ lazy?: boolean }) {
+export function PhotoThumb({ id, className }: { id?: string; className?: string }) {
   const url = usePhotoUrl(id);
   const [broken, setBroken] = React.useState<string | null>(null);
   if (!url || broken === url) return <div className={cn("grid size-10 place-content-center rounded-md bg-muted text-muted-foreground", className)}><ImageOff className="size-3.5" /></div>;
-  return <img src={url} alt="" loading={lazy ? "lazy" : undefined} onError={() => setBroken(url)} className={cn("size-10 rounded-md object-cover ring-1 ring-foreground/5", className)} />;
+  return <img src={url} alt="" onError={() => setBroken(url)} className={cn("size-10 rounded-md object-cover ring-1 ring-foreground/5", className)} />;
 }
 
 /**

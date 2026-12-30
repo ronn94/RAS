@@ -72,8 +72,6 @@ export function donePair(v: NearMiss): [string, string] | null {
   const after = near ? v.donePhoto : v.afterPhoto || v.donePhoto;
   return before && after ? [before, after] : null;
 }
-/** 뒤집어 보여 줄 조치 결과가 있는가 */
-export const hasResult = (v: NearMiss) => isDone(v) && (!!v.doneNote?.trim() || !!donePair(v));
 /** 제보부터 조치까지 걸린 날수. 날짜가 없거나 앞뒤가 바뀌면 null */
 export function doneDays(v: NearMiss): number | null {
   const n = Math.round((Date.parse(v.doneDate ?? "") - Date.parse(v.date)) / 864e5);
