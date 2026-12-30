@@ -676,15 +676,29 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     setCertReviews((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const updateSettings = React.useCallback(
-    async (patch: Partial<AppSettings>) => {
-      const next = { ...settings, ...patch, updatedAt: Date.now() };
-      await db.saveSettings(next);
-      setSettings(next);
+  /** 바뀐 항목만 저장한다. 화면에 먼저 반영하고(연달아 눌러도 앞의 것이 빠지지 않게) 실패하면 그 항목만 되돌린다 */
+  const settingsNow = React.useRef(settings);
+  settingsNow.current = settings;
+  const settingsQueue = React.useRef<Promise<unknown>>(Promise.resolve());
+  const updateSettings = React.useCallback(async (patch: Partial<AppSettings>) => {
+    const before = settingsNow.current;
+    const apply = (next: AppSettings) => {
+      settingsNow.current = next;
       setRiskThreshold(next.risk.threshold);
-    },
-    [settings],
-  );
+      setSettings(next);
+    };
+    apply({ ...before, ...patch });
+    const sent = settingsQueue.current.then(() => db.patchSettings(patch)); // 누른 순서대로 보낸다
+    settingsQueue.current = sent.catch(() => undefined);
+    try {
+      await sent;
+    } catch (e) {
+      const now = settingsNow.current;
+      const back = Object.fromEntries((Object.keys(patch) as (keyof AppSettings)[]).filter((k) => now[k] === patch[k]).map((k) => [k, before[k]]));
+      apply({ ...now, ...back } as AppSettings);
+      throw e;
+    }
+  }, []);
 
   const markBackedUp = React.useCallback(async () => {
     const t = Date.now();

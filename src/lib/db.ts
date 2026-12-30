@@ -156,7 +156,8 @@ export const backfillSurveysFromNotes = () =>
 /* ── 설정 ───────────────────────────────────────────────── */
 export const loadSettings = () =>
   api<Partial<AppSettings> | null>("/settings").then(withDefaults);
-export const saveSettings = (v: AppSettings) => api("/settings", { method: "PUT", body: JSON.stringify(v) });
+/** 바뀐 항목만 보낸다 — 전체를 보내면 다른 기기에서 방금 바꾼 항목을 옛 값으로 덮는다 */
+export const patchSettings = (p: Partial<AppSettings>) => api("/settings", { method: "PATCH", body: JSON.stringify(p) });
 
 /* ── 마지막 백업 시각 — 서버 데이터가 아니라 '이 기기에서 마지막으로
    내려받기를 눌렀는지'를 나타내는 로컬 UI 상태라 localStorage에 둔다 */

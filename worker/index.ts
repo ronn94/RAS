@@ -690,6 +690,23 @@ app.put("/api/settings", adminOnly, async (c) => {
   return c.json(doc);
 });
 
+/** 바뀐 항목만 저장한다 — 여러 기기에서 서로 다른 항목을 고쳐도 덮어쓰지 않게 한 문장(json_set)으로 바꾼다 */
+app.patch("/api/settings", adminOnly, async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null);
+  const entries = body && typeof body === "object" && !Array.isArray(body) ? Object.entries(body).filter(([k]) => k !== "updatedAt") : [];
+  if (!entries.length || entries.length > 40 || entries.some(([k, v]) => !/^[a-zA-Z]{1,40}$/.test(k) || v == null)) return c.json({ error: "설정 내용이 올바르지 않습니다." }, 400);
+  const updatedAt = Date.now();
+  const sets = entries.map(([k], i) => `, '$.${k}', json(?${i + 3})`).join("");
+  const row = await c.env.ras_db
+    .prepare(
+      `INSERT INTO settings (id, data, updated_at) VALUES ('app', ?1, ?2)
+       ON CONFLICT(id) DO UPDATE SET data = json_set(settings.data, '$.updatedAt', ?2${sets}), updated_at = ?2 RETURNING data`,
+    )
+    .bind(JSON.stringify({ ...Object.fromEntries(entries), updatedAt }), updatedAt, ...entries.map(([, v]) => JSON.stringify(v)))
+    .first<{ data: string }>();
+  return c.json(JSON.parse(row!.data));
+});
+
 /* ── 웹 푸시 구독 ───────────────────────────────────────────
    구독·해제는 관리자 전용이다(알림도 관리자만 받는다 — 게스트는 대상이 아니다). */
 app.get("/api/push/vapid-key", adminOnly, async (c) => {
