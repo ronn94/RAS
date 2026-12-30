@@ -61,7 +61,7 @@ function SurveyBackfillCard() {
 import { useStore } from "@/store";
 import { saveStaffPassword } from "@/lib/auth";
 
-/** 직원 로그인 비밀번호(2026-12-30) — 정하면 로그인 화면이 '이름 + 비밀번호'로 바뀌고 비밀번호 없는 게스트 접속은 닫힌다.
+/** 직원 로그인 비밀번호(2026-12-30) — 정하기 전에는 이름만으로, 정하면 이름과 비밀번호로 들어온다.
     비밀번호는 앱 설정과 따로 저장되고 다시 내려오지 않으므로, 여기서는 쓰는 중인지만 보여 준다 */
 function StaffLoginCard() {
   const [on, setOn] = React.useState<boolean | null>(null);
@@ -77,7 +77,7 @@ function StaffLoginCard() {
       await saveStaffPassword(password);
       setOn(password !== null);
       setPw("");
-      setMsg(password === null ? "해제했습니다. 로그인 화면이 게스트 접속으로 돌아갑니다." : "저장했습니다. 이제 직원은 이름과 이 비밀번호로 로그인합니다.");
+      setMsg(password === null ? "해제했습니다. 이제 직원은 이름만으로 로그인합니다." : "저장했습니다. 이제 직원은 이름과 이 비밀번호로 로그인합니다.");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -89,11 +89,11 @@ function StaffLoginCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          직원 로그인
+          직원 로그인 비밀번호
           {on !== null && <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", on ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>{on ? "사용 중" : "사용 안 함"}</span>}
         </CardTitle>
         <CardDescription>
-          비밀번호를 정하면 직원이 본인 이름과 이 비밀번호로 로그인하고, 내 서명함에서 서명할 문서를 확인합니다. 비밀번호 없는 게스트 접속은 닫힙니다. 비밀번호는 모든 직원이 같이 씁니다.
+          정하기 전에는 누구나 이름만 적고 들어옵니다. 정하면 이름과 이 비밀번호가 모두 맞아야 합니다. 비밀번호는 모든 직원이 같이 씁니다.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -102,8 +102,8 @@ function StaffLoginCard() {
             <Label htmlFor="staff-pw">{on ? "새 비밀번호" : "비밀번호"}</Label>
             <Input id="staff-pw" autoComplete="off" minLength={4} maxLength={50} placeholder="4자 이상" value={pw} onChange={(e) => setPw(e.target.value)} />
           </div>
-          <Button type="submit" disabled={busy || on === null || pw.length < 4}>{on ? "비밀번호 변경" : "직원 로그인 사용"}</Button>
-          {on && <Button variant="outline" disabled={busy} onClick={() => { if (confirm("직원 로그인을 해제할까요? 누구나 비밀번호 없이 게스트로 들어올 수 있게 됩니다.")) void run(null); }}>해제</Button>}
+          <Button type="submit" disabled={busy || on === null || pw.length < 4}>{on ? "비밀번호 변경" : "비밀번호 사용"}</Button>
+          {on && <Button variant="outline" disabled={busy} onClick={() => { if (confirm("직원 비밀번호를 해제할까요? 누구나 이름만 적고 들어올 수 있게 됩니다.")) void run(null); }}>해제</Button>}
         </form>
         {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
       </CardContent>

@@ -1,5 +1,5 @@
 /**
- * 로그인 — 관리자(아이디·비밀번호) / 직원(이름·공용 비밀번호, 2026-12-30) / 직원 비밀번호를 정하기 전의 게스트.
+ * 로그인 — 관리자(아이디·비밀번호) / 직원(이름·공용 비밀번호, 2026-12-30). 직원 비밀번호를 정하기 전에는 이름만으로 들어온다.
  * Worker가 서명한 세션 쿠키(HttpOnly)로 인증 상태를 유지한다.
  * 게스트는 뷰어다 — 설정에서 켠 개별 권한(edit·delete·photo)만 쓸 수 있고
  * 관리 기능(설정 변경·백업·초기화)은 서버가 항상 막는다.
@@ -46,7 +46,6 @@ async function postAuth(path: string, body?: unknown): Promise<{ ok: true } | { 
 export const login = (username: string, password: string, name = "") => postAuth("/api/auth/login", { username, password, name });
 /** 직원 — 권한은 게스트와 같고, 이름이 있어 내 서명함을 쓴다 */
 export const loginStaff = (name: string, password: string) => postAuth("/api/auth/login-staff", { name, password });
-export const loginGuest = () => postAuth("/api/auth/login-guest");
 
 export async function logout(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});

@@ -64,7 +64,7 @@ export function InstallAppButton({ className }: { className?: string } = {}) {
       ) : (
         <Button variant="outline" size="lg" className="w-full" onClick={() => void onClick()}>
           <Download className="size-4" />
-          앱 설치
+          앱 설치 · 홈 화면에 추가
         </Button>
       )}
 

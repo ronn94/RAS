@@ -4,7 +4,7 @@
  * 비밀번호 자체는 어디에도 저장하지 않고 매 요청마다 시간 상수 비교만 한다.
  *
  * 직원 로그인(2026-12-30, work-permit과 같은 방식) — 본인 이름 + 직원 공용 비밀번호. 권한은 게스트와 같다.
- * 비밀번호는 관리자가 설정 화면에서 정하고, 정하기 전에는 예전처럼 비밀번호 없는 게스트 접속을 쓴다.
+ * 비밀번호는 관리자가 설정 화면에서 정하고, 정하기 전에는 이름만으로 들어온다.
  */
 import type { Context } from "hono";
 
@@ -90,7 +90,7 @@ export async function staffPassword(db: D1Database): Promise<StaffPassword | nul
 const versionOf = (p: StaffPassword) => p.salt.slice(0, 8);
 const hashStaff = (salt: string, password: string, secret: string) => sign(`staff:${salt}:${password}`, secret);
 
-/** 관리자만 부른다(라우터의 adminOnly) — password가 null이면 해제하고 게스트 접속으로 돌아간다 */
+/** 관리자만 부른다(라우터의 adminOnly) — password가 null이면 해제하고 이름만으로 들어온다 */
 export async function setStaffPassword<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const secret = c.env.SESSION_SECRET;
   if (!secret) return c.json({ error: "서버 설정이 완료되지 않았습니다." }, 503);
@@ -113,13 +113,14 @@ export async function setStaffPassword<Env extends { Bindings: AuthEnv }>(c: Con
 export async function loginStaff<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const secret = c.env.SESSION_SECRET;
   const saved = await staffPassword(c.env.ras_db);
-  if (!secret || !saved) return c.json({ error: "직원 비밀번호가 아직 설정되지 않았습니다." }, 503);
+  if (!secret) return c.json({ error: "서버 설정이 완료되지 않았습니다." }, 503);
   const body = await c.req.json<LoginBody>().catch(() => ({}) as LoginBody);
   const name = cleanName(body.name);
   if (!NAME.test(name)) return c.json({ error: "이름은 한글로만 입력해 주세요." }, 422);
-  if (!timingSafeEqual(await hashStaff(saved.salt, String(body.password ?? ""), secret), fromB64(saved.hash)))
+  // 비밀번호를 정하기 전에는 이름만으로 들어온다(예전 게스트 접속과 같은 문턱)
+  if (saved && !timingSafeEqual(await hashStaff(saved.salt, String(body.password ?? ""), secret), fromB64(saved.hash)))
     return c.json({ error: "비밀번호가 올바르지 않습니다." }, 401);
-  await issue(c, { sub: "guest", name, v: versionOf(saved) }, secret);
+  await issue(c, { sub: "guest", name, ...(saved ? { v: versionOf(saved) } : {}) }, secret);
   return c.json({ ok: true, username: name });
 }
 
