@@ -7,6 +7,7 @@
 import * as React from "react";
 import { Eraser, PenLine, X } from "lucide-react";
 import { Button } from "@/components/ui";
+import { UseSavedSign } from "@/components/savedSign";
 import { SignatureCanvas, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,7 @@ export function SignRow({
 
       {expanded && (
         <InlineSigner
+          who={name}
           onCancel={onToggle}
           onSave={onSave}
           onClear={
@@ -89,7 +91,10 @@ export function InlineSigner({
   onSave,
   onCancel,
   onClear,
+  who,
 }: {
+  /** 이 칸의 이름 — 내 이름이면 저장된 서명을 쓸 수 있다 */
+  who?: string;
   onSave: (dataUrl: string) => Promise<void>;
   onCancel: () => void;
   onClear?: () => void;
@@ -119,6 +124,7 @@ export function InlineSigner({
   return (
     <div className="space-y-2 border-t border-border/60 px-3 py-2.5">
       <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />
+      <UseSavedSign who={who} onUse={onSave} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={eraseCanvas}>
           <Eraser className="size-3.5" /> 지우기

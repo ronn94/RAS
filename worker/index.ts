@@ -12,7 +12,7 @@
  */
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
-import { extendSession, login, loginGuest, loginStaff, logout, readSession, setStaffPassword, staffPassword } from "./auth";
+import { extendSession, login, loginGuest, loginStaff, logout, mySign, readSession, setStaffPassword, staffPassword } from "./auth";
 import { DEFAULT_SETTINGS, withDefaults, type AppSettings } from "../src/lib/settings";
 import type { PriorityAction, StopWork, Survey, Training, TrainingAttendee } from "../src/lib/types";
 import { handSignaturesComplete, type JobAssessment, type JobParticipant } from "../src/lib/jobAssessment";
@@ -102,6 +102,8 @@ app.get("/api/identity", async (c) => {
   return c.json({ authenticated: true, name: session.name ?? "", role: session.sub === "guest" ? "guest" : "admin", exp: session.exp });
 });
 app.post("/api/auth/extend", (c) => extendSession(c));
+app.get("/api/me/sign", (c) => mySign(c));
+app.put("/api/me/sign", (c) => mySign(c));
 app.put("/api/auth/staff", adminOnly, (c) => setStaffPassword(c));
 
 /**

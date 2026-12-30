@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Input, Select, Textarea } from "@/components/ui";
 import { ApproverSelect } from "@/components/approver";
+import { UseSavedSign } from "@/components/savedSign";
 import { SignatureCanvas, clearSignFailed, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
 import { Popup } from "@/components/shell";
@@ -1051,6 +1052,7 @@ function SignDialog({
       </DialogHeader>
       <p className="text-sm text-muted-foreground">아래 칸에 손가락이나 펜으로 서명해 주세요.</p>
       {participant && <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />}
+      <UseSavedSign who={participant?.name} onUse={onSave} />
       <DialogFooter>
         <Button variant="outline" onClick={clear}>
           <Eraser className="size-3.5" /> 지우기

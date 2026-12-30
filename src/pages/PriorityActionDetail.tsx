@@ -331,7 +331,7 @@ export function PriorityActionDetail({
               </div>
               <SignatureField
                 label="발행자 서명"
-                signId={draft.issuerSign}
+                signId={draft.issuerSign} who={draft.issuerName}
                 onChange={(id) => patch({ issuerSign: id })}
                 disabled={!canEdit || !canUploadPhoto}
               />
@@ -348,7 +348,7 @@ export function PriorityActionDetail({
               </div>
               <SignatureField
                 label="협조자 서명"
-                signId={draft.coopSign}
+                signId={draft.coopSign} who={draft.coopName}
                 onChange={(id) => patch({ coopSign: id })}
                 disabled={!canEdit || !canUploadPhoto}
               />

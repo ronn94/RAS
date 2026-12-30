@@ -336,7 +336,7 @@ export function StopWorkDetail({
             {/* 요청자 서명 — 화면에서 손으로 그리면 인쇄물에 그대로 찍힌다 */}
             <SignatureField
               label="요청자 서명"
-              signId={draft.requesterSign}
+              signId={draft.requesterSign} who={draft.requesterName}
               onChange={(id) => patch({ requesterSign: id })}
               disabled={!canWrite || !canUploadPhoto}
             />

@@ -274,6 +274,7 @@ function SignRow({
 
       {expanded && (
         <InlineSigner
+          who={name}
           onCancel={onToggle}
           onSave={onSave}
           onClear={

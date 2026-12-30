@@ -194,6 +194,7 @@ export function SignDialog({ slot, onClose, onSign }: { slot: SignSlot | null; o
       )}
       {slot && (
         <InlineSigner
+          who={slot.askName ? askedName : slot.label}
           onCancel={onClose}
           onSave={async (dataUrl) => {
             if (slot.askName && !askedName.trim()) throw new Error("이름을 먼저 적어 주세요.");

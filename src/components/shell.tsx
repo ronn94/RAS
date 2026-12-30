@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
+import { MyInfoDialog } from "@/components/savedSign";
 import { InstallAppButton } from "@/components/installApp";
 import { SessionTimer, type Session } from "@/components/sessionTimer";
 import { Brand } from "@/components/brand";
@@ -83,7 +84,7 @@ const NAV_SECONDARY: NavItem[] = [
   { key: "backup", title: "백업·복원", icon: <DatabaseBackup /> },
 ];
 
-type User = { name: string; role: string };
+type User = { name: string; role: string; /** 이름으로 로그인했는가 — 내 정보(저장 서명)를 연다 */ named?: boolean };
 const ROW = "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
 /** 왼쪽 메뉴 아래 '휴대폰으로 접속'(PC, 2026-12-28, 작업허가서와 같은 모양) — 누르면 버튼 옆에 큰 QR코드와 사용 순서가 열린다. 바깥을 누르거나 Esc면 닫힌다 */
@@ -263,6 +264,7 @@ export function Shell({
   const [navOpen, setNavOpen] = React.useState(() => localStorage.getItem("ras.sidebarOpen") !== "0");
   const [detail, setDetail] = React.useState<DetailHead | null>(null);
   const [qr, setQr] = React.useState(false);
+  const [info, setInfo] = React.useState(false);
   /** 화면이 바뀌면 본문에 초점을 둔다 — 스크롤되는 칸이라야 키보드(스페이스 · PageDown)가 바로 듣는다 */
   const main = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
@@ -280,6 +282,7 @@ export function Shell({
 
   const accountRows = (close: () => void) => (
     <>
+      {user.named && <button type="button" className={ROW} onClick={() => { close(); setInfo(true); }}><UserRound />내 정보</button>}
       {secondary.map((x) => (
         <button key={x.key} type="button" className={ROW} onClick={() => { close(); onSelect(x.key); }}>
           {x.icon}
@@ -363,6 +366,7 @@ export function Shell({
           </nav>
         )}
 
+        {info && <MyInfoDialog role={user.role} onClose={() => setInfo(false)} />}
         <Dialog open={qr} onClose={() => setQr(false)}>
           <DialogHeader><DialogTitle>RAS 접속 QR코드</DialogTitle></DialogHeader>
           <img src="/ras-qr.svg" alt="RAS 접속 QR코드" className="mx-auto w-56" />

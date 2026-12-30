@@ -15,6 +15,7 @@ import { Eraser, PenLine, Trash2 } from "lucide-react";
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle, Label } from "@/components/ui";
 import { usePhotoUrl } from "@/components/photo";
 import { deletePhoto, uploadPhoto } from "@/lib/db";
+import { UseSavedSign } from "@/components/savedSign";
 import { cn } from "@/lib/utils";
 
 /** 그리는 칸 크기(논리 픽셀). 2026-10: 세로를 180→240(2:1)으로 늘려 아이폰에서도 서명할 자리를 넉넉히 줬다.
@@ -111,7 +112,7 @@ export function SignatureCanvas({ onReady }: { onReady: (canvas: HTMLCanvasEleme
     {pcBlocked && (
       <div className="absolute inset-0 z-10 grid place-content-center gap-1 rounded-xl bg-background/95 text-center ring-1 ring-foreground/10" onPointerDown={(e) => e.preventDefault()}>
         <strong className="text-lg">모바일에서 서명하세요</strong>
-        <span className="px-4 text-xs text-muted-foreground">PC에서는 서명할 수 없습니다. 휴대폰이나 태블릿에서 열어 서명해 주세요.</span>
+        <span className="px-4 text-xs text-muted-foreground">PC에서는 직접 그릴 수 없습니다. 저장된 서명을 쓰거나 휴대폰·태블릿에서 서명해 주세요.</span>
       </div>
     )}
     </div>
@@ -171,12 +172,15 @@ export function signatureDataUrl(canvas: HTMLCanvasElement): string {
 export function SignatureField({
   label,
   signId,
+  who,
   onChange,
   disabled,
   disabledText = "보기 전용 계정입니다",
 }: {
   label: string;
   signId?: string;
+  /** 이 칸의 이름 — 내 이름이면 저장된 서명을 쓸 수 있다 */
+  who?: string;
   onChange: (id: string | undefined) => void;
   disabled?: boolean;
   /** 서명할 수 없는 까닭 */
@@ -193,6 +197,14 @@ export function SignatureField({
     if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
   };
 
+  const put = async (blob: Blob) => {
+    const id = await uploadPhoto(blob);
+    onChange(id);
+    // 다시 서명하면 옛 이미지는 지운다 — 정리일 뿐이라 실패해도 방금 받은 서명은 그대로 둔다
+    if (signId) void deletePhoto(signId).catch(() => {});
+    setOpen(false);
+  };
+
   const save = async () => {
     if (isPcSign()) return alert("모바일에서 서명하세요.");
     const canvas = canvasRef.current;
@@ -201,11 +213,7 @@ export function SignatureField({
     try {
       const blob = await new Promise<Blob | null>((resolve) => trimSignature(canvas).toBlob(resolve, "image/png"));
       if (!blob) throw new Error("서명을 이미지로 만들지 못했습니다");
-      const id = await uploadPhoto(blob);
-      onChange(id);
-      // 다시 서명하면 옛 이미지는 지운다 — 정리일 뿐이라 실패해도 방금 받은 서명은 그대로 둔다
-      if (signId) void deletePhoto(signId).catch(() => {});
-      setOpen(false);
+      await put(blob);
     } catch (e) {
       alert(`서명을 저장하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -282,6 +290,7 @@ export function SignatureField({
         </DialogHeader>
         <p className="text-sm text-muted-foreground">아래 칸에 손가락이나 펜으로 서명해 주세요.</p>
         {open && <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />}
+        <UseSavedSign who={who} onUse={(v) => put(new Blob([Uint8Array.from(atob(v.slice(v.indexOf(",") + 1)), (ch) => ch.charCodeAt(0))], { type: "image/png" }))} />
         <DialogFooter>
           <Button variant="outline" onClick={clear}>
             <Eraser className="size-3.5" /> 지우기

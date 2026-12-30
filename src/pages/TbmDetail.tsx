@@ -278,7 +278,7 @@ export function TbmDetail({
                 </Select>
               </Field>
               {/* 리더는 회의를 열며 바로 적는 사람이라 이 자리에서 서명한다. 참석자는 등록한 뒤 미리보기의 '서명하기'에서 받는다 */}
-              <SignatureField label="리더 서명" signId={draft.leaderSign} onChange={(id) => patch({ leaderSign: id, leaderSignedAt: id ? Date.now() : undefined })} disabled={!canWrite || !draft.leaderName} disabledText={canWrite ? "리더를 먼저 고르세요" : undefined} />
+              <SignatureField label="리더 서명" signId={draft.leaderSign} who={draft.leaderName} onChange={(id) => patch({ leaderSign: id, leaderSignedAt: id ? Date.now() : undefined })} disabled={!canWrite || !draft.leaderName} disabledText={canWrite ? "리더를 먼저 고르세요" : undefined} />
             </section>
             <div className="space-y-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
               {lacks("참석자(1명 이상)") && canWrite && <p className="flex items-center gap-2 text-sm"><Need />참석자를 1명 이상 고르세요.</p>}

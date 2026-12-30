@@ -9,6 +9,7 @@ import { PageHead } from "@/components/pageHead";
 import { SignatureCanvas, isPcSign, signatureDataUrl } from "@/components/signature";
 import { findMySigns, slotText, type MySign } from "@/lib/mySigns";
 import { useStore } from "@/store";
+import { useMySign } from "@/lib/mySign";
 
 export function useMySigns(): MySign[] {
   const { identity, jobAssessments, routines, trainings, canJobAssessment, canRoutine } = useStore();
@@ -90,7 +91,11 @@ let drawnBy = "";
 function SignDialog({ x, left, onOpen, onClose, next, go }: { x: MySign; left: number; onOpen: () => void; onClose: () => void; next: () => string | null; go: (id: string | null) => void }) {
   const { identity, signJobAssessment, signRoutine, signTraining } = useStore();
   if (drawnBy !== identity.name) { drawn = ""; drawnBy = identity.name; }
-  const [pad, setPad] = React.useState(!drawn);
+  // 방금 그린 서명이 있으면 그것, 없으면 내 정보에 저장한 서명을 바로 쓴다
+  const saved = useMySign().sign;
+  const ready = drawn || saved;
+  const [draw, setPad] = React.useState(false);
+  const pad = draw || !ready;
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState("");
   const canvas = React.useRef<HTMLCanvasElement | null>(null);
@@ -100,12 +105,12 @@ function SignDialog({ x, left, onOpen, onClose, next, go }: { x: MySign; left: n
     setErr("");
     const to = next();
     try {
-      const image = pad ? signatureDataUrl(canvas.current!) : drawn;
+      const image = pad ? signatureDataUrl(canvas.current!) : ready;
       setBusy(true);
       const sign = x.from === "job" ? signJobAssessment : x.from === "routine" ? signRoutine : signTraining;
       // 칸마다 따로 저장한다 — 서버가 그 칸만 바꾸므로 다른 사람의 서명·내용을 덮어쓰지 않는다
       for (const s of x.slots) await sign(x.id, s.target, image);
-      drawn = image;
+      if (pad) drawn = image;
       go(to);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -125,17 +130,17 @@ function SignDialog({ x, left, onOpen, onClose, next, go }: { x: MySign; left: n
       <Button variant="outline" disabled={busy} onClick={onOpen}>문서 내용 보기</Button>
       <Slots x={x} />
       {pad ? <SignatureCanvas onReady={(c) => { canvas.current = c; }} /> : (
-        <div className="grid place-items-center gap-1 rounded-xl border p-3"><img src={drawn} alt="방금 그린 서명" className="h-20 object-contain" /><small className="text-muted-foreground">방금 그린 서명</small></div>
+        <div className="grid place-items-center gap-1 rounded-xl border p-3"><img src={ready} alt={drawn ? "방금 그린 서명" : "저장된 서명"} className="h-20 object-contain" /><small className="text-muted-foreground">{drawn ? "방금 그린 서명" : "저장된 서명"}</small></div>
       )}
       {err && <p role="alert" className="text-sm font-bold text-destructive">{err}</p>}
       <DialogFooter>
         {pad ? (
           <Button size="lg" variant="outline" disabled={busy || pc} onClick={() => canvas.current?.getContext("2d")?.clearRect(0, 0, canvas.current.width, canvas.current.height)}><Eraser className="size-3.5" /> 지우기</Button>
         ) : (
-          <Button size="lg" variant="outline" disabled={busy} onClick={() => setPad(true)}>다시 그리기</Button>
+          <Button size="lg" variant="outline" disabled={busy || pc} onClick={() => setPad(true)}>{drawn ? "다시 그리기" : "직접 그리기"}</Button>
         )}
         <Button size="lg" variant="outline" disabled={busy} onClick={onClose}>닫기</Button>
-        <Button size="lg" disabled={busy || pc} onClick={() => void save()}>{busy ? "저장 중…" : left > 1 ? "서명 후 다음" : "서명하기"}</Button>
+        <Button size="lg" disabled={busy || (pc && pad)} onClick={() => void save()}>{busy ? "저장 중…" : left > 1 ? "서명 후 다음" : "서명하기"}</Button>
       </DialogFooter>
     </Dialog>
   );

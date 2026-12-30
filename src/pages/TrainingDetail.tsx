@@ -40,6 +40,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { PhotoSlot, usePhotoUrl } from "@/components/photo";
+import { UseSavedSign } from "@/components/savedSign";
 import { SignatureCanvas, clearSignFailed, confirmClearSign, signatureDataUrl } from "@/components/signature";
 import { TrainingSheet } from "@/print/TrainingSheet";
 import {
@@ -747,6 +748,7 @@ function SignDialog({
       </DialogHeader>
       <p className="text-sm text-muted-foreground">아래 칸에 손가락이나 펜으로 서명해 주세요.</p>
       {attendee && <SignatureCanvas onReady={(c) => (canvasRef.current = c)} />}
+      <UseSavedSign who={attendee?.name} onUse={onSave} />
       <DialogFooter>
         <Button variant="outline" onClick={clear}>
           <Eraser className="size-3.5" /> 지우기

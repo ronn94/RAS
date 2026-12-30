@@ -124,6 +124,32 @@ export async function loginStaff<Env extends { Bindings: AuthEnv }>(c: Context<E
   return c.json({ ok: true, username: name });
 }
 
+/**
+ * 내 정보의 전자서명(2026-12-30) — 이름별로 하나, settings 표의 'sign:이름' 줄에 둔다('app'이 아니라 백업·설정 조회에 안 실린다).
+ * 비밀번호 없이 이름만으로 들어온 접속에는 열지 않는다 — 아무 이름이나 적고 남의 서명을 꺼내 쓰지 못하게.
+ */
+export async function mySign<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
+  const who = await readSession(c);
+  const allowed = !!who?.name && (who.sub !== "guest" || !!who.v);
+  const db = c.env.ras_db, id = `sign:${who?.name}`;
+  if (c.req.method === "GET") {
+    const row = allowed ? await db.prepare("SELECT data FROM settings WHERE id = ?1").bind(id).first<{ data: string }>() : null;
+    return c.json({ allowed, sign: row ? (JSON.parse(row.data) as { sign: string }).sign : "" }, 200, { "cache-control": "no-store" });
+  }
+  if (!allowed) return c.json({ error: "직원 비밀번호로 로그인해야 서명을 저장할 수 있습니다." }, 403);
+  const { sign } = await c.req.json<{ sign?: unknown }>().catch(() => ({ sign: undefined }));
+  if (sign === "") {
+    await db.prepare("DELETE FROM settings WHERE id = ?1").bind(id).run();
+    return c.json({ ok: true });
+  }
+  if (typeof sign !== "string" || sign.length > 400_000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sign)) return c.json({ error: "서명 이미지가 올바르지 않습니다." }, 422);
+  await db
+    .prepare("INSERT INTO settings (id, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = ?2, updated_at = ?3")
+    .bind(id, JSON.stringify({ sign }), Date.now())
+    .run();
+  return c.json({ ok: true });
+}
+
 export async function login<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const { ADMIN_USERNAME, ADMIN_PASSWORD, SESSION_SECRET } = c.env;
   if (!ADMIN_PASSWORD || !SESSION_SECRET) {

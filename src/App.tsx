@@ -21,6 +21,7 @@ import { MySignsPage, useMySigns } from "@/pages/MySigns";
 import { BackupPage } from "@/pages/Backup";
 import { LoginPage } from "@/pages/Login";
 import { checkAuth, logout as apiLogout, type Identity } from "@/lib/auth";
+import { initMySign } from "@/lib/mySign";
 import { useSession } from "@/components/sessionTimer";
 import { ReportPage } from "@/pages/Report";
 import { StoreProvider, useStore } from "@/store";
@@ -75,6 +76,7 @@ function Router({ identity }: { identity: Identity }) {
   const isAdmin = identity.role === "admin";
   const session = useSession(identity.exp);
   const mySigns = useMySigns();
+  React.useEffect(() => void initMySign(identity.name), [identity.name]);
   /** 다른 화면에서 넘어올 때 함께 건네는 것 — 펼칠 평가표 줄, 고위험군 조건, 새 문서 바로 쓰기 */
   const [hint, setHint] = React.useState<{ row?: string; filter?: HighRiskFilter; create?: ViewKey }>({});
   const go = (v: ViewKey, id: string | null = null, h: typeof hint = {}) => {
@@ -124,7 +126,7 @@ function Router({ identity }: { identity: Identity }) {
       /* 어느 메뉴에 있든 같은 자리에서 자료를 다시 받는다 */
       refresh={<RefreshButton />}
       session={session}
-      user={{ name: displayName, role: displayRole }}
+      user={{ name: displayName, role: displayRole, named: !!identity.name }}
       onLogout={() => void logout()}
       hiddenViews={hidden}
       signCount={mySigns.length}
