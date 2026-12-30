@@ -3,10 +3,11 @@
  * PC: 제목 · 설명 · 버튼이 한 줄. 휴대폰: 제목은 셸이 본문 맨 위에 그리므로 버튼 줄만 남긴다.
  */
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 export type DetailHead = { title?: string; onBack?: () => void };
-export const ShellContext = React.createContext<{ title: string; setDetail: (h: DetailHead | null) => void }>({
+export const ShellContext = React.createContext<{ title: string; setDetail: (h: DetailHead | null) => void; /** 휴대폰 본문 제목 오른쪽 자리 */ headSlot?: HTMLElement | null }>({
   title: "",
   setDetail: () => undefined,
 });
@@ -23,6 +24,12 @@ export function useDetailHead(title?: string, onBack?: () => void, off = false) 
     setDetail({ title, onBack: hasBack ? () => back.current?.() : undefined });
     return () => setDetail(null);
   }, [title, hasBack, off, setDetail]);
+}
+
+/** 휴대폰 — 셸이 그리는 제목 오른쪽에 버튼을 띄운다(정렬·필터). PC에서는 제목 줄째 숨으므로 PageHead에 따로 넣는다 */
+export function PhoneHeadActions({ children }: { children: React.ReactNode }) {
+  const { headSlot } = React.useContext(ShellContext);
+  return headSlot ? createPortal(children, headSlot) : null;
 }
 
 /** 목록 옆에 서식을 나란히 두는 PC 폭(2026-12-25) — 작업평가·상시평가. 좁으면 예전처럼 목록 → 문서로 넘어간다 */

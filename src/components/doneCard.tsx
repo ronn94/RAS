@@ -1,35 +1,11 @@
 /**
  * 아차사고 — 조치가 끝난 카드(2026-12-25, 시안 2안).
- * 목록의 카드에 '해결!' 도장이 찍히고, 누르면 카드가 뒤집혀 조치 결과(전후 비교·내용·담당)가 나온다.
+ * 목록에서 누르면 카드가 뒤집히며 조치 결과(전후 비교·내용·담당)가 나온다.
  */
 import * as React from "react";
 import { ChevronsLeftRight } from "lucide-react";
 import { usePhotoUrl } from "@/components/photo";
 import { donePair, doneDays, type NearMiss } from "@/lib/nearMiss";
-
-/** 이미 도장이 찍히는 걸 본 카드 — 목록을 다시 열 때마다 되풀이하지 않는다 */
-const seen = new Set<string>();
-
-/** '해결!' 도장. 처음 보일 때 한 번만 쾅 찍힌다. order는 여러 장이 차례로 찍히게 하는 순서 */
-export function DoneStamp({ v, order = 0, className }: { v: NearMiss; order?: number; className?: string }) {
-  const [fresh] = React.useState(() => !seen.has(v.id));
-  React.useEffect(() => void seen.add(v.id), [v.id]);
-  const md = /^\d{4}-(\d{2})-(\d{2})$/.exec(v.doneDate ?? "");
-  return (
-    <svg
-      viewBox="0 0 120 120"
-      role="img"
-      aria-label={`해결 도장${v.doneDate ? `, ${v.doneDate} 조치완료` : ""}`}
-      className={`nm-stamp ${fresh ? "fresh" : ""} ${className ?? ""}`}
-      style={fresh ? { animationDelay: `${250 + Math.min(order, 5) * 160}ms` } : undefined}
-    >
-      <circle cx="60" cy="60" r="55" fill="#fff" stroke="#d62828" strokeWidth="5" />
-      <circle cx="60" cy="60" r="46" fill="none" stroke="#d62828" strokeWidth="2" strokeDasharray="3 4" />
-      <text x="61" y="65" textAnchor="middle" fontSize="31" fontWeight="800" fill="#d62828">해결!</text>
-      <text x="60" y="83" textAnchor="middle" fontSize="14" fontWeight="700" fill="#d62828">{md ? `${Number(md[1])}.${Number(md[2])} 완료` : "조치완료"}</text>
-    </svg>
-  );
-}
 
 /** 개선 전·후 사진을 겹쳐 두고 가운데 손잡이를 밀어 견준다 */
 function Compare({ before, after }: { before: string; after: string }) {

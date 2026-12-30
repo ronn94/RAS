@@ -274,7 +274,8 @@ export function Shell({
   const secondary = NAV_SECONDARY.filter((x) => !hiddenViews?.has(x.key));
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => !hiddenViews?.has(x.key)) }));
   const hasSigns = !hiddenViews?.has("mysigns");
-  const ctx = React.useMemo(() => ({ title, setDetail }), [title]);
+  const [headSlot, setHeadSlot] = React.useState<HTMLElement | null>(null);
+  const ctx = React.useMemo(() => ({ title, setDetail, headSlot }), [title, headSlot]);
   const toggleNav = () => {
     localStorage.setItem("ras.sidebarOpen", navOpen ? "0" : "1");
     setNavOpen(!navOpen);
@@ -344,7 +345,12 @@ export function Shell({
           <SideNav groups={groups} signCount={signCount} view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
           <main ref={main} tabIndex={-1} data-slot="app-main" className="@container/main min-w-0 flex-1 outline-none">
             <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
-              {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
+              {phoneTitle && (
+                <div className="no-print -mb-1 flex items-center gap-2 md:hidden">
+                  <h1 className="min-w-0 flex-1 text-xl leading-7 font-extrabold break-keep">{phoneTitle}</h1>
+                  <div ref={setHeadSlot} className="flex shrink-0 gap-2" />
+                </div>
+              )}
               {view === "menu" ? (
                 <MenuPage groups={groups} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
               ) : (
