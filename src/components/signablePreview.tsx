@@ -5,7 +5,7 @@ import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { cn } from "@/lib/utils";
 
-export type SignSlot = { target: string; sec: string; label: string; signed: boolean };
+export type SignSlot = { target: string; sec: string; label: string; signed: boolean; /** 관리자가 사유를 남겨 정리한 칸 */ none?: boolean };
 
 /** 이 칸의 서명 창을 열 수 없는 까닭 — 이미 받은 서명은 지울 수 있는 사람(본인·관리자)에게도 열린다 */
 export function cannotOpen(s: SignSlot, guard: SignGuard): string | null {
@@ -26,6 +26,7 @@ export function SignablePreview({
   deps,
   sections,
   fit,
+  footer,
 }: {
   children: React.ReactNode;
   canSign: boolean;
@@ -38,6 +39,8 @@ export function SignablePreview({
   sections?: string[];
   /** PC 2열 — 서식을 자리에 맞춰 줄인다. width: 폭에 맞춤(가로 서식), page: 한 장이 다 보이게(세로 서식) */
   fit?: "width" | "page";
+  /** 서명 현황 맨 아래에 붙이는 것 */
+  footer?: React.ReactNode;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [slots, setSlots] = React.useState<SignSlot[]>([]);
@@ -52,11 +55,12 @@ export function SignablePreview({
           sec: x.dataset.signSec || "",
           label: x.dataset.signLabel || "",
           signed: x.dataset.signed === "1",
+          none: x.dataset.noSign === "1",
         })),
       );
     read();
     const mo = new MutationObserver(read);
-    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-signed"], childList: true });
+    mo.observe(el, { subtree: true, attributes: true, attributeFilter: ["data-signed", "data-no-sign"], childList: true });
     return () => mo.disconnect();
   }, [deps]);
 
@@ -100,6 +104,9 @@ export function SignablePreview({
     else secs.push([s.sec, [s]]);
   }
   const done = slots.filter((s) => s.signed).length;
+  const none = slots.filter((s) => s.none).length;
+  const all = done + none === slots.length;
+  const tally = `${done} / ${slots.length}${none ? ` · 없음 ${none}` : ""}`;
 
   if (fit)
     return (
@@ -113,18 +120,19 @@ export function SignablePreview({
           <aside className="scroll-slim flex w-60 shrink-0 flex-col gap-2 overflow-y-auto border-l p-4" aria-label="서명 현황">
             <div className="flex items-center justify-between font-extrabold">
               <span>서명</span>
-              <span className={cn("text-sm tabular-nums", done === slots.length ? "text-accent-foreground" : "text-[#a34a00]")}>{done} / {slots.length}</span>
+              <span className={cn("text-sm tabular-nums", all ? "text-accent-foreground" : "text-[#a34a00]")}>{tally}</span>
             </div>
             {!slots.length && <p className="text-sm text-muted-foreground">서명 칸이 없습니다.</p>}
-            {[...slots.filter((s) => !s.signed), ...slots.filter((s) => s.signed)].map((s) => (
-              <button key={s.target} type="button" onClick={() => pick(s)} className={cn("flex min-h-13 shrink-0 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left", s.signed ? "bg-background hover:bg-muted" : "border-[#f0b429] bg-[#fff8e1] hover:bg-[#ffefc2]")}>
+            {[...slots.filter((s) => !s.signed && !s.none), ...slots.filter((s) => s.none), ...slots.filter((s) => s.signed)].map((s) => (
+              <button key={s.target} type="button" onClick={() => pick(s)} className={cn("flex min-h-13 shrink-0 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left", s.signed || s.none ? "bg-background hover:bg-muted" : "border-[#f0b429] bg-[#fff8e1] hover:bg-[#ffefc2]")}>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm leading-snug">{s.label || "이름 없음"}</b>
                   <span className="block truncate text-xs text-muted-foreground">{s.sec}</span>
                 </span>
-                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : !guard.refuse(s.target) ? "서명" : "서명 전"}</b>
+                <b className={cn("shrink-0 text-[13px]", s.signed ? "text-accent-foreground" : s.none ? "text-muted-foreground" : "text-[#a34a00]")}>{s.signed ? "완료" : s.none ? "서명 없음" : !guard.refuse(s.target) ? "서명" : "서명 전"}</b>
               </button>
             ))}
+            {footer}
           </aside>
         )}
         <SignDialog slot={open} guard={guard} onClose={() => setOpen(null)} onSign={onSign} />
@@ -143,8 +151,8 @@ export function SignablePreview({
       <aside className="sign-status no-print">
         <div className="flex items-center justify-between">
           <b className="text-sm">서명 현황</b>
-          <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", done === slots.length && slots.length ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
-            {done} / {slots.length}
+          <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", all && slots.length ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700")}>
+            {tally}
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -164,17 +172,18 @@ export function SignablePreview({
                     onClick={() => pick(s)}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm",
-                      s.signed ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-red-300 bg-red-50 font-semibold text-red-800",
+                      s.signed ? "border-emerald-300 bg-emerald-50 text-emerald-800" : s.none ? "border-border bg-muted text-muted-foreground" : "border-red-300 bg-red-50 font-semibold text-red-800",
                     )}
                   >
                     <span className="truncate">{s.label || "이름 없음"}</span>
-                    <span className="shrink-0 text-xs font-bold">{s.signed ? "✓ 서명" : "미서명"}</span>
+                    <span className="shrink-0 text-xs font-bold">{s.signed ? "✓ 서명" : s.none ? "서명 없음" : "미서명"}</span>
                   </button>
                 </li>
               ))}
             </ul>
           </section>
         ))}
+        {footer && <div className="mt-3">{footer}</div>}
       </aside>
 
       <SignDialog slot={open} guard={guard} onClose={() => setOpen(null)} onSign={onSign} />

@@ -25,6 +25,7 @@ import {
   type JobParticipant,
   type JobRow,
 } from "@/lib/jobAssessment";
+import { noSignMap, noSignNotes } from "@/lib/noSign";
 import { useStore } from "@/store";
 
 /** A4 가로 297mm − 상하 여백 15mm×2 */
@@ -42,17 +43,20 @@ const PAGE_CONTENT_MM = 180;
 const SAFETY_MM = 25;
 const PX_PER_MM = 96 / 25.4;
 
+/** 서명 없음으로 정리한 칸 — 세부내역 표 안의 담당자 칸까지 내려 준다 */
+const NoSignTargets = React.createContext<ReadonlyMap<string, unknown>>(new Map());
+
 /** 참여자 한 명을 이름 + 손 서명으로 그린다 — 서명표를 따로 두지 않고 개요표의 참여자
  * 칸에 바로 붙인다. 아직 서명을 못 받았으면 빈 칸을 남겨 인쇄 후 수기로 받을 수 있게 한다.
  */
-function Attendee({ p }: { p: JobParticipant }) {
+function Attendee({ p, none }: { p: JobParticipant; none?: boolean }) {
   return (
-    <span className="who" {...(p.name.trim() ? signSlot(p.id, p.external ? "외부 참여자" : "내부 참여자", p.name, !!p.sign) : {})}>
+    <span className="who" {...(p.name.trim() ? signSlot(p.id, p.external ? "외부 참여자" : "내부 참여자", p.name, !!p.sign, false, none) : {})}>
       {p.name || "-"}
       {p.sign ? (
         <img className="who-sign" src={photoUrl(p.sign)} alt="" />
       ) : (
-        <span className="who-sign blank" />
+        none ? <span className="no-sign">(서명 없음)</span> : <span className="who-sign blank" />
       )}
     </span>
   );
@@ -61,10 +65,12 @@ function Attendee({ p }: { p: JobParticipant }) {
 /** 담당자 칸 — 이름 아래에 손서명을 둔다(참여자·평가자는 가로, 여긴 칸이 좁아 세로로 쌓는다).
  * 이름이 없으면 애초에 서명할 자리가 없으므로 이름만 비워 둔다. */
 function OwnerCell({ row }: { row: JobRow }) {
+  const none = React.useContext(NoSignTargets).has(`row:${row.id}`);
   return (
-    <span className="owner-cell" {...(row.owner.trim() ? signSlot(`row:${row.id}`, "담당자", row.owner, !!row.ownerSign) : {})}>
+    <span className="owner-cell" {...(row.owner.trim() ? signSlot(`row:${row.id}`, "담당자", row.owner, !!row.ownerSign, false, none) : {})}>
       <span>{row.owner}</span>
       {row.owner && row.ownerSign && <img className="owner-sign" src={photoUrl(row.ownerSign)} alt="" />}
+      {none && <span className="no-sign">(서명 없음)</span>}
     </span>
   );
 }
@@ -86,6 +92,7 @@ export const BpNewSlotContext = createContext(false);
 
 function OverviewSections({ v }: { v: JobAssessment }) {
   const bpNew = useContext(BpNewSlotContext);
+  const none = noSignMap(v);
   const internal = v.participants.filter((p) => !p.external);
   const external = v.participants.filter((p) => p.external);
 
@@ -132,17 +139,19 @@ function OverviewSections({ v }: { v: JobAssessment }) {
             <td className="lbl">내부 참여자</td>
             <td colSpan={5} className="wrap attendees">
               {internal.length
-                ? internal.map((p) => <Attendee key={p.id} p={p} />)
+                ? internal.map((p) => <Attendee key={p.id} p={p} none={none.has(p.id)} />)
                 : "-"}
+              {[...noSignNotes(v, "internal"), ...noSignNotes(v, "owner")].map((t) => <div key={t} className="no-sign-note">{t}</div>)}
             </td>
           </tr>
           <tr>
             <td className="lbl">외부 참여자</td>
             <td colSpan={5} className="wrap attendees">
               {external.length
-                ? external.map((p) => <Attendee key={p.id} p={p} />)
+                ? external.map((p) => <Attendee key={p.id} p={p} none={none.has(p.id)} />)
                 : bpNew ? null : "-"}
               {bpNew && <span className="who" {...signSlot("new", "외부 참여자", "새 칸 (이름 입력 후 서명)", false, true)}>+ 명단에 없으면 여기를 눌러 서명</span>}
+              {[...noSignNotes(v, "external"), ...noSignNotes(v, "roster")].map((t) => <div key={t} className="no-sign-note">{t}</div>)}
             </td>
           </tr>
         </tbody>
@@ -231,7 +240,10 @@ function MatrixTable({
   );
 }
 
-export function JobAssessmentSheet({ job: v }: { job: JobAssessment }) {
+export function JobAssessmentSheet({ job }: { job: JobAssessment }) {
+  return <NoSignTargets.Provider value={noSignMap(job)}><PlainAssessmentSheet job={job} /></NoSignTargets.Provider>;
+}
+function PlainAssessmentSheet({ job: v }: { job: JobAssessment }) {
   const { settings } = useStore();
   const threshold = settings.risk.threshold;
 
@@ -246,7 +258,7 @@ export function JobAssessmentSheet({ job: v }: { job: JobAssessment }) {
   const [verified, setVerified] = React.useState(false);
 
   // 내용이 바뀌면 다시 재야 한다(줄바꿈이 달라지면 행 높이도 달라진다)
-  const signature = JSON.stringify(v.rows);
+  const signature = JSON.stringify([v.rows, v.noSign]);
   React.useLayoutEffect(() => {
     setPages(null);
     setVerified(false);
@@ -372,7 +384,10 @@ export function JobAssessmentSheet({ job: v }: { job: JobAssessment }) {
  * 표 전체를 한 화면에 이어서 보여준다. .print-root가 아니어서 인쇄 시에는 찍히지
  * 않는다(실제 인쇄물은 JobAssessmentSheet가 따로 담당한다).
  */
-export function JobAssessmentContinuousSheet({ job: v }: { job: JobAssessment }) {
+export function JobAssessmentContinuousSheet({ job }: { job: JobAssessment }) {
+  return <NoSignTargets.Provider value={noSignMap(job)}><PlainAssessmentContinuousSheet job={job} /></NoSignTargets.Provider>;
+}
+function PlainAssessmentContinuousSheet({ job: v }: { job: JobAssessment }) {
   const { settings } = useStore();
   const threshold = settings.risk.threshold;
   return (

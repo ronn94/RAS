@@ -7,7 +7,8 @@ import * as React from "react";
 import { Check, ChevronDown } from "lucide-react";
 import type { SignGuard } from "@/components/signGuard";
 import { InfoCard, SUMMARY_CARD, SignCard, makeSlot, type SummarySlot } from "@/components/docSummary";
-import { FINISH_ITEMS, PRE_JOB_ITEMS, type JobAssessment, type JobRow } from "@/lib/jobAssessment";
+import { FINISH_ITEMS, PRE_JOB_ITEMS, type JobAssessment, type JobNoSign, type JobRow } from "@/lib/jobAssessment";
+import { NO_ROSTER, noSignMap } from "@/lib/noSign";
 import { getRiskThreshold, riskOf, riskTone } from "@/lib/risk";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +16,8 @@ const CARD = SUMMARY_CARD;
 const MORE = "-my-2 flex min-h-11 items-center gap-1 text-sm font-bold text-accent-foreground";
 
 /** 서명 자리를 평가자 → 내부 → 외부 → 담당자 → 승인자 순서로 모은다 */
-function slotsOf(job: JobAssessment): SummarySlot[] {
-  const make = makeSlot;
+function slotsOf(job: JobAssessment, none: Map<string, JobNoSign>): SummarySlot[] {
+  const make = (...a: Parameters<typeof makeSlot>) => ({ ...makeSlot(...a), why: none.get(a[0]) });
   const people = (external: boolean, role: string) =>
     job.participants.filter((p) => !!p.external === external).map((p) => make(p.id, role, p.name, p.sign));
   return [
@@ -33,7 +34,9 @@ export function JobSummary({
   canSign,
   onSign,
   guard,
+  footer,
 }: {
+  footer?: React.ReactNode;
   job: JobAssessment;
   canSign: boolean;
   onSign: (target: string, image: string | null) => Promise<void>;
@@ -51,7 +54,7 @@ export function JobSummary({
 
   return (
     <div className="no-print space-y-3">
-      <SignCard slots={slotsOf(job)} canSign={canSign} onSign={onSign} guard={guard} />
+      <SignCard roster={noSignMap(job).get(NO_ROSTER)} footer={footer} slots={slotsOf(job, noSignMap(job))} canSign={canSign} onSign={onSign} guard={guard} />
       <InfoCard title="작업 개요" info={info} />
 
       <h2 className="px-0.5 pt-2 text-base font-extrabold">작업 순서</h2>

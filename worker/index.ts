@@ -15,6 +15,7 @@ import { cors } from "hono/cors";
 import { extendSession, login, loginGuest, loginStaff, logout, mySign, readSession, setStaffPassword, staffPassword } from "./auth";
 import { DEFAULT_SETTINGS, withDefaults, type AppSettings } from "../src/lib/settings";
 import type { PriorityAction, StopWork, Survey, Training, TrainingAttendee } from "../src/lib/types";
+import { NO_SIGN_MAX, cleanNoSign, noSignSlots } from "../src/lib/noSign";
 import { handSignaturesComplete, type JobAssessment, type JobParticipant } from "../src/lib/jobAssessment";
 import { isEducation, routineFullySigned, type Education, type RoutineDoc, type Tbm, type TbmParticipant } from "../src/lib/routine";
 import { clearRefusal, jobOwner, nameKey, openSlot, routineOwner, signRefusal, trainingOwner, type SignOwner, type Signer } from "../src/lib/signRule";
@@ -466,7 +467,39 @@ app.post("/api/jobassessments/:id/sign", requirePermission("jobAssessment"), asy
     const p = doc.participants.find((x) => x.id === target);
     if (!p) return { error: "참여자를 찾을 수 없습니다. 문서를 먼저 저장해 주세요.", status: 404 };
     return { previous: p.sign, apply: (sign, signedAt) => Object.assign(p, { sign, signedAt }) };
-  }, (doc) => jobOwner(doc, target), (doc) => applyAutoLock(doc, handSignaturesComplete(doc)));
+  }, (doc) => jobOwner(doc, target), (doc) => { cleanNoSign(doc); applyAutoLock(doc, handSignaturesComplete(doc)); });
+});
+
+/** 서명을 받을 수 없는 칸에 사유를 남기거나(reason) 되돌린다(reason: null) — 관리자만. 평가자·승인자는 칸 목록에 없어 거절된다 */
+app.post("/api/jobassessments/:id/no-sign", async (c) => {
+  if (c.get("role") !== "admin") return c.json({ error: "관리자만 정리할 수 있습니다." }, 403);
+  const body = (await c.req.json().catch(() => null)) as { targets?: unknown; reason?: unknown } | null;
+  const targets = Array.isArray(body?.targets) ? body.targets.filter((t): t is string => typeof t === "string") : [];
+  const reason = typeof body?.reason === "string" ? body.reason.replace(/\s+/g, " ").trim() : null;
+  if (!targets.length || (body?.reason !== null && !reason)) return c.json({ error: "정리할 사람과 사유를 골라 주세요." }, 422);
+  if (reason && reason.length > NO_SIGN_MAX) return c.json({ error: `사유는 ${NO_SIGN_MAX}자까지 적을 수 있습니다.` }, 422);
+  const by = (await loadSigner(c)).me || "관리자", id = c.req.param("id");
+  for (let attempt = 0; attempt < TRIES; attempt += 1) {
+    const row = await c.env.ras_db.prepare("SELECT data FROM job_assessments WHERE id = ?1").bind(id).first<{ data: string }>();
+    if (!row) return c.json({ error: "문서를 찾을 수 없습니다." }, 404);
+    const doc = JSON.parse(row.data) as JobAssessment;
+    // 그새 본인이 서명한 칸은 건드리지 않는다
+    const slots = noSignSlots(doc).filter((s) => targets.includes(s.target) && !s.signed);
+    if (!slots.length) return c.json({ error: "정리할 수 있는 칸이 없습니다. 화면을 새로고침해 주세요." }, 409);
+    const noSign = { ...doc.noSign };
+    for (const s of slots) {
+      if (reason) noSign[s.target] = { name: s.name, reason, by, at: Date.now() };
+      else delete noSign[s.target];
+    }
+    doc.noSign = noSign;
+    cleanNoSign(doc);
+    if (doc.autoLocked && !handSignaturesComplete(doc)) Object.assign(doc, { locked: false, autoLocked: false });
+    doc.updatedAt = Date.now();
+    const res = await c.env.ras_db.prepare("UPDATE job_assessments SET data = ?2, updated_at = ?3 WHERE id = ?1 AND data = ?4").bind(id, JSON.stringify(doc), doc.updatedAt, row.data).run();
+    if (res.meta.changes) return c.json(doc);
+    await pause(attempt);
+  }
+  return c.json({ error: "동시에 저장하는 사람이 많아 저장하지 못했습니다. 다시 시도해 주세요." }, 409);
 });
 
 app.route(
@@ -493,7 +526,9 @@ app.route(
       ...incoming, participants, rows,
       evaluatorSign: ev.sign, evaluatorSignedAt: ev.signedAt,
       approvedBySign: ap.sign, approvedBySignedAt: ap.signedAt,
+      noSign: old.noSign, // 서명 없음 사유도 서버 것이 기준이다
     } as JobAssessment;
+    cleanNoSign(next);
     if (next.autoLocked && !handSignaturesComplete(next)) Object.assign(next, { locked: false, autoLocked: false });
     return clearManualLock(next, stored as JobAssessment);
   }),

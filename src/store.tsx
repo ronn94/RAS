@@ -91,6 +91,8 @@ type Ctx = {
   removeJobAssessment: (id: string) => Promise<void>;
   /** 참여자 한 명의 서명만 바꾼다 — 게스트도 할 수 있는 유일한 쓰기다 */
   signJobAssessment: (id: string, target: string, image: string | null) => Promise<JobAssessment>;
+  /** 서명을 받을 수 없는 칸에 사유를 남기거나(reason) 되돌린다(null) — 관리자만 */
+  noSignJobAssessment: (id: string, targets: string[], reason: string | null) => Promise<void>;
   /** 게스트가 작업평가를 등록·수정·서명할 수 있는가 (관리자는 항상 true) */
   canJobAssessment: boolean;
   /** 상시평가 — TBM과 일일교육이 kind로만 갈려 한 목록에 함께 담긴다 */
@@ -622,6 +624,11 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
     return next;
   }, []);
 
+  const noSignJobAssessment = React.useCallback(async (id: string, targets: string[], reason: string | null) => {
+    const next = await db.noSignJobAssessment(id, targets, reason);
+    setJobAssessments((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+  }, []);
+
   /* ── 상시평가 ─────────────────────────────────────────── */
   const saveRoutine = React.useCallback(async (draft: RoutineDoc) => {
     const v = await db.putRoutine(draft); // 그새 받은 서명까지 담긴 서버 것을 쓴다
@@ -748,6 +755,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
       saveJobAssessment,
       removeJobAssessment,
       signJobAssessment,
+      noSignJobAssessment,
       canJobAssessment,
       routines,
       createTbm,
@@ -816,6 +824,7 @@ export function StoreProvider({ identity, children }: { identity: Identity; chil
       saveJobAssessment,
       removeJobAssessment,
       signJobAssessment,
+      noSignJobAssessment,
       canJobAssessment,
       routines,
       createTbm,

@@ -18,7 +18,7 @@ export function shortDay(date: string): string {
   return y && m && d ? `${m}.${d} ${DOW[new Date(y, m - 1, d).getDay()]}` : "일자 미입력";
 }
 
-export type SplitItem = { id: string; title: string; sub: string; chip?: { label: string; className: string }; bp?: boolean; /** 아직 서명하지 않은 사람 수 */ left: number; done: boolean };
+export type SplitItem = { id: string; title: string; sub: string; chip?: { label: string; className: string }; bp?: boolean; /** 아직 서명하지 않은 사람 수 */ left: number; done: boolean; /** 서명 없음으로 정리한 칸이 있을 때 "서명 없음 3" */ none?: string };
 export type SplitMenu = { locked: boolean; canLock: boolean; onLock: () => void; canDelete: boolean; onDelete: () => void };
 type Filter = { label: string; value: string; onChange: (v: string) => void; all: string; options: { value: string; label: string }[] };
 
@@ -93,7 +93,7 @@ export function SplitDocs({ items, fold, selected, onSelect, filters = [], pick,
                       </span>
                     </span>
                     {x.chip && <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold whitespace-nowrap", x.chip.className)}>{x.chip.label}</span>}
-                    <SignBadge done={x.done} left={x.left} />
+                    <SignBadge done={x.done} left={x.left} none={x.none} />
                   </button>}
                 </li>
               );

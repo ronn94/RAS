@@ -59,6 +59,7 @@ import { cn, scrollPageTop } from "@/lib/utils";
 import { Segment, useDetailHead, useSplit } from "@/components/pageHead";
 import { useSignGuard } from "@/components/signGuard";
 import { jobOwner } from "@/lib/signRule";
+import { noSignMap } from "@/lib/noSign";
 import { useStore } from "@/store";
 import { printDoc } from "@/lib/printDoc";
 
@@ -309,7 +310,7 @@ export function JobAssessmentDetail({
     const next = await signJobAssessment(draft.id, participantId, image);
     // 서명 칸만 옮긴다 — 명단을 통째로 바꾸면 아직 저장하지 않은 참여자가 사라진다
     const signed = new Map(next.participants.map((p) => [p.id, p]));
-    setDraft((d) => ({ ...d, updatedAt: next.updatedAt, participants: d.participants.map((p) => { const s = signed.get(p.id); return s ? { ...p, sign: s.sign, signedAt: s.signedAt } : p; }) }));
+    setDraft((d) => ({ ...d, updatedAt: next.updatedAt, noSign: next.noSign, participants: d.participants.map((p) => { const s = signed.get(p.id); return s ? { ...p, sign: s.sign, signedAt: s.signedAt } : p; }) }));
   };
 
   /** 담당자 후보 — 이 작업의 참여자 */
@@ -691,6 +692,7 @@ function StepPeople({
   onClearSign: (id: string) => void;
 }) {
   const list = [...draft.participants.filter((p) => !p.external), ...draft.participants.filter((p) => p.external)];
+  const none = noSignMap(draft);
   return (
     <div className="grid gap-3 md:gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-3">
@@ -715,6 +717,7 @@ function StepPeople({
                 {p.external && <span className="shrink-0 rounded-full bg-[#e3eeff] px-2 py-0.5 text-xs font-bold text-[#1d46b8]">외부</span>}
                 <div className="min-w-0 flex-1">
                   {canWrite && (p.external || !staff.includes(p.name.trim())) ? <Input aria-label="성명" value={p.name} onChange={(e) => patchParticipant(p.id, { name: e.target.value })} placeholder="성명" /> : <b className="block truncate text-[15px]">{p.name || "이름 없음"}</b>}
+                  {none.has(p.id) && <span className="mt-0.5 block text-[13px] break-keep text-muted-foreground">서명 없음 · {none.get(p.id)!.reason}</span>}
                 </div>
                 {!isNew && <div className="w-24 shrink-0"><SignCell participant={p} disabled={!canSign} onOpen={() => onSign(p)} onClear={() => onClearSign(p.id)} /></div>}
                 {canWrite && (

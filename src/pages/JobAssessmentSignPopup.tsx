@@ -15,7 +15,9 @@ import { SIGN_RULE, type SignGuard } from "@/components/signGuard";
 import { InlineSigner } from "@/components/signList";
 import { clearSignFailed } from "@/components/signature";
 import { usePhotoUrl } from "@/components/photo";
-import type { JobAssessment, JobParticipant, JobRow } from "@/lib/jobAssessment";
+import type { JobAssessment, JobNoSign, JobParticipant, JobRow } from "@/lib/jobAssessment";
+import { NoSignLink } from "@/components/noSignDialog";
+import { noSignMap } from "@/lib/noSign";
 import { cn } from "@/lib/utils";
 
 export function JobAssessmentSignPopup({
@@ -24,7 +26,10 @@ export function JobAssessmentSignPopup({
   open,
   onClose,
   onSign,
+  onNoSign,
 }: {
+  /** 서명을 받을 수 없는 사람 정리 창을 연다 — 관리자만 */
+  onNoSign?: () => void;
   job: JobAssessment;
   guard: SignGuard;
   open: boolean;
@@ -37,6 +42,7 @@ export function JobAssessmentSignPopup({
     if (!open) setExpanded(null);
   }, [open]);
 
+  const none = noSignMap(job);
   const internal = job.participants.filter((p) => !p.external);
   const external = job.participants.filter((p) => p.external);
   // 담당자 이름이 채워진 행만 — 세부내역에 몇 줄이 있든 이름 없는 행은 서명할 자리가 없다
@@ -76,6 +82,7 @@ export function JobAssessmentSignPopup({
                 key={p.id}
                 guard={guard}
                 p={p}
+                why={none.get(p.id)}
                 expanded={expanded === p.id}
                 onToggle={() => setExpanded((k) => (k === p.id ? null : p.id))}
                 onSave={async (dataUrl) => {
@@ -97,6 +104,7 @@ export function JobAssessmentSignPopup({
                 key={p.id}
                 guard={guard}
                 p={p}
+                why={none.get(p.id)}
                 expanded={expanded === p.id}
                 onToggle={() => setExpanded((k) => (k === p.id ? null : p.id))}
                 onSave={async (dataUrl) => {
@@ -116,6 +124,7 @@ export function JobAssessmentSignPopup({
                 key={r.id}
                 guard={guard}
                 row={r}
+                why={none.get(`row:${r.id}`)}
                 expanded={expanded === `row:${r.id}`}
                 onToggle={() => setExpanded((k) => (k === `row:${r.id}` ? null : `row:${r.id}`))}
                 onSave={async (dataUrl) => {
@@ -146,6 +155,7 @@ export function JobAssessmentSignPopup({
         </Section>
       </div>
 
+      {onNoSign && <NoSignLink onClick={onNoSign} />}
       <div className="flex justify-end pt-2">
         <Button variant="outline" onClick={onClose}>
           닫기
@@ -171,6 +181,7 @@ function Empty() {
 function ParticipantRow({
   guard,
   p,
+  why,
   expanded,
   onToggle,
   onSave,
@@ -178,6 +189,7 @@ function ParticipantRow({
 }: {
   guard: SignGuard;
   p: JobParticipant;
+  why?: JobNoSign;
   expanded: boolean;
   onToggle: () => void;
   onSave: (dataUrl: string) => Promise<void>;
@@ -188,6 +200,7 @@ function ParticipantRow({
       guard={guard}
       target={p.id}
       name={p.name}
+      subtitle={why && `서명 없음, ${why.reason}`}
       emptyHint="이름이 비어 있습니다"
       sign={p.sign}
       expanded={expanded}
@@ -202,6 +215,7 @@ function ParticipantRow({
 function OwnerRow({
   guard,
   row,
+  why,
   expanded,
   onToggle,
   onSave,
@@ -209,6 +223,7 @@ function OwnerRow({
 }: {
   guard: SignGuard;
   row: JobRow;
+  why?: JobNoSign;
   expanded: boolean;
   onToggle: () => void;
   onSave: (dataUrl: string) => Promise<void>;
@@ -219,7 +234,7 @@ function OwnerRow({
       guard={guard}
       target={`row:${row.id}`}
       name={row.owner}
-      subtitle={row.stepName || undefined}
+      subtitle={[row.stepName, why && `서명 없음, ${why.reason}`].filter(Boolean).join(" · ") || undefined}
       emptyHint="이름이 비어 있습니다"
       sign={row.ownerSign}
       expanded={expanded}

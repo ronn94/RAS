@@ -10,6 +10,7 @@
  */
 import type { Context } from "hono";
 import { DEFAULT_SETTINGS, withDefaults } from "../src/lib/settings";
+import { cleanNoSign } from "../src/lib/noSign";
 import { handSignaturesComplete, type JobAssessment, type JobParticipant } from "../src/lib/jobAssessment";
 import type { Bindings } from "./bindings";
 
@@ -39,7 +40,7 @@ async function verifyView(vt: string | null | undefined, secret?: string) {
 }
 // 서명·사람 수를 뺀 내용으로 만든 버전 — 내용이 바뀌면 달라진다(서명 뒤 내용 변경 확인용)
 async function version(doc: JobAssessment) {
-  const strip = { ...doc, participants: [], rows: doc.rows.map((r) => ({ ...r, ownerSign: undefined, ownerSignedAt: undefined })), evaluatorSign: undefined, evaluatorSignedAt: undefined, approvedBySign: undefined, approvedBySignedAt: undefined, locked: undefined, autoLocked: undefined, updatedAt: undefined };
+  const strip = { ...doc, participants: [], rows: doc.rows.map((r) => ({ ...r, ownerSign: undefined, ownerSignedAt: undefined })), evaluatorSign: undefined, evaluatorSignedAt: undefined, approvedBySign: undefined, approvedBySignedAt: undefined, noSign: undefined, locked: undefined, autoLocked: undefined, updatedAt: undefined };
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify(strip))));
   return [...h.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -121,6 +122,7 @@ export async function linkRoutes(c: C) {
       if (mine && !d.participants.some((x) => x.external && x.name.trim() === name)) {
         const previous = mine.sign;
         mine.sign = signId; mine.signedAt = Date.now();
+        cleanNoSign(d);
         if (handSignaturesComplete(d)) { d.locked = true; d.autoLocked = true; }
         d.updatedAt = Date.now();
         const res = await c.env.ras_db.prepare("UPDATE job_assessments SET data = ?1, updated_at = ?2 WHERE id = ?3 AND data = ?4").bind(JSON.stringify(d), d.updatedAt, d.id, raw).run();
@@ -146,6 +148,7 @@ export async function linkRoutes(c: C) {
       const previous = p.sign;
       p.sign = signId; p.signedAt = Date.now();
       // 서명이 다 모이면 저절로 잠근다(worker/index.ts applyAutoLock과 같은 규칙)
+      cleanNoSign(d);
       if (handSignaturesComplete(d)) { d.locked = true; d.autoLocked = true; }
       d.updatedAt = Date.now();
       const res = await c.env.ras_db.prepare("UPDATE job_assessments SET data = ?2, updated_at = ?3 WHERE id = ?1 AND data = ?4").bind(d.id, JSON.stringify(d), d.updatedAt, raw).run();

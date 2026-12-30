@@ -118,6 +118,8 @@ export const deleteJobAssessment = (id: string) => api(`/jobassessments/${id}`, 
 
 /** 서명 하나만 남긴다 — 실시서와 같은 규칙(게스트도 쓸 수 있는 유일한 쓰기).
  * target은 참여자 id, 또는 평가자·승인자를 가리키는 "evaluator"/"approver" */
+export const noSignJobAssessment = (id: string, targets: string[], reason: string | null) =>
+  api<JobAssessment>(`/jobassessments/${id}/no-sign`, { method: "POST", body: JSON.stringify({ targets, reason }) });
 export const signJobAssessment = (id: string, target: string, image: string | null) =>
   api<JobAssessment>(`/jobassessments/${id}/sign`, {
     method: "POST",

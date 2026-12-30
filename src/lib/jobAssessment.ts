@@ -9,6 +9,7 @@
  * 그래서 riskOf(p, s)와 설정의 고위험군 기준점을 그대로 쓴다. 다만 문서 머리에는
  * 작업 자체의 위험도를 미리 가늠하는 **JRA 등급**(A·B·C)이 따로 붙는다 — 역할이 다르다.
  */
+import { noSignList, noSignMap } from "./noSign";
 
 /** 위험성평가 구분 — 이 문서가 어떤 평가의 일부인지 */
 export const JOB_EVAL_TYPES = ["작업평가", "정기평가", "수시평가", "최초평가"] as const;
@@ -175,6 +176,9 @@ export type JobRow = {
   finishItems: string[]; // kind==="finish"일 때 체크한 마무리 항목
 };
 
+/** 서명을 받지 못한 칸의 사유 — 관리자가 남긴다(src/lib/noSign.ts). name은 남길 때의 이름(이름이 바뀌면 효력이 없다) */
+export type JobNoSign = { name: string; reason: string; by: string; at: number };
+
 export type JobAssessment = {
   id: string;
   /* 1단계 — 기본 정보 */
@@ -201,6 +205,8 @@ export type JobAssessment = {
   approvedBySign?: string;
   approvedBySignedAt?: number;
   participants: JobParticipant[];
+  /** 서명 없음 사유 — 칸(참여자 id · "row:행 id" · "external") 별. 서버만 바꾼다 */
+  noSign?: Record<string, JobNoSign>;
   /* 3~4단계 */
   rows: JobRow[];
   preJobs: string[]; // 체크한 작업 전 준비사항
@@ -287,16 +293,6 @@ export function overLimitCount(v: JobAssessment, threshold: number): number {
 /** 서명을 받은 참여자 수 */
 export const signedParticipants = (v: JobAssessment) => v.participants.filter((x) => x.sign).length;
 
-/** 그 구분(내부·외부)에 사람이 없거나, 있다면 전원 서명했는가 */
-export function sectionAllSigned(list: JobParticipant[]): boolean {
-  return list.length === 0 || list.every((p) => !!p.sign);
-}
-
-/** 그 구분에 사람이 없거나, 있다면 최소 1명이라도 서명했는가 */
-export function sectionAnySigned(list: JobParticipant[]): boolean {
-  return list.length === 0 || list.some((p) => !!p.sign);
-}
-
 /**
  * 자동 잠금 기준 — 손 서명이 다 들어왔는가.
  * 평가자, 승인자, 담당자, 내부·외부 참여자 전원이 서명하면 참이다.
@@ -305,7 +301,8 @@ export function sectionAnySigned(list: JobParticipant[]): boolean {
 export function handSignaturesComplete(v: JobAssessment): boolean {
   // 외부업체 작업자 참여(2026-11-29) — BP에서 작업자가 계속 서명하러 오므로 저절로 잠그지 않는다
   if (v.externalJoin) return false;
-  return jobFullySigned(v);
+  // 사유로 정리한 칸이 있으면 저절로 잠그지 않는다 — 나중에 본인이 와서 서명할 수 있어야 한다
+  return !noSignList(v).length && jobFullySigned(v);
 }
 
 /** 받아야 할 서명이 모두 모였는지(잠금 여부와 별개) — 목록에서 미완료 행을 붉게 표시할 때 쓴다(2026-11-29) */
@@ -314,8 +311,8 @@ export function jobFullySigned(v: JobAssessment): boolean {
   // 승인자 서명까지 다 모여야 한다(2026-11-18 변경 — 예전엔 승인자는 빼고 잠갔다)
   if (!v.approvedBySign) return false;
   // 담당자(이름이 있는 세부내역 행)의 서명도 다 모여야 한다
-  if (v.rows.some((r) => r.owner.trim() && !r.ownerSign)) return false;
-  const internal = v.participants.filter((p) => !p.external);
-  const external = v.participants.filter((p) => p.external);
-  return sectionAllSigned(internal) && sectionAllSigned(external);
+  // 받을 수 없어 관리자가 사유를 남긴 칸은 기다리지 않는다(2026-12-30)
+  const none = noSignMap(v);
+  if (v.rows.some((r) => r.owner.trim() && !r.ownerSign && !none.has(`row:${r.id}`))) return false;
+  return v.participants.every((p) => !!p.sign || none.has(p.id));
 }

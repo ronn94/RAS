@@ -43,6 +43,7 @@ import { FilterButton, FilterPicked, NewFab, PhoneListHead } from "@/components/
 import { TabActions } from "@/components/TabActions";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
+import { noSignLabel, noSignMap } from "@/lib/noSign";
 import { pickFilters } from "@/lib/pickFilter";
 import { useStore } from "@/store";
 import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
@@ -63,13 +64,15 @@ const SPLIT_TONE: Record<string, string> = {
 };
 
 /** 서명이 남은 사람 수 — 평가자·승인자·참여자·담당자 */
-const jobUnsigned = (v: JobAssessment) =>
-  unsignedPeople([
+const jobUnsigned = (v: JobAssessment) => {
+  const none = noSignMap(v);
+  return unsignedPeople([
     { name: v.evaluator, sign: v.evaluatorSign },
     { name: v.approvedBy, sign: v.approvedBySign },
-    ...v.participants.map((p) => ({ name: p.name, sign: p.sign })),
-    ...v.rows.filter((r) => r.owner.trim()).map((r) => ({ name: r.owner, sign: r.ownerSign })),
+    ...v.participants.filter((p) => !none.has(p.id)).map((p) => ({ name: p.name, sign: p.sign })),
+    ...v.rows.filter((r) => r.owner.trim() && !none.has(`row:${r.id}`)).map((r) => ({ name: r.owner, sign: r.ownerSign })),
   ]);
+};
 
 export function JobAssessmentsPage({
   openId,
@@ -224,6 +227,7 @@ export function JobAssessmentsPage({
               bp: bpLinked.has(v.id),
               left: jobUnsigned(v),
               done: jobFullySigned(v),
+              none: noSignLabel(v),
             };
           })}
           selected={view?.id ?? null}
@@ -293,7 +297,7 @@ export function JobAssessmentsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }, ...(bpLinked.has(v.id) ? [{ label: "BP", tone: "bp" as const }] : [])], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} none={noSignLabel(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }, ...(bpLinked.has(v.id) ? [{ label: "BP", tone: "bp" as const }] : [])], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -330,7 +334,7 @@ export function JobAssessmentsPage({
                             <span className="whitespace-nowrap">{v.detailCategory || "-"}</span>
                           </div>
                         </TD>
-                        <TD className="whitespace-normal">{v.content || "-"}</TD>
+                        <TD className="whitespace-normal">{v.content || "-"}{noSignLabel(v) && <span className="mt-0.5 block text-[13px] text-muted-foreground">{noSignLabel(v)}</span>}</TD>
                         <TD className="text-center">
                           <Badge variant="outline" className={cn(JRA_TONE[grade])}>
                             {jraLabel(v)}

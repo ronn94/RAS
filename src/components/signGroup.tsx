@@ -22,7 +22,8 @@ export const unsignedFirst = <T,>(list: T[], done: (v: T) => boolean): T[] => [.
 export const signGroupLabel = (done: boolean, count: number) => `${done ? "서명 완료" : "서명 필요"} ${count}건`;
 export const SIGN_TODO = "text-[#9a4300]";
 
-export function SignBadge({ done, left }: { done: boolean; left: number }) {
+export function SignBadge({ done, left, none }: { done: boolean; left: number; /** "서명 없음 3" — 사유를 남겨 정리한 칸이 있는 문서 */ none?: string }) {
+  if (done && none) return <span className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-secondary px-2.5 text-[13px] font-bold whitespace-nowrap">완료 · {none}</span>;
   return done ? (
     <span className="inline-flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground"><Check className="size-3.5" />완료</span>
   ) : (

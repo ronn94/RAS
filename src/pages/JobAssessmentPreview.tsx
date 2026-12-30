@@ -18,6 +18,7 @@ import { PhoneDocBar, PhoneDocHead, type SummaryTab } from "@/components/docSumm
 import { JobSummary } from "@/components/jobSummary";
 import { useDetailHead, useMedia } from "@/components/pageHead";
 import { DocPane, shortDay, type SplitMenu } from "@/components/splitDocs";
+import { NoSignDialog, NoSignLink, useNoSign } from "@/components/noSignDialog";
 import { useSignGuard } from "@/components/signGuard";
 import { jobOwner } from "@/lib/signRule";
 import { useStore } from "@/store";
@@ -57,6 +58,9 @@ export function JobAssessmentPreview({
   const grade = jraGrade(jraScore(job));
   const signed = signedParticipants(job);
   const guard = useSignGuard((t) => jobOwner(job, t));
+  const none = useNoSign(job);
+  const noneLink = none.can ? <NoSignLink onClick={none.show} /> : null;
+  const noneDialog = <NoSignDialog job={job} open={none.open} onClose={none.hide} />;
   const [signOpen, setSignOpen] = React.useState(false);
   const canSign = canEdit && (!job.locked || identity.role === "admin");
 
@@ -79,6 +83,7 @@ export function JobAssessmentPreview({
           <SignablePreview
         guard={guard}
         fit="width"
+        footer={noneLink}
         canSign={canSign}
         deps={job}
         sections={["평가자 · 승인자", "내부 참여자", "외부 참여자", "담당자"]}
@@ -92,9 +97,11 @@ export function JobAssessmentPreview({
         guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
+        onNoSign={none.can ? () => { setSignOpen(false); none.show(); } : undefined}
         onSign={(target, image) => signJobAssessment(job.id, target, image).then(() => undefined)}
       />
         <JobAssessmentSheet job={job} />
+        {noneDialog}
       </>
     );
 
@@ -155,6 +162,7 @@ export function JobAssessmentPreview({
         guard={guard}
         open={signOpen}
         onClose={() => setSignOpen(false)}
+        onNoSign={none.can ? () => { setSignOpen(false); none.show(); } : undefined}
         onSign={(target, image) => signJobAssessment(job.id, target, image).then(() => undefined)}
       />
 
@@ -163,7 +171,8 @@ export function JobAssessmentPreview({
           no-print를 붙여도 인쇄 내용에는 영향이 없다(오히려 화면 전용 프리뷰가 그대로
           찍히는 걸 막아 준다) */}
       {/* 문서 위 서명 — 서명 칸을 눌러 바로 서명, PC는 오른쪽에 서명 현황. 승인자는 다른 서명이 갖춰진 뒤에 */}
-      {phone && tab === "summary" ? <JobSummary guard={guard} job={job} canSign={canSign} onSign={onSign} /> : <SignablePreview
+      {phone && tab === "summary" ? <JobSummary footer={noneLink} guard={guard} job={job} canSign={canSign} onSign={onSign} /> : <SignablePreview
+        footer={noneLink}
         guard={guard}
         canSign={canSign}
         deps={job}
@@ -178,6 +187,7 @@ export function JobAssessmentPreview({
       {/* 실제 인쇄물은 이쪽이다 — 기본적으로 화면에는 숨겨져 있고(.print-root 규칙)
           인쇄할 때만 A4 여러 장으로 나뉘어 찍힌다. */}
       <JobAssessmentSheet job={job} />
+      {noneDialog}
     </div>
   );
 }

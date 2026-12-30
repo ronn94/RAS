@@ -4,6 +4,7 @@
  */
 import type { JobAssessment } from "@/lib/jobAssessment";
 import { isEducation, type RoutineDoc } from "@/lib/routine";
+import { noSignMap } from "@/lib/noSign";
 import { nameKey } from "@/lib/signRule";
 import type { Training } from "@/lib/types";
 
@@ -23,9 +24,10 @@ export function findMySigns(name: string, d: { jobs: JobAssessment[]; routines: 
 
   for (const v of d.jobs) {
     const slots: MySlot[] = [];
+    const none = noSignMap(v); // 관리자가 사유를 남겨 정리한 칸은 재촉하지 않는다(문서에서는 서명할 수 있다)
     if (mine(v.evaluator, v.evaluatorSign)) slots.push({ target: "evaluator", label: "평가자" });
-    for (const p of v.participants) if (mine(p.name, p.sign)) slots.push({ target: p.id, label: "참여자" });
-    for (const r of v.rows) if (mine(r.owner, r.ownerSign)) slots.push({ target: `row:${r.id}`, label: "담당자" });
+    for (const p of v.participants) if (mine(p.name, p.sign) && !none.has(p.id)) slots.push({ target: p.id, label: "참여자" });
+    for (const r of v.rows) if (mine(r.owner, r.ownerSign) && !none.has(`row:${r.id}`)) slots.push({ target: `row:${r.id}`, label: "담당자" });
     if (mine(v.approvedBy, v.approvedBySign)) slots.push({ target: "approver", label: "승인자" });
     const work = [v.mainCategory, v.subCategory, v.detailCategory].filter(Boolean).join(" · ");
     add({ id: v.id, from: "job", kind: "작업평가", title: v.content || work || "(작업내용 없음)", date: v.date, info: [["작업", work], ["부서", v.team], ["평가자", v.evaluator]], slots }, v.locked);
