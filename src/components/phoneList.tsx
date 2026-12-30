@@ -13,7 +13,7 @@ export type PhoneKind = { key: string; label: string; count?: number };
 /** 평가 종류 — AssessmentTabs가 내려 주고 각 목록의 제목이 쓴다 */
 export const PhoneKindContext = React.createContext<{ items: PhoneKind[]; value: string; onChange: (key: string) => void }>({ items: [], value: "", onChange: () => undefined });
 
-export type PhoneFilter = { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number; /** 고른 조건 칩에 적을 이름 — 버튼 글자만으로 뜻이 모자랄 때 */ name?: string }[] };
+export type PhoneFilter = { label: string; /** 버튼이 많을 때 먼저 보일 개수 — 나머지는 '더 보기'로 펼친다 */ first?: number; value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number; /** 고른 조건 칩에 적을 이름 — 버튼 글자만으로 뜻이 모자랄 때 */ name?: string }[] };
 const nameOf = (f: PhoneFilter) => { const o = f.options.find((x) => x.value === f.value); return o?.name ?? o?.label ?? f.value; };
 
 const ICON = "relative grid size-11 shrink-0 place-content-center rounded-[10px] active:bg-muted [&_svg]:size-[22px]";
@@ -136,30 +136,43 @@ function FilterChips({ filters, shown }: { filters: PhoneFilter[]; shown: number
   );
 }
 
+function FilterGroup({ f }: { f: PhoneFilter }) {
+  const [all, setAll] = React.useState(false);
+  const cut = f.first && !all && f.options.length > f.first + 1 ? f.first : f.options.length;
+  // 접힌 쪽에서 고른 것은 접어도 계속 보인다
+  const seen = f.options.filter((o, i) => i < cut || o.value === f.value);
+  return (
+    <div role="group" aria-label={f.label} className="space-y-2">
+      <b className="block text-sm text-muted-foreground">{f.label}</b>
+      <div className="flex flex-wrap gap-1.5">
+        {[{ value: "", label: "전체" } as PhoneFilter["options"][number], ...seen].map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={f.value === o.value}
+            onClick={() => f.onChange(o.value)}
+            className={cn("flex h-11 items-center gap-1 rounded-full border px-3.5 text-sm font-bold md:h-10", f.value === o.value ? "border-ink bg-ink text-white" : "border-field bg-background hover:bg-muted", f.value !== o.value && o.count === 0 && "border-border text-muted-foreground")}
+          >
+            {f.value === o.value && <Check className="size-4" />}
+            {o.label}
+            {o.count !== undefined && <span className="tabular-nums opacity-80">{o.count}</span>}
+          </button>
+        ))}
+        {seen.length < f.options.length && (
+          <button type="button" onClick={() => setAll(true)} className="flex h-11 items-center gap-1 rounded-full border border-field bg-background px-3.5 text-sm font-bold hover:bg-muted md:h-10">
+            {f.options.length - seen.length}가지 더 보기<ChevronDown className="size-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** 조건 버튼과 아래 두 단추 — 휴대폰 창과 PC·태블릿 창이 함께 쓴다 */
 function FilterBody({ filters, shown, onClose }: { filters: PhoneFilter[]; shown: number; onClose: () => void }) {
   return (
     <>
-      {filters.map((f) => (
-        <div key={f.label} role="group" aria-label={f.label} className="space-y-2">
-          <b className="block text-sm text-muted-foreground">{f.label}</b>
-          <div className="flex flex-wrap gap-1.5">
-            {[{ value: "", label: "전체" } as PhoneFilter["options"][number], ...f.options].map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                aria-pressed={f.value === o.value}
-                onClick={() => f.onChange(o.value)}
-                className={cn("flex h-11 items-center gap-1 md:h-10 rounded-full border px-3.5 text-sm font-bold", f.value === o.value ? "border-ink bg-ink text-white" : "border-field bg-background hover:bg-muted", f.value !== o.value && o.count === 0 && "border-border text-muted-foreground")}
-              >
-                {f.value === o.value && <Check className="size-4" />}
-                {o.label}
-                {o.count !== undefined && <span className="tabular-nums opacity-80">{o.count}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      {filters.map((f) => <FilterGroup key={f.label} f={f} />)}
       <div className="flex gap-2 pt-1">
         <Button variant="outline" size="lg" className="w-28" disabled={filters.every((f) => !f.value)} onClick={() => filters.forEach((f) => f.onChange(""))}>처음으로</Button>
         <Button size="lg" className="flex-1" onClick={onClose}>{shown}건 보기</Button>

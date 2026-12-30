@@ -39,10 +39,11 @@ import {
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
-import { FilterButton, FilterPicked, NewFab, PhoneListHead, type PhoneFilter } from "@/components/phoneList";
+import { FilterButton, FilterPicked, NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
+import { pickFilters } from "@/lib/pickFilter";
 import { useStore } from "@/store";
 import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
@@ -152,31 +153,16 @@ export function JobAssessmentsPage({
 
   const query = q.trim().toLowerCase();
   const levelOf = (v: JobAssessment) => (v.jraI === null || v.jraF === null || v.jraP === null ? "none" : jraGrade(jraScore(v))[0]);
-  /** 조건마다 그 문서가 어느 버튼에 드는가 */
-  const tests = {
-    sign: { value: fSign, of: (v: JobAssessment) => (jobFullySigned(v) ? "done" : "todo") },
-    bp: { value: fBp, of: (v: JobAssessment) => (bpLinked.has(v.id) ? "on" : "off") },
-    level: { value: fLevel, of: levelOf },
-    team: { value: fTeam, of: (v: JobAssessment) => v.team },
-    year: { value: fYear, of: (v: JobAssessment) => (v.date || "").slice(0, 4) },
-  };
-  type Test = keyof typeof tests;
   const found = jobAssessments.filter((v) => !query || [v.mainCategory, v.subCategory, v.detailCategory, v.content, v.evaluator].some((t) => (t || "").toLowerCase().includes(query)));
-  const passes = (v: JobAssessment, except?: Test) => (Object.keys(tests) as Test[]).every((k) => k === except || !tests[k].value || tests[k].of(v) === tests[k].value);
-  const byDate = found.filter((v) => passes(v)).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  /** 버튼의 건수 — 다른 조건은 그대로 두고 이 버튼을 눌렀을 때 나올 문서 수 */
-  const group = (label: string, key: Test, onChange: (v: string) => void, options: { value: string; label: string; name?: string }[]): PhoneFilter => {
-    const rest = found.filter((v) => passes(v, key));
-    return { label, value: tests[key].value, onChange, options: options.map((o) => ({ ...o, count: rest.filter((v) => tests[key].of(v) === o.value).length })) };
-  };
-  const filters: PhoneFilter[] = [
-    group("서명", "sign", setFSign, [{ value: "todo", label: "미서명" }, { value: "done", label: "완료", name: "서명 완료" }]),
+  const { items: picked, filters } = pickFilters(found, [
+    { label: "서명", value: fSign, onChange: setFSign, of: (v) => (jobFullySigned(v) ? "done" : "todo"), options: [{ value: "todo", label: "미서명" }, { value: "done", label: "완료", name: "서명 완료" }] },
     // 연결 목록을 받지 못했을 때 모두 '미등록'으로 보이지 않게 한다
-    ...(bpLinked.size ? [group("BP 등록", "bp", setFBp, [{ value: "on", label: "등록", name: "BP 등록" }, { value: "off", label: "미등록", name: "BP 미등록" }])] : []),
-    group("위험등급", "level", setFLevel, [{ value: "A", label: "고위험" }, { value: "B", label: "중위험" }, { value: "C", label: "저위험" }, ...(jobAssessments.some((v) => levelOf(v) === "none") ? [{ value: "none", label: "미입력", name: "등급 미입력" }] : [])]),
-    group("팀", "team", setFTeam, JOB_TEAMS.map((t) => ({ value: t, label: t }))),
-    group("연도", "year", setFYear, years.map((y) => ({ value: y, label: `${y}년` }))),
-  ];
+    ...(bpLinked.size ? [{ label: "BP 등록", value: fBp, onChange: setFBp, of: (v: JobAssessment) => (bpLinked.has(v.id) ? "on" : "off"), options: [{ value: "on", label: "등록", name: "BP 등록" }, { value: "off", label: "미등록", name: "BP 미등록" }] }] : []),
+    { label: "위험등급", value: fLevel, onChange: setFLevel, of: levelOf, options: [{ value: "A", label: "고위험" }, { value: "B", label: "중위험" }, { value: "C", label: "저위험" }, ...(jobAssessments.some((v) => levelOf(v) === "none") ? [{ value: "none", label: "미입력", name: "등급 미입력" }] : [])] },
+    { label: "팀", value: fTeam, onChange: setFTeam, of: (v) => v.team, options: JOB_TEAMS.map((t) => ({ value: t, label: t })) },
+    { label: "연도", value: fYear, onChange: setFYear, of: (v) => (v.date || "").slice(0, 4), options: years.map((y) => ({ value: y, label: `${y}년` })) },
+  ]);
+  const byDate = picked.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   /** 서명이 남은 문서를 위로 */
   const sorted = unsignedFirst(byDate, jobFullySigned);
   const doneCount = sorted.filter(jobFullySigned).length;

@@ -18,7 +18,6 @@ import {
   DialogTitle,
   EmptyState,
   Input,
-  Select,
   Table,
   TBody,
   TD,
@@ -32,11 +31,12 @@ import { TbmPreview } from "@/pages/TbmPreview";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { signedTbmParticipants, tbmFullySigned, tbmSignTally, tbmWorkLine, type Tbm } from "@/lib/routine";
 import { cn, formatDateWithDow } from "@/lib/utils";
-import { NewFab, PhoneListHead } from "@/components/phoneList";
+import { FilterButton, FilterPicked, NewFab, PhoneListHead } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
+import { pickFilters } from "@/lib/pickFilter";
 import { useStore } from "@/store";
 import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
 
@@ -44,17 +44,21 @@ import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsi
 const tbmUnsigned = (v: Tbm) => unsignedPeople([{ name: v.leaderName, sign: v.leaderSign }, ...v.participants]);
 
 export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
-  const { routines, loading, identity, canRoutine, createTbm, saveRoutine, removeRoutine } = useStore();
+  const { routines, jobAssessments, settings, loading, identity, canRoutine, createTbm, saveRoutine, removeRoutine } = useStore();
   const isAdmin = identity.role === "admin";
   const [draft, setDraft] = React.useState<Tbm | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<Tbm | null>(null);
   const [q, setQ] = React.useState("");
   const [fTeam, setFTeam] = React.useState("");
   const [fYear, setFYear] = React.useState("");
+  /** 골라 보기(2026-12-30, 시안 1안) — 서명 · 작업평가 연결 · 위험요인 */
+  const [fSign, setFSign] = React.useState("");
+  const [fJob, setFJob] = React.useState("");
+  const [fRisk, setFRisk] = React.useState("");
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
-  const fold = useSignFold("tbm", q);
+  const fold = useSignFold("tbm", q || fSign || fJob || fRisk || fTeam || fYear);
   const keepView = useKeepView();
 
   const tbms = React.useMemo(() => routines.filter((v) => v.kind === "tbm"), [routines]);
@@ -101,16 +105,21 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   }
 
   const query = q.trim().toLowerCase();
-  const byDate = [...tbms]
-    .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))
-    .filter((v) => {
-      if (fYear && !(v.date || "").startsWith(fYear)) return false;
-      if (fTeam && v.team !== fTeam) return false;
-      if (!query) return true;
-      return [v.location, v.otherLocation, tbmWorkLine(v), v.leaderName].some((t) =>
-        (t || "").toLowerCase().includes(query),
-      );
-    });
+  const found = tbms.filter((v) => !query || [v.location, v.otherLocation, tbmWorkLine(v), v.leaderName].some((t) => (t || "").toLowerCase().includes(query)));
+  const jobIds = new Set(jobAssessments.map((v) => v.id));
+  /** 실제로 쓰인 위험요인만, 많이 나온 것부터 */
+  const riskCount = (key: string) => tbms.filter((v) => v.risks.includes(key)).length;
+  const risks = [...new Set(tbms.flatMap((v) => v.risks))]
+    .sort((a, b) => riskCount(b) - riskCount(a))
+    .map((key) => { const name = settings.tbmRisks.find((r) => r.key === key)?.label ?? key; return { value: key, label: name.split("/")[0], name }; });
+  const { items: picked, filters } = pickFilters(found, [
+    { label: "서명", value: fSign, onChange: setFSign, of: (v) => (tbmFullySigned(v) ? "done" : "todo"), options: [{ value: "todo", label: "미서명" }, { value: "done", label: "완료", name: "서명 완료" }] },
+    { label: "작업평가 연결", value: fJob, onChange: setFJob, of: (v) => (v.jobAssessmentId && jobIds.has(v.jobAssessmentId) ? "on" : "off"), options: [{ value: "on", label: "연결됨", name: "작업평가 연결됨" }, { value: "off", label: "연결 안 됨", name: "작업평가 연결 안 됨" }] },
+    ...(risks.length ? [{ label: "위험요인", value: fRisk, onChange: setFRisk, of: (v: Tbm) => v.risks, options: risks, first: 5 }] : []),
+    { label: "팀", value: fTeam, onChange: setFTeam, of: (v) => v.team, options: JOB_TEAMS.map((t) => ({ value: t, label: t })) },
+    { label: "연도", value: fYear, onChange: setFYear, of: (v) => (v.date || "").slice(0, 4), options: years.map((y) => ({ value: y, label: `${y}년` })) },
+  ]);
+  const byDate = picked.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
   /** 서명이 남은 문서를 위로 */
   const sorted = unsignedFirst(byDate, tbmFullySigned);
   const doneCount = sorted.filter(tbmFullySigned).length;
@@ -171,10 +180,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
           })}
           selected={view?.id ?? null}
           onSelect={onOpen}
-          filters={[
-            { label: "팀", value: fTeam, onChange: setFTeam, all: "팀 전체", options: JOB_TEAMS.map((t) => ({ value: t, label: `${t} ${tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}` })) },
-            { label: "연도", value: fYear, onChange: setFYear, all: "연도 전체", options: years.map((y) => ({ value: y, label: `${y}년` })) },
-          ]}
+          pick={filters}
           query={q}
           onQuery={setQ}
           placeholder="TBM 찾기"
@@ -210,43 +216,18 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
       <TabActions>
           {newButton}
       </TabActions>
-      <PhoneListHead query={q} onQuery={setQ} placeholder="장소·작업내용·리더 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
+      <PhoneListHead query={q} onQuery={setQ} placeholder="장소·작업내용·리더 검색" shown={sorted.length} filters={filters} />
 
       {tbms.length > 0 && (
         <div className="hidden flex-wrap items-center gap-2 md:flex">
-          <div className="no-scrollbar flex gap-1.5 max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 [&>button]:shrink-0">
-            {JOB_TEAMS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setFTeam((cur) => (cur === t ? "" : t))}
-                className={cn(
-                  "h-11 rounded-full border px-3.5 text-sm font-bold transition-colors md:h-10",
-                  fTeam === t
-                    ? "border-ink bg-ink text-white"
-                    : "border-field bg-background hover:bg-muted",
-                )}
-              >
-                {t} <span className="tabular-nums opacity-70">{tbms.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}</span>
-              </button>
-            ))}
-          </div>
-          {years.length > 0 && (
-            <Select  value={fYear} onChange={(e) => setFYear(e.target.value)}>
-              <option value="">연도 전체</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}년
-                </option>
-              ))}
-            </Select>
-          )}
+          <FilterButton filters={filters} shown={sorted.length} />
           <Input
             type="search" className="min-w-40 flex-1 md:max-w-sm"
             placeholder="장소·작업내용·리더 검색…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <FilterPicked filters={filters} shown={sorted.length} className="w-full" />
         </div>
       )}
 
