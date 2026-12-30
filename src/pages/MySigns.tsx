@@ -9,7 +9,7 @@ import { PageHead } from "@/components/pageHead";
 import { SignatureCanvas, isPcSign, signatureDataUrl } from "@/components/signature";
 import { findMySigns, slotText, type MySign } from "@/lib/mySigns";
 import { useStore } from "@/store";
-import { BulkSignDialog, useIsApprover } from "@/components/bulkSign";
+import { BulkSignDialog } from "@/components/bulkSign";
 import { useMySign } from "@/lib/mySign";
 
 export function useMySigns(): MySign[] {
@@ -32,7 +32,6 @@ export function MySignsPage({ onOpen }: { onOpen: (x: MySign) => void }) {
   const { loading, identity } = useStore();
   const items = useMySigns();
   const [cur, setCur] = React.useState<string | null>(null);
-  const approver = useIsApprover();
   const [bulk, setBulk] = React.useState(false);
   const x = items.find((v) => v.id === cur);
   return (
@@ -50,7 +49,7 @@ export function MySignsPage({ onOpen }: { onOpen: (x: MySign) => void }) {
         <>
           <div className="flex min-h-11 items-center justify-between gap-3">
             <p className="text-[15px] text-muted-foreground">서명할 문서 <b className="text-lg text-foreground">{items.length}건</b></p>
-            {approver && items.length > 1 && <Button size="lg" onClick={() => setBulk(true)}>일괄 서명</Button>}
+            {items.length > 1 && <Button size="lg" onClick={() => setBulk(true)}>일괄 서명</Button>}
           </div>
           <div className="grid gap-3 md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
             {items.map((v) => (

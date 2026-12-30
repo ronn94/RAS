@@ -38,7 +38,7 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
-import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
 
 /** 서명이 남은 사람 수 — 리더·참석자 */
 const tbmUnsigned = (v: Tbm) => unsignedPeople([{ name: v.leaderName, sign: v.leaderSign }, ...v.participants]);
@@ -54,6 +54,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const fold = useSignFold("tbm", q);
   const keepView = useKeepView();
 
   const tbms = React.useMemo(() => routines.filter((v) => v.kind === "tbm"), [routines]);
@@ -158,6 +159,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
       <>
         <TabActions>{newButton}</TabActions>
         <SplitDocs
+          fold={fold}
           items={sorted.map((v) => {
             return {
               id: v.id,
@@ -262,7 +264,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = tbmFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={tbmUnsigned(v)} />, title: tbmWorkLine(v) || "(작업내용 없음)", sub: [v.team, v.location === "기타" ? v.otherLocation || "기타" : v.location, v.leaderName].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = tbmFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={tbmUnsigned(v)} />, title: tbmWorkLine(v) || "(작업내용 없음)", sub: [v.team, v.location === "기타" ? v.otherLocation || "기타" : v.location, v.leaderName].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -286,8 +288,8 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                     const done = tbmFullySigned(v);
                     return (
                       <React.Fragment key={v.id}>
-                      {(i === 0 || tbmFullySigned(sorted[i - 1]) !== tbmFullySigned(v)) && <SignGroupRow done={tbmFullySigned(v)} count={groupCount(tbmFullySigned(v))} span={9} />}
-                      <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      {(i === 0 || tbmFullySigned(sorted[i - 1]) !== tbmFullySigned(v)) && <SignGroupRow done={tbmFullySigned(v)} count={groupCount(tbmFullySigned(v))} span={9} fold={fold} />}
+                      {fold.isOpen(tbmFullySigned(v)) && <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">{v.time || "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>
@@ -367,7 +369,7 @@ export function TbmsPage({ openId, onOpen }: { openId: string | null; onOpen: (i
                             <Trash2 className="size-3.5" />
                           </Button>
                         </TD>
-                      </TR>
+                      </TR>}
                       </React.Fragment>
                     );
                   })}

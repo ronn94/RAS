@@ -4,6 +4,7 @@
  *  group이 있으면 같은 묶음(예: 2026년 12월)끼리 머리글을 단다. PC(md 이상)에서는 숨는다 — 표는 그대로.
  */
 import * as React from "react";
+import { FoldHead } from "@/components/signGroup";
 import { cn } from "@/lib/utils";
 
 export type MobileItem = {
@@ -17,6 +18,9 @@ export type MobileItem = {
   group?: string;
   /** 묶음 머리글 색 */
   groupClass?: string;
+  /** 묶음을 접고 펼칠 수 있을 때 — 지금 펼쳐져 있는가와 누를 때 할 일 */
+  groupOpen?: boolean;
+  onGroup?: () => void;
   /** 묶음 안의 작은 머리글(달) — 한 묶음이 여러 달에 걸칠 때만 나온다 */
   month?: string;
   /** 제목 오른쪽 표시(서명 배지) */
@@ -61,10 +65,11 @@ export function MobileList({ items, empty }: { items: MobileItem[]; empty?: Reac
   for (const it of items) if (it.group && it.month) months.set(it.group, (months.get(it.group) ?? new Set()).add(it.month));
   for (const it of items) {
     if (it.group && it.group !== last) {
-      out.push(<div key={`g-${it.group}`} className={cn("px-1 pt-3 text-sm font-bold first:pt-0", it.groupClass ?? "text-muted-foreground")}>{it.group}</div>);
+      out.push(it.onGroup ? <FoldHead key={`g-${it.group}`} label={it.group} open={it.groupOpen !== false} onToggle={it.onGroup} className={cn("min-h-11 rounded-xl px-1 text-sm", it.groupClass ?? "text-muted-foreground")} /> : <div key={`g-${it.group}`} className={cn("px-1 pt-3 text-sm font-bold first:pt-0", it.groupClass ?? "text-muted-foreground")}>{it.group}</div>);
       last = it.group;
       lastMonth = undefined;
     }
+    if (it.groupOpen === false) continue;
     if (it.group && it.month && it.month !== lastMonth && months.get(it.group)!.size > 1) {
       out.push(<div key={`m-${it.group}-${it.month}`} className="px-1 pt-1 text-xs text-muted-foreground">{it.month}</div>);
       lastMonth = it.month;

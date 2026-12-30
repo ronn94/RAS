@@ -1,5 +1,5 @@
 /**
- * 일괄 서명(2026-12-30) — 설정의 직원 명단에서 '승인자'로 지정된 사람만 내 서명함에서 쓴다.
+ * 일괄 서명(2026-12-30) — 내 서명함에서 누구나 쓴다(처음에는 승인자만 쓰던 것을 모든 직원으로 넓혔다).
  * 고른 문서마다 내 이름 칸에만 서명한다. 한 건이 실패해도 나머지는 이어서 하고, 실패한 문서와 까닭을 알려 준다.
  */
 import * as React from "react";
@@ -11,13 +11,7 @@ import { useMySign } from "@/lib/mySign";
 import type { JobAssessment } from "@/lib/jobAssessment";
 import type { RoutineDoc } from "@/lib/routine";
 import type { Training } from "@/lib/types";
-import { nameKey } from "@/lib/signRule";
 import { useStore } from "@/store";
-
-export function useIsApprover(): boolean {
-  const { identity, settings } = useStore();
-  return !!identity.name && settings.roles.approvers.some((n) => nameKey(n) === nameKey(identity.name));
-}
 
 /** 한 번에 처리하는 문서 수 — 서로 다른 문서라 부딪히지 않는다 */
 const LANES = 4;

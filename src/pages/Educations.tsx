@@ -43,7 +43,7 @@ import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
-import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
 
 export function EducationsPage({ openId, onOpen }: { openId: string | null; onOpen: (id: string | null) => void }) {
   const { routines, loading, identity, canRoutine, canEducationWrite, createEducation, saveRoutine, removeRoutine } =
@@ -56,6 +56,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
   /** 행을 누르면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const fold = useSignFold("edu", q);
   const keepView = useKeepView();
 
   const educations = React.useMemo(() => routines.filter(isEducation), [routines]);
@@ -159,6 +160,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
       <>
         <TabActions>{newButton}</TabActions>
         <SplitDocs
+          fold={fold}
           items={sorted.map((v) => {
             return {
               id: v.id,
@@ -246,7 +248,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = educationFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={unsignedPeople(v.attendees)} />, title: v.title || "(제목 없음)", sub: [v.instructorName, v.place].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = educationFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={unsignedPeople(v.attendees)} />, title: v.title || "(제목 없음)", sub: [v.instructorName, v.place].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -270,8 +272,8 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                     const minutes = educationMinutes(v);
                     return (
                       <React.Fragment key={v.id}>
-                      {(i === 0 || educationFullySigned(sorted[i - 1]) !== educationFullySigned(v)) && <SignGroupRow done={educationFullySigned(v)} count={groupCount(educationFullySigned(v))} span={8} />}
-                      <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      {(i === 0 || educationFullySigned(sorted[i - 1]) !== educationFullySigned(v)) && <SignGroupRow done={educationFullySigned(v)} count={groupCount(educationFullySigned(v))} span={8} fold={fold} />}
+                      {fold.isOpen(educationFullySigned(v)) && <TR className={cn("cursor-pointer", !done && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="tabular-nums text-muted-foreground">
                           {v.startTime}~{v.endTime}
@@ -351,7 +353,7 @@ export function EducationsPage({ openId, onOpen }: { openId: string | null; onOp
                             <Trash2 className="size-3.5" />
                           </Button>
                         </TD>
-                      </TR>
+                      </TR>}
                       </React.Fragment>
                     );
                   })}

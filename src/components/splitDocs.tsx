@@ -7,7 +7,7 @@ import { Ellipsis, Lock, LockOpen, Maximize, Pencil, Printer, Search, Trash2 } f
 import { Button, Select } from "@/components/ui";
 import { Popup } from "@/components/shell";
 import { cn } from "@/lib/utils";
-import { SIGN_TODO, SignBadge, signGroupLabel } from "@/components/signGroup";
+import { FoldHead, SIGN_TODO, SignBadge, signGroupLabel, type SignFold } from "@/components/signGroup";
 import { printDoc } from "@/lib/printDoc";
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -21,8 +21,10 @@ export type SplitItem = { id: string; title: string; sub: string; chip?: { label
 export type SplitMenu = { locked: boolean; canLock: boolean; onLock: () => void; canDelete: boolean; onDelete: () => void };
 type Filter = { label: string; value: string; onChange: (v: string) => void; all: string; options: { value: string; label: string }[] };
 
-export function SplitDocs({ items, selected, onSelect, filters, query, onQuery, placeholder, empty, children }: {
+export function SplitDocs({ items, fold, selected, onSelect, filters, query, onQuery, placeholder, empty, children }: {
   items: SplitItem[];
+  /** 서명 필요 · 서명 완료 접기 */
+  fold: SignFold;
   selected: string | null;
   onSelect: (id: string) => void;
   filters: Filter[];
@@ -44,12 +46,13 @@ export function SplitDocs({ items, selected, onSelect, filters, query, onQuery, 
   }, [selected]);
   const onKey = (e: React.KeyboardEvent) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-    const next = step && items[items.findIndex((x) => x.id === selected) + step];
+    const shown = items.filter((x) => fold.isOpen(x.done)); // 접힌 묶음은 건너뛴다
+    const next = step && shown[shown.findIndex((x) => x.id === selected) + step];
     if (!step) return;
     e.preventDefault();
     if (!next) return;
     onSelect(next.id);
-    list.current?.querySelectorAll<HTMLButtonElement>("button")[items.indexOf(next)]?.focus({ preventScroll: true });
+    list.current?.querySelectorAll<HTMLButtonElement>("button[data-doc]")[shown.indexOf(next)]?.focus({ preventScroll: true });
   };
   return (
     <div className="split-docs">
@@ -71,10 +74,12 @@ export function SplitDocs({ items, selected, onSelect, filters, query, onQuery, 
             {items.map((x, i) => {
               const on = x.id === selected;
               const head = i === 0 || items[i - 1].done !== x.done;
+              const open = fold.isOpen(x.done);
+              if (!open && !head) return null;
               return (
                 <li key={x.id}>
-                  {head && <p className={cn("border-b bg-muted px-[18px] py-2 text-[13px] leading-[18px] font-bold", x.done ? "text-muted-foreground" : SIGN_TODO)}>{signGroupLabel(x.done, items.filter((y) => y.done === x.done).length)}</p>}
-                  <button type="button" aria-current={on} onClick={() => onSelect(x.id)} className={cn("flex min-h-[67px] w-full items-center gap-3 py-2 pr-3.5 pl-[18px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset", on ? "bg-accent shadow-[inset_4px_0_0_#00a875]" : "hover:bg-muted")}>
+                  {head && <FoldHead label={signGroupLabel(x.done, items.filter((y) => y.done === x.done).length)} open={open} onToggle={() => fold.toggle(x.done)} className={cn("min-h-10 bg-muted px-[18px] text-[13px]", open && "border-b", x.done ? "text-muted-foreground" : SIGN_TODO)} />}
+                  {open && <button type="button" data-doc aria-current={on} onClick={() => onSelect(x.id)} className={cn("flex min-h-[67px] w-full items-center gap-3 py-2 pr-3.5 pl-[18px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset", on ? "bg-accent shadow-[inset_4px_0_0_#00a875]" : "hover:bg-muted")}>
                     <span className="min-w-0 flex-1">
                       <b className="line-clamp-3 text-[15px] leading-snug break-keep wrap-anywhere">{x.title}</b>
                       <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
@@ -84,7 +89,7 @@ export function SplitDocs({ items, selected, onSelect, filters, query, onQuery, 
                     </span>
                     {x.chip && <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold whitespace-nowrap", x.chip.className)}>{x.chip.label}</span>}
                     <SignBadge done={x.done} left={x.left} />
-                  </button>
+                  </button>}
                 </li>
               );
             })}

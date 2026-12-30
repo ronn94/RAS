@@ -45,7 +45,7 @@ import { TabActions } from "@/components/TabActions";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
 import { useStore } from "@/store";
-import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView } from "@/components/signGroup";
+import { SIGN_TODO, SignBadge, SignGroupRow, signGroupLabel, unsignedFirst, unsignedPeople, useKeepView, useSignFold } from "@/components/signGroup";
 import { MobileList, monthGroup, shortDate } from "@/components/mobileList";
 
 /** JRA 등급별 색 — 목록에서 위험한 작업이 먼저 눈에 띄어야 한다 */
@@ -106,6 +106,7 @@ export function JobAssessmentsPage({
   /** 행을 클릭하면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 — 서로 다른 상태다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
+  const fold = useSignFold("job", q);
   const keepView = useKeepView();
 
   if (draft) {
@@ -206,6 +207,7 @@ export function JobAssessmentsPage({
       <>
         <TabActions>{newButton}</TabActions>
         <SplitDocs
+          fold={fold}
           items={sorted.map((v) => {
             const grade = jraGrade(jraScore(v));
             const none = v.jraI === null || v.jraF === null || v.jraP === null;
@@ -315,7 +317,7 @@ export function JobAssessmentsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">
@@ -341,8 +343,8 @@ export function JobAssessmentsPage({
                     const signed = signedParticipants(v);
                     return (
                       <React.Fragment key={v.id}>
-                      {(i === 0 || jobFullySigned(sorted[i - 1]) !== jobFullySigned(v)) && <SignGroupRow done={jobFullySigned(v)} count={groupCount(jobFullySigned(v))} span={9} />}
-                      <TR className={cn("cursor-pointer", !jobFullySigned(v) && "unsigned-row")} onClick={() => onOpen(v.id)}>
+                      {(i === 0 || jobFullySigned(sorted[i - 1]) !== jobFullySigned(v)) && <SignGroupRow done={jobFullySigned(v)} count={groupCount(jobFullySigned(v))} span={9} fold={fold} />}
+                      {fold.isOpen(jobFullySigned(v)) && <TR className={cn("cursor-pointer", !jobFullySigned(v) && "unsigned-row")} onClick={() => onOpen(v.id)}>
                         <TD className="tabular-nums font-medium">{v.date ? formatDateWithDow(v.date) : "-"}</TD>
                         <TD className="text-muted-foreground">{v.team || "-"}</TD>
                         <TD className="text-center text-muted-foreground">
@@ -433,7 +435,7 @@ export function JobAssessmentsPage({
                             <Trash2 className="size-3.5" />
                           </Button>
                         </TD>
-                      </TR>
+                      </TR>}
                       </React.Fragment>
                     );
                   })}
