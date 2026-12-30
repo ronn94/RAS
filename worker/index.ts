@@ -106,6 +106,7 @@ app.get("/api/identity", async (c) => {
 app.post("/api/auth/extend", (c) => extendSession(c));
 app.get("/api/me/sign", (c) => mySign(c));
 app.put("/api/me/sign", (c) => mySign(c));
+app.post("/api/me/sign", (c) => mySign(c));
 app.put("/api/auth/staff", adminOnly, (c) => setStaffPassword(c));
 
 /**

@@ -22,6 +22,7 @@ import { BackupPage } from "@/pages/Backup";
 import { LoginPage } from "@/pages/Login";
 import { checkAuth, logout as apiLogout, type Identity } from "@/lib/auth";
 import { initMySign } from "@/lib/mySign";
+import { FirstSign } from "@/components/firstSign";
 import { useSession } from "@/components/sessionTimer";
 import { ReportPage } from "@/pages/Report";
 import { StoreProvider, useStore } from "@/store";
@@ -148,6 +149,9 @@ function Router({ identity }: { identity: Identity }) {
       {activeView === "certreviews" && <CertReviewsPage />}
       {isAdmin && activeView === "settings" && (ready.current ? <SettingsPage /> : <p className="p-6 text-center text-sm text-muted-foreground">불러오는 중…</p>)}
       {isAdmin && activeView === "backup" && <BackupPage />}
+
+      {/* QR·알림으로 바로 연 문서가 먼저다 — 문서를 닫고 나왔을 때 묻는다 */}
+      <FirstSign ready={!openId && !hint.create} />
 
       {(error || unauthorized) && (
         <div className="no-print fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-50 md:bottom-4 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-2xl bg-[#fbe3e3] px-4 py-2 text-sm text-[#a91f1f] shadow-lg ring-1 ring-destructive/20">

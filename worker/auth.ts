@@ -132,14 +132,20 @@ export async function mySign<Env extends { Bindings: AuthEnv }>(c: Context<Env>)
   const who = await readSession(c);
   const allowed = !!who?.name && (who.sub !== "guest" || !!who.v);
   const db = c.env.ras_db, id = `sign:${who?.name}`;
+  // 첫 로그인 서명 등록 창은 한 사람에게 한 번만 — 저장하거나 '나중에'를 누르면 이름으로 표시해 둔다(기기를 바꿔도 다시 묻지 않는다)
+  const askedId = `signask:${who?.name}`;
+  const asked = () => db.prepare("INSERT INTO settings (id, data, updated_at) VALUES (?1, '{}', ?2) ON CONFLICT(id) DO NOTHING").bind(askedId, Date.now()).run();
   if (c.req.method === "GET") {
     const row = allowed ? await db.prepare("SELECT data FROM settings WHERE id = ?1").bind(id).first<{ data: string }>() : null;
-    return c.json({ allowed, sign: row ? (JSON.parse(row.data) as { sign: string }).sign : "" }, 200, { "cache-control": "no-store" });
+    const ask = allowed && !row && !(await db.prepare("SELECT 1 FROM settings WHERE id = ?1").bind(askedId).first());
+    return c.json({ allowed, ask, sign: row ? (JSON.parse(row.data) as { sign: string }).sign : "" }, 200, { "cache-control": "no-store" });
   }
   if (!allowed) return c.json({ error: "직원 비밀번호로 로그인해야 서명을 저장할 수 있습니다." }, 403);
+  if (c.req.method === "POST") { await asked(); return c.json({ ok: true }); } // '나중에'
   const { sign } = await c.req.json<{ sign?: unknown }>().catch(() => ({ sign: undefined }));
   if (sign === "") {
     await db.prepare("DELETE FROM settings WHERE id = ?1").bind(id).run();
+    await asked();
     return c.json({ ok: true });
   }
   if (typeof sign !== "string" || sign.length > 400_000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sign)) return c.json({ error: "서명 이미지가 올바르지 않습니다." }, 422);
@@ -147,6 +153,7 @@ export async function mySign<Env extends { Bindings: AuthEnv }>(c: Context<Env>)
     .prepare("INSERT INTO settings (id, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = ?2, updated_at = ?3")
     .bind(id, JSON.stringify({ sign }), Date.now())
     .run();
+  await asked();
   return c.json({ ok: true });
 }
 
