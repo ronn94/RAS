@@ -137,7 +137,7 @@ function SideQr({ open }: { open: boolean }) {
         aria-label="휴대폰으로 접속"
         title={open ? undefined : "휴대폰으로 접속"}
         className={cn(
-          "my-1.5 flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] font-bold whitespace-nowrap text-accent-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9 [@media(min-height:940px)]:h-11",
+          "my-1.5 flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] font-bold whitespace-nowrap text-accent-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:900px)]:h-9 [@media(min-height:940px)]:h-11",
           open ? "px-3" : "justify-center",
           shown ? "bg-accent" : "bg-[#F0F5F4]",
         )}
@@ -176,7 +176,7 @@ function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary 
       aria-label={x.title}
       title={open ? undefined : x.title}
       className={cn(
-        "relative flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] whitespace-nowrap transition-colors outline-none [@media(min-height:940px)]:h-11 focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
+        "relative flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] whitespace-nowrap transition-colors outline-none [@media(min-height:940px)]:h-11 focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:900px)]:h-9",
         open ? "px-3" : "justify-center",
         view === x.key ? "bg-accent font-bold text-accent-foreground" : "font-medium hover:bg-muted",
       )}
@@ -195,14 +195,14 @@ function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary 
       )}
     >
       {/* 접기 버튼 — 상단바가 아니라 메뉴 맨 위(work-permit과 같은 짜임). 폭 43px이면 접든 펴든 아래 아이콘들과 세로로 맞는다 */}
-      <button type="button" onClick={onToggle} aria-label={open ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={open} className="grid h-10 w-[43px] shrink-0 place-content-center rounded-[10px] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 [@media(max-height:820px)]:h-9 [&_svg]:size-5">
+      <button type="button" onClick={onToggle} aria-label={open ? "메뉴 접기" : "메뉴 펼치기"} aria-expanded={open} className="grid h-10 w-[43px] shrink-0 place-content-center rounded-[10px] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 [@media(max-height:900px)]:h-9 [&_svg]:size-5">
         <Menu />
       </button>
       <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
         {groups.map((g, i) => (
           <React.Fragment key={g.label}>
-            {i > 0 && <hr className={cn("mx-2 shrink-0", open ? "mt-2 [@media(max-height:820px)]:mt-1" : "my-2")} />}
-            {open && <div className="px-3 pt-2.5 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:820px)]:pt-1.5">{g.label}</div>}
+            {i > 0 && <hr className={cn("mx-2 shrink-0", open ? "mt-2 [@media(max-height:900px)]:mt-1" : "my-2")} />}
+            {open && <div className="px-3 pt-2.5 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:900px)]:pt-1.5">{g.label}</div>}
             {g.items.map(item)}
           </React.Fragment>
         ))}
