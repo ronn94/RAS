@@ -6,6 +6,7 @@ import * as React from "react";
 import { Ellipsis, Lock, LockOpen, Maximize, Pencil, Printer, Search, Trash2 } from "lucide-react";
 import { Button, Select } from "@/components/ui";
 import { Popup } from "@/components/shell";
+import { FilterButton, FilterPicked, type PhoneFilter } from "@/components/phoneList";
 import { cn } from "@/lib/utils";
 import { FoldHead, SIGN_TODO, SignBadge, signGroupLabel, type SignFold } from "@/components/signGroup";
 import { printDoc } from "@/lib/printDoc";
@@ -21,13 +22,15 @@ export type SplitItem = { id: string; title: string; sub: string; chip?: { label
 export type SplitMenu = { locked: boolean; canLock: boolean; onLock: () => void; canDelete: boolean; onDelete: () => void };
 type Filter = { label: string; value: string; onChange: (v: string) => void; all: string; options: { value: string; label: string }[] };
 
-export function SplitDocs({ items, fold, selected, onSelect, filters, query, onQuery, placeholder, empty, children }: {
+export function SplitDocs({ items, fold, selected, onSelect, filters = [], pick, query, onQuery, placeholder, empty, children }: {
   items: SplitItem[];
   /** 서명 필요 · 서명 완료 접기 */
   fold: SignFold;
   selected: string | null;
   onSelect: (id: string) => void;
-  filters: Filter[];
+  filters?: Filter[];
+  /** 드롭다운 대신 '골라 보기' 창을 쓰는 목록 */
+  pick?: PhoneFilter[];
   query: string;
   onQuery: (v: string) => void;
   placeholder: string;
@@ -58,6 +61,7 @@ export function SplitDocs({ items, fold, selected, onSelect, filters, query, onQ
     <div className="split-docs">
       <section className="no-print flex min-h-0 flex-col gap-3" aria-label="문서 목록">
         <div className="flex shrink-0 gap-2">
+          {pick && <FilterButton filters={pick} shown={items.length} />}
           {filters.map((f) => (
             <Select key={f.label} aria-label={f.label} className="w-auto shrink-0 font-bold" value={f.value} onChange={(e) => f.onChange(e.target.value)}>
               <option value="">{f.all}</option>
@@ -69,6 +73,7 @@ export function SplitDocs({ items, fold, selected, onSelect, filters, query, onQ
             <input type="search" aria-label={placeholder} placeholder={placeholder} value={query} onChange={(e) => onQuery(e.target.value)} className="w-full min-w-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground" />
           </label>
         </div>
+        {pick && <FilterPicked filters={pick} shown={items.length} className="shrink-0" />}
         {items.length ? (
           <ul ref={list} onKeyDown={onKey} className="scroll-slim min-h-0 divide-y overflow-y-auto rounded-2xl border bg-card">
             {items.map((x, i) => {

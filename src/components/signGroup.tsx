@@ -33,7 +33,7 @@ export function SignBadge({ done, left }: { done: boolean; left: number }) {
 export type SignFold = { isOpen: (done: boolean) => boolean; toggle: (done: boolean) => void };
 /** 화면을 옮겨 다녀도 접어 둔 대로 둔다. 새로고침하면 처음 상태(서명 필요 펼침 · 서명 완료 접힘)로 돌아간다 */
 const folds = new Map<string, { todo: boolean; done: boolean }>();
-/** 묶음 접기·펼치기. 검색하는 동안에는 찾은 문서가 접힌 묶음에 숨지 않게 둘 다 펼쳐서 시작한다 */
+/** 묶음 접기·펼치기. 검색하거나 조건을 고른 동안에는 찾은 문서가 접힌 묶음에 숨지 않게 둘 다 펼쳐서 시작한다 */
 export function useSignFold(page: string, query: string): SignFold {
   const searching = !!query.trim();
   const key = searching ? `${page}:search` : page;

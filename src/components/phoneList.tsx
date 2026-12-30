@@ -13,7 +13,8 @@ export type PhoneKind = { key: string; label: string; count?: number };
 /** 평가 종류 — AssessmentTabs가 내려 주고 각 목록의 제목이 쓴다 */
 export const PhoneKindContext = React.createContext<{ items: PhoneKind[]; value: string; onChange: (key: string) => void }>({ items: [], value: "", onChange: () => undefined });
 
-export type PhoneFilter = { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number }[] };
+export type PhoneFilter = { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string; count?: number; /** 고른 조건 칩에 적을 이름 — 버튼 글자만으로 뜻이 모자랄 때 */ name?: string }[] };
+const nameOf = (f: PhoneFilter) => { const o = f.options.find((x) => x.value === f.value); return o?.name ?? o?.label ?? f.value; };
 
 const ICON = "relative grid size-11 shrink-0 place-content-center rounded-[10px] active:bg-muted [&_svg]:size-[22px]";
 
@@ -38,7 +39,6 @@ export function PhoneListHead({
   const [sheet, setSheet] = React.useState(false);
   const now = items.find((x) => x.key === value);
   const on = filters.filter((f) => f.value);
-  const nameOf = (f: PhoneFilter) => f.options.find((o) => o.value === f.value)?.label ?? f.value;
   const closeSearch = () => {
     onQuery("");
     setSearching(false);
@@ -112,19 +112,80 @@ export function PhoneListHead({
 
       {(on.length > 0 || query.trim()) && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          {on.map((f) => (
-            <button key={f.label} type="button" onClick={() => f.onChange("")} aria-label={`${nameOf(f)} 조건 지우기`} className="flex h-10 items-center gap-1 rounded-full bg-ink pr-2.5 pl-3.5 text-sm font-bold text-white">
-              {nameOf(f)}
-              <X className="size-4" />
-            </button>
-          ))}
-          <span className="px-1 text-sm text-muted-foreground tabular-nums">{shown}건 보는 중</span>
+          <FilterChips filters={on} shown={shown} />
         </div>
       )}
 
       {sheet && <FilterSheet filters={filters} shown={shown} onClose={() => setSheet(false)} />}
     </div>
   );
+}
+
+/** 고른 조건 — 누르면 그 조건만 지운다 */
+function FilterChips({ filters, shown }: { filters: PhoneFilter[]; shown: number }) {
+  return (
+    <>
+      {filters.map((f) => (
+        <button key={f.label} type="button" onClick={() => f.onChange("")} aria-label={`${nameOf(f)} 조건 지우기`} className="flex h-10 items-center gap-1 rounded-full bg-ink pr-2.5 pl-3.5 text-sm font-bold text-white">
+          {nameOf(f)}
+          <X className="size-4" />
+        </button>
+      ))}
+      <span className="px-1 text-sm text-muted-foreground tabular-nums">{shown}건 보는 중</span>
+    </>
+  );
+}
+
+/** 조건 버튼과 아래 두 단추 — 휴대폰 창과 PC·태블릿 창이 함께 쓴다 */
+function FilterBody({ filters, shown, onClose }: { filters: PhoneFilter[]; shown: number; onClose: () => void }) {
+  return (
+    <>
+      {filters.map((f) => (
+        <div key={f.label} role="group" aria-label={f.label} className="space-y-2">
+          <b className="block text-sm text-muted-foreground">{f.label}</b>
+          <div className="flex flex-wrap gap-1.5">
+            {[{ value: "", label: "전체" } as PhoneFilter["options"][number], ...f.options].map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={f.value === o.value}
+                onClick={() => f.onChange(o.value)}
+                className={cn("flex h-11 items-center gap-1 md:h-10 rounded-full border px-3.5 text-sm font-bold", f.value === o.value ? "border-ink bg-ink text-white" : "border-field bg-background hover:bg-muted", f.value !== o.value && o.count === 0 && "border-border text-muted-foreground")}
+              >
+                {f.value === o.value && <Check className="size-4" />}
+                {o.label}
+                {o.count !== undefined && <span className="tabular-nums opacity-80">{o.count}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div className="flex gap-2 pt-1">
+        <Button variant="outline" size="lg" className="w-28" disabled={filters.every((f) => !f.value)} onClick={() => filters.forEach((f) => f.onChange(""))}>처음으로</Button>
+        <Button size="lg" className="flex-1" onClick={onClose}>{shown}건 보기</Button>
+      </div>
+    </>
+  );
+}
+
+/** PC·태블릿의 '골라 보기' 단추(2026-12-30, 시안 1안) — 드롭다운을 늘어놓지 않고 휴대폰과 같은 창을 연다 */
+export function FilterButton({ filters, shown }: { filters: PhoneFilter[]; shown: number }) {
+  const on = filters.some((f) => f.value);
+  return (
+    <Popup
+      label="골라 보기"
+      className="right-auto left-0 max-h-[calc(100dvh-210px)] w-[420px] overflow-y-auto p-0"
+      triggerClassName={cn("relative flex h-10 items-center gap-1.5 rounded-xl border bg-background px-3 text-sm font-bold whitespace-nowrap hover:bg-muted", on ? "border-ink" : "border-field")}
+      trigger={<><ListFilter className="size-[18px]" />골라 보기{on && <span aria-hidden className="absolute -top-1 -right-1 size-3 rounded-full bg-[#00a875] ring-2 ring-page" />}</>}
+    >
+      {(close) => <div role="group" aria-label="골라 보기 조건" className="space-y-3.5 p-4"><FilterBody filters={filters} shown={shown} onClose={close} /></div>}
+    </Popup>
+  );
+}
+/** 고른 조건이 있을 때만 단추 아래에 보인다 */
+export function FilterPicked({ filters, shown, className }: { filters: PhoneFilter[]; shown: number; className?: string }) {
+  const on = filters.filter((f) => f.value);
+  return on.length ? <div className={cn("flex flex-wrap items-center gap-1.5", className)}><FilterChips filters={on} shown={shown} /></div> : null;
 }
 
 function FilterSheet({ filters, shown, onClose }: { filters: PhoneFilter[]; shown: number; onClose: () => void }) {
@@ -140,30 +201,7 @@ function FilterSheet({ filters, shown, onClose }: { filters: PhoneFilter[]; show
           <b className="flex-1 text-lg font-extrabold">골라 보기</b>
           <button type="button" className={cn(ICON, "-mr-2.5")} onClick={onClose} aria-label="닫기"><X /></button>
         </div>
-        {filters.map((f) => (
-          <div key={f.label} role="group" aria-label={f.label} className="space-y-2">
-            <b className="block text-sm text-muted-foreground">{f.label}</b>
-            <div className="flex flex-wrap gap-1.5">
-              {[{ value: "", label: "전체" } as PhoneFilter["options"][number], ...f.options].map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={f.value === o.value}
-                  onClick={() => f.onChange(o.value)}
-                  className={cn("flex h-11 items-center gap-1 rounded-full border px-3.5 text-sm font-bold", f.value === o.value ? "border-ink bg-ink text-white" : "border-field bg-background")}
-                >
-                  {f.value === o.value && <Check className="size-4" />}
-                  {o.label}
-                  {o.count !== undefined && <span className="tabular-nums opacity-80">{o.count}</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="flex gap-2 pt-1">
-          <Button variant="outline" size="lg" className="w-28" disabled={filters.every((f) => !f.value)} onClick={() => filters.forEach((f) => f.onChange(""))}>처음으로</Button>
-          <Button size="lg" className="flex-1" onClick={onClose}>{shown}건 보기</Button>
-        </div>
+        <FilterBody filters={filters} shown={shown} onClose={onClose} />
       </div>
     </div>
   );

@@ -19,7 +19,6 @@ import {
   DialogTitle,
   EmptyState,
   Input,
-  Select,
   Table,
   TBody,
   TD,
@@ -40,7 +39,7 @@ import {
   type JobAssessment,
 } from "@/lib/jobAssessment";
 import { cn, formatDateWithDow } from "@/lib/utils";
-import { NewFab, PhoneListHead } from "@/components/phoneList";
+import { FilterButton, FilterPicked, NewFab, PhoneListHead, type PhoneFilter } from "@/components/phoneList";
 import { TabActions } from "@/components/TabActions";
 import { SplitDocs, shortDay } from "@/components/splitDocs";
 import { useSplit } from "@/components/pageHead";
@@ -98,6 +97,10 @@ export function JobAssessmentsPage({
     b.localeCompare(a),
   );
   const [fYear, setFYear] = React.useState("");
+  /** 골라 보기(2026-12-30, 시안 1안) — 서명 · BP 등록 · 위험등급 */
+  const [fSign, setFSign] = React.useState("");
+  const [fBp, setFBp] = React.useState("");
+  const [fLevel, setFLevel] = React.useState("");
   /* BP 안전포털에 연결된 작업평가(2026-11-29) — 상태 열에 'BP' 칩 */
   const [bpLinked, setBpLinked] = React.useState<Set<string>>(new Set());
   React.useEffect(() => {
@@ -106,7 +109,7 @@ export function JobAssessmentsPage({
   /** 행을 클릭하면(openId) 완성본을, '수정'을 누르면(editId) 작성화면을 연다 — 서로 다른 상태다 */
   const [editId, setEditId] = React.useState<string | null>(null);
   const split = useSplit();
-  const fold = useSignFold("job", q);
+  const fold = useSignFold("job", q || fSign || fBp || fLevel || fTeam || fYear);
   const keepView = useKeepView();
 
   if (draft) {
@@ -148,16 +151,32 @@ export function JobAssessmentsPage({
   }
 
   const query = q.trim().toLowerCase();
-  const byDate = [...jobAssessments]
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-    .filter((v) => {
-      if (fYear && !(v.date || "").startsWith(fYear)) return false;
-      if (fTeam && v.team !== fTeam) return false;
-      if (!query) return true;
-      return [v.mainCategory, v.subCategory, v.detailCategory, v.content, v.evaluator].some((t) =>
-        (t || "").toLowerCase().includes(query),
-      );
-    });
+  const levelOf = (v: JobAssessment) => (v.jraI === null || v.jraF === null || v.jraP === null ? "none" : jraGrade(jraScore(v))[0]);
+  /** 조건마다 그 문서가 어느 버튼에 드는가 */
+  const tests = {
+    sign: { value: fSign, of: (v: JobAssessment) => (jobFullySigned(v) ? "done" : "todo") },
+    bp: { value: fBp, of: (v: JobAssessment) => (bpLinked.has(v.id) ? "on" : "off") },
+    level: { value: fLevel, of: levelOf },
+    team: { value: fTeam, of: (v: JobAssessment) => v.team },
+    year: { value: fYear, of: (v: JobAssessment) => (v.date || "").slice(0, 4) },
+  };
+  type Test = keyof typeof tests;
+  const found = jobAssessments.filter((v) => !query || [v.mainCategory, v.subCategory, v.detailCategory, v.content, v.evaluator].some((t) => (t || "").toLowerCase().includes(query)));
+  const passes = (v: JobAssessment, except?: Test) => (Object.keys(tests) as Test[]).every((k) => k === except || !tests[k].value || tests[k].of(v) === tests[k].value);
+  const byDate = found.filter((v) => passes(v)).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  /** 버튼의 건수 — 다른 조건은 그대로 두고 이 버튼을 눌렀을 때 나올 문서 수 */
+  const group = (label: string, key: Test, onChange: (v: string) => void, options: { value: string; label: string; name?: string }[]): PhoneFilter => {
+    const rest = found.filter((v) => passes(v, key));
+    return { label, value: tests[key].value, onChange, options: options.map((o) => ({ ...o, count: rest.filter((v) => tests[key].of(v) === o.value).length })) };
+  };
+  const filters: PhoneFilter[] = [
+    group("서명", "sign", setFSign, [{ value: "todo", label: "미서명" }, { value: "done", label: "완료", name: "서명 완료" }]),
+    // 연결 목록을 받지 못했을 때 모두 '미등록'으로 보이지 않게 한다
+    ...(bpLinked.size ? [group("BP 등록", "bp", setFBp, [{ value: "on", label: "등록", name: "BP 등록" }, { value: "off", label: "미등록", name: "BP 미등록" }])] : []),
+    group("위험등급", "level", setFLevel, [{ value: "A", label: "고위험" }, { value: "B", label: "중위험" }, { value: "C", label: "저위험" }, ...(jobAssessments.some((v) => levelOf(v) === "none") ? [{ value: "none", label: "미입력", name: "등급 미입력" }] : [])]),
+    group("팀", "team", setFTeam, JOB_TEAMS.map((t) => ({ value: t, label: t }))),
+    group("연도", "year", setFYear, years.map((y) => ({ value: y, label: `${y}년` }))),
+  ];
   /** 서명이 남은 문서를 위로 */
   const sorted = unsignedFirst(byDate, jobFullySigned);
   const doneCount = sorted.filter(jobFullySigned).length;
@@ -223,10 +242,7 @@ export function JobAssessmentsPage({
           })}
           selected={view?.id ?? null}
           onSelect={onOpen}
-          filters={[
-            { label: "팀", value: fTeam, onChange: setFTeam, all: "팀 전체", options: JOB_TEAMS.map((t) => ({ value: t, label: `${t} ${jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}` })) },
-            { label: "연도", value: fYear, onChange: setFYear, all: "연도 전체", options: years.map((y) => ({ value: y, label: `${y}년` })) },
-          ]}
+          pick={filters}
           query={q}
           onQuery={setQ}
           placeholder="작업 찾기"
@@ -262,44 +278,18 @@ export function JobAssessmentsPage({
       <TabActions>
           {newButton}
       </TabActions>
-      <PhoneListHead query={q} onQuery={setQ} placeholder="분류·내용·평가자 검색" shown={sorted.length} filters={[{ label: "팀", value: fTeam, onChange: setFTeam, options: JOB_TEAMS.map((t) => ({ value: t, label: t, count: jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length })) }, { label: "연도", value: fYear, onChange: setFYear, options: years.map((y) => ({ value: y, label: `${y}년` })) }]} />
+      <PhoneListHead query={q} onQuery={setQ} placeholder="분류·내용·평가자 검색" shown={sorted.length} filters={filters} />
 
       {jobAssessments.length > 0 && (
         <div className="hidden flex-wrap items-center gap-2 md:flex">
-          {/* 부서 구분 토글 — 다시 누르면 선택이 풀리고 전체를 본다 */}
-          <div className="no-scrollbar flex gap-1.5 max-md:-mx-4 max-md:w-screen max-md:overflow-x-auto max-md:px-4 [&>button]:shrink-0">
-            {JOB_TEAMS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setFTeam((cur) => (cur === t ? "" : t))}
-                className={cn(
-                  "h-11 rounded-full border px-3.5 text-sm font-bold transition-colors md:h-10",
-                  fTeam === t
-                    ? "border-ink bg-ink text-white"
-                    : "border-field bg-background hover:bg-muted",
-                )}
-              >
-                {t} <span className="tabular-nums opacity-70">{jobAssessments.filter((v) => v.team === t && (!fYear || (v.date || "").startsWith(fYear))).length}</span>
-              </button>
-            ))}
-          </div>
-          {years.length > 0 && (
-            <Select  value={fYear} onChange={(e) => setFYear(e.target.value)}>
-              <option value="">연도 전체</option>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}년
-                </option>
-              ))}
-            </Select>
-          )}
+          <FilterButton filters={filters} shown={sorted.length} />
           <Input
             type="search" className="min-w-40 flex-1 md:max-w-sm"
             placeholder="분류·내용·평가자 검색…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <FilterPicked filters={filters} shown={sorted.length} className="w-full" />
         </div>
       )}
 
