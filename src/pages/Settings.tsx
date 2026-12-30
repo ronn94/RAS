@@ -1,7 +1,7 @@
 import { PageHead } from "@/components/pageHead";
 import { teamTone, DEFAULT_STOPWORK_TICKER } from "@/lib/settings";
 import * as React from "react";
-import { Bell, BellOff, ListPlus, Plus, RotateCcw, X } from "lucide-react";
+import { Bell, BellOff, ChevronDown, ListPlus, Plus, RotateCcw, X } from "lucide-react";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Input, Label, Textarea } from "@/components/ui";
 import { DEFAULT_SETTINGS, type AppSettings, type ScaleLabel } from "@/lib/settings";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
@@ -211,13 +211,13 @@ function ListEditor({
         {value.map((item) => (
           <span
             key={item}
-            className="inline-flex h-7 items-center gap-1 rounded-2xl bg-secondary px-2.5 text-xs font-medium text-secondary-foreground"
+            className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-2xl bg-secondary px-2.5 py-1 text-xs font-medium break-keep text-secondary-foreground max-md:py-0 max-md:pr-0 max-md:text-[13px]"
           >
             {item}
             <button
               type="button"
               onClick={() => onChange(value.filter((x) => x !== item))}
-              className="grid size-4 place-content-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="grid size-9 shrink-0 place-content-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:size-4"
               aria-label={`${item} 삭제`}
             >
               <X className="size-3" />
@@ -318,6 +318,19 @@ function ScaleEditor({ value, onChange }: { value: ScaleLabel[]; onChange: (v: S
 }
 
 
+/** 한 줄 입력칸인데, 글이 칸보다 길면 잘리지 않고 아래로 늘어난다(높이 맞춤은 Textarea가 한다) */
+function GrowInput({ className, onChange, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <Textarea
+      rows={1}
+      className={cn("min-h-11 resize-none overflow-hidden py-2 leading-6 break-keep md:min-h-10 md:py-[7px]", className)}
+      onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+      onChange={(e) => { e.target.value = e.target.value.replace(/\n/g, " "); onChange?.(e); }}
+      {...props}
+    />
+  );
+}
+
 /**
  * 유해위험요인 분류표 편집기 — 요인구분(번호+이름)과 그 아래 유해위험유형(번호+이름).
  * 원본 서식(SSI-602-06 양식4-1)이 기본값이고, 번호·이름 모두 직접 고칠 수 있다.
@@ -336,45 +349,68 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
       return next;
     });
 
+  /** 휴대폰에서 펼친 요인구분 — 유형까지 다 펴면 화면이 너무 길어 접어 둔다(PC는 늘 펼침) */
+  const [openTypes, setOpenTypes] = React.useState<Set<number>>(new Set());
+  const toggleTypes = (i: number) =>
+    setOpenTypes((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(i)) next.add(i);
+      return next;
+    });
+  /** 지우면 뒤 순번이 당겨져 다른 요인구분이 펼쳐지므로 모두 접는다 */
+  const removeFactor = (i: number) => {
+    if (!confirm(`'${value[i].name || value[i].no}' 요인구분과 그 아래 유형 ${value[i].types.length}개를 목록에서 뺄까요?`)) return;
+    setOpenTypes(new Set());
+    setOpenActions(new Set());
+    onChange(value.filter((_, idx) => idx !== i));
+  };
+
   return (
     <div className="space-y-3">
       {value.map((f, i) => (
         <div key={i} className="rounded-xl bg-muted/40 p-3">
           <div className="flex items-center gap-2">
             <Input
-              className="w-14 text-center"
+              className="w-14 shrink-0 px-2 text-center"
               value={f.no}
               onChange={(e) => patchFactor(i, { no: e.target.value })}
               aria-label="요인구분 번호"
             />
             <Input
-              className="max-w-48"
+              className="min-w-0 flex-1 md:max-w-48"
               value={f.name}
               onChange={(e) => patchFactor(i, { name: e.target.value })}
               aria-label="요인구분 이름 (위험분류)"
               placeholder="예: 기계적"
             />
-            <span className="text-xs text-muted-foreground">유형 {f.types.length}개</span>
+            <span className="hidden text-xs whitespace-nowrap text-muted-foreground md:inline">유형 {f.types.length}개</span>
             <Button
               variant="ghost"
               size="icon-sm"
-              className="ml-auto text-destructive hover:text-destructive"
-              onClick={() => onChange(value.filter((_, idx) => idx !== i))}
+              className="ml-auto shrink-0 text-destructive hover:text-destructive"
+              onClick={() => removeFactor(i)}
               aria-label={`${f.name} 요인구분 삭제`}
             >
               <X className="size-3.5" />
             </Button>
           </div>
 
-          <div className="mt-2 space-y-1.5 pl-4">
+          <Button variant="ghost" className="mt-1.5 w-full justify-between md:hidden" aria-expanded={openTypes.has(i)} onClick={() => toggleTypes(i)}>
+            유형 {f.types.length}개
+            <ChevronDown className={cn("transition-transform", openTypes.has(i) && "rotate-180")} />
+          </Button>
+
+          {/* key — 펼칠 때 새로 그려 이름 칸 높이를 보이는 상태에서 다시 잰다(구형 Safari) */}
+          <div key={openTypes.has(i) ? "open" : "shut"} className={cn("mt-2 space-y-3 md:block md:space-y-1.5 md:pl-4", !openTypes.has(i) && "max-md:hidden")}>
             {f.types.map((t, j) => {
               const key = `${i}-${j}`;
               const open = openActions.has(key);
               return (
                 <div key={j}>
-                  <div className="flex items-center gap-2">
+                  {/* 휴대폰은 두 줄 — 번호·이름·삭제 / 조치사항. 한 줄에 두면 번호와 이름이 잘린다(2026-12-30) */}
+                  <div className="flex flex-wrap items-center gap-x-2 md:flex-nowrap">
                     <Input
-                      className="w-20 text-center"
+                      className="w-14 shrink-0 px-1 text-center md:w-20"
                       value={t.code}
                       onChange={(e) =>
                         patchFactor(i, {
@@ -383,8 +419,8 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
                       }
                       aria-label="유해위험유형 번호"
                     />
-                    <Input
-                      className="max-w-md"
+                    <GrowInput
+                      className="min-w-0 flex-1 md:max-w-md"
                       value={t.label}
                       onChange={(e) =>
                         patchFactor(i, {
@@ -394,13 +430,13 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
                       aria-label="유해위험유형 이름"
                       placeholder="예: 부딪힘"
                     />
-                    <Button variant="ghost" size="sm" className="text-xs" onClick={() => toggleActions(key)}>
+                    <Button variant="ghost" size="sm" className="text-xs max-md:order-last max-md:ml-16 max-md:basis-[calc(100%-4rem)] max-md:justify-start" aria-expanded={open} onClick={() => toggleActions(key)}>
                       조치사항 {t.actions.length}개 {open ? "숨기기" : "펼치기"}
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      className="ml-auto text-destructive hover:text-destructive"
+                      className="ml-auto shrink-0 text-destructive hover:text-destructive"
                       onClick={() => patchFactor(i, { types: f.types.filter((_, k) => k !== j) })}
                       aria-label={`${t.code} 유형 삭제`}
                     >
@@ -408,7 +444,7 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
                     </Button>
                   </div>
                   {open && (
-                    <div className="mt-1.5 mb-1 rounded-xl bg-background p-2.5 pl-6">
+                    <div className="mt-1.5 mb-1 rounded-xl bg-background p-2.5 md:pl-6">
                       <p className="mb-1.5 text-xs text-muted-foreground">
                         작업평가에서 이 위험분류를 고르면 후보로 뜨는 '현재 조치사항' 항목입니다.
                       </p>
@@ -434,7 +470,7 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
                 })
               }
             >
-              <Plus /> 유형 추가
+              유형 추가
             </Button>
           </div>
         </div>
@@ -444,7 +480,7 @@ function FactorEditor({ value, onChange }: { value: HazardFactor[]; onChange: (v
         variant="outline"
         onClick={() => onChange([...value, { no: String(value.length + 1), name: "", types: [] }])}
       >
-        <Plus /> 요인구분 추가
+        요인구분 추가
       </Button>
     </div>
   );
@@ -868,10 +904,7 @@ export function SettingsPage() {
           <div className="min-w-0 flex-1 space-y-1.5">
           <CardTitle>유해위험요인 분류표</CardTitle>
           <CardDescription>
-            원본 서식(SSI-602-06 양식4-1)에 현장 항목(7.3 교통안전)을 더한 것이 기본값입니다.
-            <strong>요인구분 이름이 곧 위험분류</strong>이고, 그 아래 유형 번호가 평가표의{" "}
-            <strong>위험코드</strong> 드롭다운에 나옵니다(예: 위험분류 &lsquo;기계적&rsquo; → 1.1~1.6).
-            번호·이름 모두 고칠 수 있습니다. 목록에서 빼도 이미 입력된 값은 남아 있습니다.
+            <strong>요인구분 이름</strong>은 위험분류로, <strong>유형 번호</strong>는 평가표의 위험코드로 나옵니다. 목록에서 빼도 이미 입력된 값은 남아 있습니다.
           </CardDescription>
           </div>
           <SaveButton section="hazardFactors" label="분류표" />
