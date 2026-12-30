@@ -12,7 +12,7 @@
  */
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { cors } from "hono/cors";
-import { extendSession, login, loginGuest, logout, readSession } from "./auth";
+import { extendSession, login, loginGuest, loginStaff, logout, readSession, setStaffPassword, staffPassword } from "./auth";
 import { DEFAULT_SETTINGS, withDefaults, type AppSettings } from "../src/lib/settings";
 import type { PriorityAction, StopWork, Survey, Training, TrainingAttendee } from "../src/lib/types";
 import { handSignaturesComplete, type JobAssessment, type JobParticipant } from "../src/lib/jobAssessment";
@@ -33,15 +33,16 @@ app.use("/api/*", cors());
 /* ── 로그인 (SSM과 같은 방식: 아이디·비밀번호 + 서명 세션 쿠키 / 게스트) ── */
 app.post("/api/auth/login", login);
 app.post("/api/auth/login-guest", loginGuest);
+app.post("/api/auth/login-staff", loginStaff);
 app.post("/api/auth/logout", logout);
 
-const PUBLIC_PATHS = new Set(["/api/check", "/api/auth/login", "/api/auth/login-guest", "/api/auth/logout", "/api/auth/notice"]);
-/* 로그인 화면 공지사항 — 로그인 전에 보여야 하므로 공개, 공지 문구만 내려준다 */
+const PUBLIC_PATHS = new Set(["/api/check", "/api/auth/login", "/api/auth/login-guest", "/api/auth/login-staff", "/api/auth/logout", "/api/auth/notice"]);
+/* 로그인 화면 공지사항 — 로그인 전에 보여야 하므로 공개, 공지 문구와 직원 로그인을 쓰는지만 내려준다 */
 app.get("/api/auth/notice", async (c) => {
   const row = await c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>();
   let notice = "";
   try { const v = row ? JSON.parse(row.data).loginNotice : ""; notice = typeof v === "string" ? v.slice(0, 2000) : ""; } catch { /* 무시 */ }
-  return c.json({ notice }, 200, { "cache-control": "no-store" });
+  return c.json({ notice, staff: !!(await staffPassword(c.env.ras_db)) }, 200, { "cache-control": "no-store" });
 });
 
 /* BP 안전포털 연계(worker/link.ts) — 로그인 대신 연계 비밀키·보기 토큰으로 스스로 확인한다 */
@@ -98,9 +99,10 @@ app.get("/api/auth/status", async (c) => {
 app.get("/api/identity", async (c) => {
   const session = await readSession(c);
   if (!session) return c.json({ authenticated: false });
-  return c.json({ authenticated: true, name: session.sub, role: session.sub === "guest" ? "guest" : "admin", exp: session.exp });
+  return c.json({ authenticated: true, name: session.name ?? "", role: session.sub === "guest" ? "guest" : "admin", exp: session.exp });
 });
 app.post("/api/auth/extend", (c) => extendSession(c));
+app.put("/api/auth/staff", adminOnly, (c) => setStaffPassword(c));
 
 /**
  * 문서가 새로 등록될 때(즉 이 id가 처음 생길 때) 바로 보낼 알림.

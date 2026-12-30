@@ -59,6 +59,57 @@ function SurveyBackfillCard() {
   );
 }
 import { useStore } from "@/store";
+import { saveStaffPassword } from "@/lib/auth";
+
+/** 직원 로그인 비밀번호(2026-12-30) — 정하면 로그인 화면이 '이름 + 비밀번호'로 바뀌고 비밀번호 없는 게스트 접속은 닫힌다.
+    비밀번호는 앱 설정과 따로 저장되고 다시 내려오지 않으므로, 여기서는 쓰는 중인지만 보여 준다 */
+function StaffLoginCard() {
+  const [on, setOn] = React.useState<boolean | null>(null);
+  const [pw, setPw] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState("");
+  React.useEffect(() => { fetch("/api/auth/notice").then((r) => r.json()).then((d: { staff?: boolean }) => setOn(!!d.staff)).catch(() => setMsg("상태를 불러오지 못했습니다.")); }, []);
+
+  const run = async (password: string | null) => {
+    setBusy(true);
+    setMsg("");
+    try {
+      await saveStaffPassword(password);
+      setOn(password !== null);
+      setPw("");
+      setMsg(password === null ? "해제했습니다. 로그인 화면이 게스트 접속으로 돌아갑니다." : "저장했습니다. 이제 직원은 이름과 이 비밀번호로 로그인합니다.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          직원 로그인
+          {on !== null && <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", on ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground")}>{on ? "사용 중" : "사용 안 함"}</span>}
+        </CardTitle>
+        <CardDescription>
+          비밀번호를 정하면 직원이 본인 이름과 이 비밀번호로 로그인하고, 내 서명함에서 서명할 문서를 확인합니다. 비밀번호 없는 게스트 접속은 닫힙니다. 비밀번호는 모든 직원이 같이 씁니다.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(pw); }}>
+          <div className="w-full space-y-1.5 sm:w-72">
+            <Label htmlFor="staff-pw">{on ? "새 비밀번호" : "비밀번호"}</Label>
+            <Input id="staff-pw" autoComplete="off" minLength={4} maxLength={50} placeholder="4자 이상" value={pw} onChange={(e) => setPw(e.target.value)} />
+          </div>
+          <Button type="submit" disabled={busy || on === null || pw.length < 4}>{on ? "비밀번호 변경" : "직원 로그인 사용"}</Button>
+          {on && <Button variant="outline" disabled={busy} onClick={() => { if (confirm("직원 로그인을 해제할까요? 누구나 비밀번호 없이 게스트로 들어올 수 있게 됩니다.")) void run(null); }}>해제</Button>}
+        </form>
+        {msg && <p role="status" className="text-sm text-muted-foreground">{msg}</p>}
+      </CardContent>
+    </Card>
+  );
+}
 
 /** 이 기기가 지금 알림을 받고 있는지 켜고 끄는 버튼 — 계정 설정(종류별 on/off)과는 별개다 */
 function PushDeviceToggle() {
@@ -636,6 +687,8 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
+      <StaffLoginCard />
+
       {/* 로그인 화면 공지사항 */}
       <Card>
         <CardHeader className="flex items-start justify-between gap-3">
@@ -711,8 +764,8 @@ export function SettingsPage() {
         <CardHeader>
           <CardTitle>게스트 권한</CardTitle>
           <CardDescription>
-            로그인 화면의 &lsquo;게스트 접속&rsquo;로 들어온 사용자에게 켠 항목만 허용합니다. 설정·백업·복원
-            화면과 전체 초기화는 게스트에게 항상 막혀 있습니다.
+            이름으로 로그인한 직원과 게스트 접속에 켠 항목만 허용합니다. 설정·백업·복원
+            화면과 전체 초기화는 항상 막혀 있습니다.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-4">

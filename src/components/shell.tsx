@@ -7,7 +7,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import {
   BadgeCheck, CalendarRange, ChevronDown, ChevronLeft, ClipboardCheck, ClipboardList, DatabaseBackup, EllipsisVertical,
-  GraduationCap, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
+  GraduationCap, Inbox, ListChecks, LogOut, Menu, MessageSquareText, OctagonAlert, QrCode, Settings2, ShieldAlert, Siren, TriangleAlert, UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui";
@@ -22,6 +22,7 @@ const DashIcon = () => (
 );
 
 export type ViewKey =
+  | "mysigns"
   | "dashboard"
   | "assessments"
   | "highrisk"
@@ -45,6 +46,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "평가",
     items: [
+      { key: "mysigns", title: "내 서명함", icon: <Inbox /> },
       { key: "dashboard", title: "대시보드", icon: <DashIcon /> },
       { key: "assessments", title: "위험성평가", icon: <ListChecks /> },
       { key: "highrisk", title: "고위험군", icon: <ShieldAlert /> },
@@ -149,7 +151,10 @@ function SideQr({ open }: { open: boolean }) {
   );
 }
 
-function SideNav({ view, onSelect, open, onToggle, secondary }: { view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; onToggle: () => void; secondary: NavItem[] }) {
+/** 서명할 문서 수 */
+const Count = ({ n, className }: { n: number; className?: string }) => (n > 0 ? <b className={cn("min-w-[18px] rounded-full bg-[#D92D2D] px-1 text-center text-[11px] leading-[18px] font-bold text-white", className)}>{n > 99 ? "99+" : n}</b> : null);
+
+function SideNav({ groups, signCount, view, onSelect, open, onToggle, secondary }: { groups: typeof NAV_GROUPS; signCount: number; view: ViewKey; onSelect: (v: ViewKey) => void; open: boolean; onToggle: () => void; secondary: NavItem[] }) {
   const item = (x: NavItem) => (
     <button
       key={x.key}
@@ -159,13 +164,14 @@ function SideNav({ view, onSelect, open, onToggle, secondary }: { view: ViewKey;
       aria-label={x.title}
       title={open ? undefined : x.title}
       className={cn(
-        "flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] whitespace-nowrap transition-colors outline-none [@media(min-height:940px)]:h-11 focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
+        "relative flex h-10 w-full shrink-0 items-center gap-3 rounded-[10px] text-left text-[15px] whitespace-nowrap transition-colors outline-none [@media(min-height:940px)]:h-11 focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-[19px] [&_svg]:shrink-0 [@media(max-height:820px)]:h-9",
         open ? "px-3" : "justify-center",
         view === x.key ? "bg-accent font-bold text-accent-foreground" : "font-medium hover:bg-muted",
       )}
     >
       {x.icon}
       {open && x.title}
+      {x.key === "mysigns" && <Count n={signCount} className={open ? "ml-auto" : "absolute top-0.5 right-0.5"} />}
     </button>
   );
   return (
@@ -181,7 +187,7 @@ function SideNav({ view, onSelect, open, onToggle, secondary }: { view: ViewKey;
         <Menu />
       </button>
       <div className="scroll-slim flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
-        {NAV_GROUPS.map((g, i) => (
+        {groups.map((g, i) => (
           <React.Fragment key={g.label}>
             {open ? (
               <div className="px-3 pt-3 pb-1 text-xs font-bold text-muted-foreground [@media(max-height:820px)]:pt-1.5">{g.label}</div>
@@ -234,6 +240,7 @@ export function Shell({
   user,
   onLogout,
   hiddenViews,
+  signCount = 0,
   children,
 }: {
   view: ViewKey;
@@ -244,6 +251,8 @@ export function Shell({
   user: User;
   onLogout: () => void;
   hiddenViews?: Set<ViewKey>;
+  /** 내 서명함에 남은 문서 수 */
+  signCount?: number;
   children: React.ReactNode;
 }) {
   const [navOpen, setNavOpen] = React.useState(() => localStorage.getItem("ras.sidebarOpen") !== "0");
@@ -256,6 +265,8 @@ export function Shell({
     if (el && !el.contains(document.activeElement) && window.matchMedia("(min-width: 768px)").matches) el.focus({ preventScroll: true });
   }, [view]);
   const secondary = NAV_SECONDARY.filter((x) => !hiddenViews?.has(x.key));
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((x) => !hiddenViews?.has(x.key)) }));
+  const hasSigns = !hiddenViews?.has("mysigns");
   const ctx = React.useMemo(() => ({ title, setDetail }), [title]);
   const toggleNav = () => {
     localStorage.setItem("ras.sidebarOpen", navOpen ? "0" : "1");
@@ -285,7 +296,7 @@ export function Shell({
     </button>
   );
   /** 휴대폰 화면 이름 — 하단 메뉴에 이름이 있는 화면은 되풀이하지 않는다 */
-  const phoneTitle = detail ? detail.title : ["dashboard", "assessments", "highrisk", "report", "menu"].includes(view) ? "" : title;
+  const phoneTitle = detail ? detail.title : ["dashboard", "assessments", "report", "menu", hasSigns ? "mysigns" : "highrisk"].includes(view) ? "" : title;
   const inReport = view === "report" || view === "surveys" || view === "nearmiss" || view === "stopworks";
 
   return (
@@ -322,12 +333,12 @@ export function Shell({
         </header>
 
         <div className="flex">
-          <SideNav view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
+          <SideNav groups={groups} signCount={signCount} view={view} onSelect={onSelect} open={navOpen} onToggle={toggleNav} secondary={secondary} />
           <main ref={main} tabIndex={-1} data-slot="app-main" className="@container/main min-w-0 flex-1 outline-none">
             <div data-slot="app-content" data-doc={detail ? "" : undefined} className={cn("flex flex-col gap-4 px-4 pt-4 md:px-6 md:py-5", detail ? "max-md:pb-[calc(84px+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(76px+env(safe-area-inset-bottom))]")}>
               {phoneTitle && <h1 className="no-print -mb-1 text-xl leading-7 font-extrabold break-keep md:hidden">{phoneTitle}</h1>}
               {view === "menu" ? (
-                <MenuPage groups={NAV_GROUPS} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
+                <MenuPage groups={groups} user={user} session={session} onSelect={onSelect} onQr={() => setQr(true)} rows={accountRows(() => undefined)} />
               ) : (
                 children
               )}
@@ -340,8 +351,9 @@ export function Shell({
             {tab("dashboard", "대시보드", <DashIcon />, view === "dashboard")}
             {tab("assessments", "평가", <ListChecks />, view === "assessments")}
             {tab("report", "제보", <span className="-my-[3px] flex h-7 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground"><Siren /></span>, inReport)}
-            {tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
-            {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", "highrisk"].includes(view))}
+            {/* 이름으로 들어왔으면 내 서명함이 이 자리에 온다 — 고위험군은 '전체'에 있다 */}
+            {hasSigns ? tab("mysigns", "내 서명함", <span className="relative"><Inbox /><Count n={signCount} className="absolute -top-1.5 -right-3" /></span>, view === "mysigns") : tab("highrisk", "고위험군", <ShieldAlert />, view === "highrisk")}
+            {tab("menu", "전체", <Menu />, !inReport && !["dashboard", "assessments", hasSigns ? "mysigns" : "highrisk"].includes(view))}
           </nav>
         )}
 

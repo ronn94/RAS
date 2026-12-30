@@ -17,6 +17,7 @@ import { AnnualPlanPage } from "@/pages/AnnualPlan";
 import { CertReviewsPage } from "@/pages/CertReviews";
 import { DashboardPage } from "@/pages/Dashboard";
 import { SettingsPage } from "@/pages/Settings";
+import { MySignsPage, useMySigns } from "@/pages/MySigns";
 import { BackupPage } from "@/pages/Backup";
 import { LoginPage } from "@/pages/Login";
 import { checkAuth, logout as apiLogout, type Identity } from "@/lib/auth";
@@ -26,6 +27,7 @@ import { StoreProvider, useStore } from "@/store";
 import { ViewJobPage } from "@/pages/ViewJob";
 
 const TITLES: Record<ViewKey, string> = {
+  mysigns: "내 서명함",
   dashboard: "대시보드",
   assessments: "위험성평가",
   highrisk: "고위험군",
@@ -45,6 +47,8 @@ const TITLES: Record<ViewKey, string> = {
 
 /** 관리자 전용 화면 — 게스트가 직접 상태를 조작해도 여기서 막는다 */
 const ADMIN_ONLY_VIEWS = new Set<ViewKey>(["settings", "backup"]);
+/** 이름 없이 들어온 접속(예전 게스트, 이름을 안 적은 관리자)에는 내 서명함이 없다 */
+const NO_NAME_VIEWS = new Set<ViewKey>(["mysigns"]);
 const VIEW_KEYS = new Set<ViewKey>(Object.keys(TITLES) as ViewKey[]);
 
 /**
@@ -70,6 +74,7 @@ function Router({ identity }: { identity: Identity }) {
   const [openId, setOpenId] = React.useState<string | null>(initialFromUrl?.id ?? null);
   const isAdmin = identity.role === "admin";
   const session = useSession(identity.exp);
+  const mySigns = useMySigns();
   /** 다른 화면에서 넘어올 때 함께 건네는 것 — 펼칠 평가표 줄, 고위험군 조건, 새 문서 바로 쓰기 */
   const [hint, setHint] = React.useState<{ row?: string; filter?: HighRiskFilter; create?: ViewKey }>({});
   const go = (v: ViewKey, id: string | null = null, h: typeof hint = {}) => {
@@ -97,21 +102,22 @@ function Router({ identity }: { identity: Identity }) {
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, []);
 
-  const activeView = !isAdmin && ADMIN_ONLY_VIEWS.has(view) ? "assessments" : view;
+  const hidden = React.useMemo(() => new Set<ViewKey>([...(isAdmin ? [] : ADMIN_ONLY_VIEWS), ...(identity.name ? [] : NO_NAME_VIEWS)]), [isAdmin, identity.name]);
+  const activeView = hidden.has(view) ? "assessments" : view;
 
   const logout = async () => {
     await apiLogout();
     location.reload();
   };
 
-  const displayName = identity.role === "guest" ? "게스트" : settings.profile.name || "관리자";
-  const displayRole = identity.role === "guest" ? "보기 전용" : settings.profile.role;
+  const displayName = identity.name || (identity.role === "guest" ? "게스트" : settings.profile.name || "관리자");
+  const displayRole = identity.role === "guest" ? (identity.name ? "직원" : "보기 전용") : identity.name ? "관리자" : settings.profile.role;
 
   return (
     <Shell
       view={activeView}
       onSelect={(v) => {
-        if (!isAdmin && ADMIN_ONLY_VIEWS.has(v)) return;
+        if (hidden.has(v)) return;
         go(v);
       }}
       title={TITLES[activeView]}
@@ -120,8 +126,10 @@ function Router({ identity }: { identity: Identity }) {
       session={session}
       user={{ name: displayName, role: displayRole }}
       onLogout={() => void logout()}
-      hiddenViews={isAdmin ? undefined : ADMIN_ONLY_VIEWS}
+      hiddenViews={hidden}
+      signCount={mySigns.length}
     >
+      {activeView === "mysigns" && <MySignsPage onOpen={(x) => go(x.from === "training" ? "trainings" : "assessments", x.id)} />}
       {activeView === "dashboard" && (
         <DashboardPage onNavigate={(v, o) => go(v, o?.id ?? null, { row: o?.row, filter: o?.filter })} />
       )}

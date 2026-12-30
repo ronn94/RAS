@@ -2,6 +2,9 @@
  * 아이디·비밀번호 로그인 — SSM 대시보드와 같은 방식(HMAC 서명 세션 쿠키).
  * 계정을 여러 개 두지 않고, 안전팀이 공유하는 관리자 계정 하나를 Worker 시크릿으로 둔다.
  * 비밀번호 자체는 어디에도 저장하지 않고 매 요청마다 시간 상수 비교만 한다.
+ *
+ * 직원 로그인(2026-12-30, work-permit과 같은 방식) — 본인 이름 + 직원 공용 비밀번호. 권한은 게스트와 같다.
+ * 비밀번호는 관리자가 설정 화면에서 정하고, 정하기 전에는 예전처럼 비밀번호 없는 게스트 접속을 쓴다.
  */
 import type { Context } from "hono";
 
@@ -39,8 +42,8 @@ function readCookie(header: string | undefined | null, name: string): string | u
   return undefined;
 }
 
-type SessionPayload = { sub: string; exp: number };
-type AuthEnv = { ADMIN_USERNAME?: string; ADMIN_PASSWORD?: string; SESSION_SECRET?: string };
+type SessionPayload = { sub: string; exp: number; /** 로그인할 때 적은 본인 이름 — '내 서명함'이 이 이름으로 찾는다 */ name?: string; /** 로그인할 때의 직원 비밀번호 판 — 비밀번호를 바꾸면 연장되지 않는다 */ v?: string };
+type AuthEnv = { ADMIN_USERNAME?: string; ADMIN_PASSWORD?: string; SESSION_SECRET?: string; ras_db: D1Database };
 
 // 로그인 유지 1시간(2026-11-11 지시, work-permit과 같게) — 화면의 [연장]으로 다시 1시간
 const SESSION_HOURS = 1;
@@ -61,12 +64,71 @@ export async function readSession<Env extends { Bindings: AuthEnv }>(c: Context<
   }
 }
 
+type LoginBody = { username?: string; password?: string; name?: string };
+/** 완성된 한글 2~20자 — work-permit과 같은 규칙 */
+const NAME = /^[가-힣]{2,20}$/;
+const cleanName = (v: unknown) => String(v ?? "").replace(/\s+/g, "");
+
+/** 세션 쿠키 발급(지금부터 1시간) — 로그인·연장이 같이 쓴다 */
+async function issue<Env extends { Bindings: AuthEnv }>(c: Context<Env>, who: Omit<SessionPayload, "exp">, secret: string): Promise<number> {
+  const exp = Date.now() + SESSION_HOURS * 60 * 60 * 1000;
+  const payloadB64 = b64(encoder.encode(JSON.stringify({ ...who, exp })));
+  const token = `${payloadB64}.${b64(await sign(payloadB64, secret))}`;
+  c.header("set-cookie", `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`);
+  return exp;
+}
+
+/* ── 직원 공용 비밀번호 — settings 표의 'staff' 줄에 따로 둔다.
+   앱 설정('app')은 게스트에게도 그대로 내려가고 백업에도 담기므로 거기 넣지 않는다.
+   원문은 저장하지 않고 세션 비밀키로 서명한 값만 남긴다. */
+type StaffPassword = { salt: string; hash: string };
+export async function staffPassword(db: D1Database): Promise<StaffPassword | null> {
+  const row = await db.prepare("SELECT data FROM settings WHERE id = 'staff'").first<{ data: string }>();
+  const v = row ? (JSON.parse(row.data) as Partial<StaffPassword>) : null;
+  return v?.salt && v.hash ? { salt: v.salt, hash: v.hash } : null;
+}
+const versionOf = (p: StaffPassword) => p.salt.slice(0, 8);
+const hashStaff = (salt: string, password: string, secret: string) => sign(`staff:${salt}:${password}`, secret);
+
+/** 관리자만 부른다(라우터의 adminOnly) — password가 null이면 해제하고 게스트 접속으로 돌아간다 */
+export async function setStaffPassword<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
+  const secret = c.env.SESSION_SECRET;
+  if (!secret) return c.json({ error: "서버 설정이 완료되지 않았습니다." }, 503);
+  const body = await c.req.json<{ password?: string | null }>().catch(() => ({}) as { password?: string | null });
+  if (body.password === null) {
+    await c.env.ras_db.prepare("DELETE FROM settings WHERE id = 'staff'").run();
+    return c.json({ ok: true, staff: false });
+  }
+  const password = String(body.password ?? "");
+  if (password.length < 4 || password.length > 50) return c.json({ error: "비밀번호는 4자 이상으로 정해 주세요." }, 422);
+  const salt = crypto.randomUUID();
+  const data = JSON.stringify({ salt, hash: b64(await hashStaff(salt, password, secret)) });
+  await c.env.ras_db
+    .prepare("INSERT INTO settings (id, data, updated_at) VALUES ('staff', ?1, ?2) ON CONFLICT(id) DO UPDATE SET data = ?1, updated_at = ?2")
+    .bind(data, Date.now())
+    .run();
+  return c.json({ ok: true, staff: true });
+}
+
+export async function loginStaff<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
+  const secret = c.env.SESSION_SECRET;
+  const saved = await staffPassword(c.env.ras_db);
+  if (!secret || !saved) return c.json({ error: "직원 비밀번호가 아직 설정되지 않았습니다." }, 503);
+  const body = await c.req.json<LoginBody>().catch(() => ({}) as LoginBody);
+  const name = cleanName(body.name);
+  if (!NAME.test(name)) return c.json({ error: "이름은 한글로만 입력해 주세요." }, 422);
+  if (!timingSafeEqual(await hashStaff(saved.salt, String(body.password ?? ""), secret), fromB64(saved.hash)))
+    return c.json({ error: "비밀번호가 올바르지 않습니다." }, 401);
+  await issue(c, { sub: "guest", name, v: versionOf(saved) }, secret);
+  return c.json({ ok: true, username: name });
+}
+
 export async function login<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const { ADMIN_USERNAME, ADMIN_PASSWORD, SESSION_SECRET } = c.env;
   if (!ADMIN_PASSWORD || !SESSION_SECRET) {
     return c.json({ error: "관리자 계정이 아직 설정되지 않았습니다." }, 503);
   }
-  const body = await c.req.json<{ username?: string; password?: string }>().catch(() => ({}) as { username?: string; password?: string });
+  const body = await c.req.json<LoginBody>().catch(() => ({}) as LoginBody);
   const username = String(body.username ?? "");
   const password = String(body.password ?? "");
   const expectedUser = ADMIN_USERNAME || "admin";
@@ -75,28 +137,17 @@ export async function login<Env extends { Bindings: AuthEnv }>(c: Context<Env>) 
     return c.json({ error: "아이디 또는 비밀번호가 올바르지 않습니다." }, 401);
   }
 
-  const payloadB64 = b64(
-    encoder.encode(JSON.stringify({ sub: username, exp: Date.now() + SESSION_HOURS * 60 * 60 * 1000 })),
-  );
-  const token = `${payloadB64}.${b64(await sign(payloadB64, SESSION_SECRET))}`;
-  c.header(
-    "set-cookie",
-    `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`,
-  );
+  const name = cleanName(body.name);
+  if (name && !NAME.test(name)) return c.json({ error: "이름은 한글로만 입력해 주세요." }, 422);
+  await issue(c, { sub: username, ...(name ? { name } : {}) }, SESSION_SECRET);
   return c.json({ ok: true, username });
 }
 
 export async function loginGuest<Env extends { Bindings: AuthEnv }>(c: Context<Env>) {
   const secret = c.env.SESSION_SECRET;
   if (!secret) return c.json({ error: "서버 설정이 완료되지 않았습니다." }, 503);
-  const payloadB64 = b64(
-    encoder.encode(JSON.stringify({ sub: "guest", exp: Date.now() + SESSION_HOURS * 60 * 60 * 1000 })),
-  );
-  const token = `${payloadB64}.${b64(await sign(payloadB64, secret))}`;
-  c.header(
-    "set-cookie",
-    `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`,
-  );
+  if (await staffPassword(c.env.ras_db)) return c.json({ error: "이름과 비밀번호로 로그인해 주세요. 화면을 새로고침하면 로그인 칸이 나옵니다." }, 403);
+  await issue(c, { sub: "guest" }, secret);
   return c.json({ ok: true, username: "guest" });
 }
 
@@ -110,9 +161,11 @@ export async function extendSession<Env extends { Bindings: AuthEnv }>(c: Contex
   const secret = c.env.SESSION_SECRET;
   const session = await readSession(c);
   if (!session || !secret) return c.json({ error: "로그인이 만료되었습니다. 다시 로그인해 주세요." }, 401);
-  const exp = Date.now() + SESSION_HOURS * 60 * 60 * 1000;
-  const payloadB64 = b64(encoder.encode(JSON.stringify({ sub: session.sub, exp })));
-  const token = `${payloadB64}.${b64(await sign(payloadB64, secret))}`;
-  c.header("set-cookie", `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`);
+  // 직원 비밀번호를 정하거나 바꾼 뒤에는 예전 접속(이름 없는 게스트 포함)을 이어 가지 않는다
+  const staff = session.sub === "guest" ? await staffPassword(c.env.ras_db) : null;
+  if (staff && session.v !== versionOf(staff))
+    return c.json({ error: "직원 비밀번호가 바뀌었습니다. 이름과 비밀번호로 다시 로그인해 주세요." }, 403);
+  const { exp: _old, ...who } = session;
+  const exp = await issue(c, who, secret);
   return c.json({ ok: true, exp });
 }

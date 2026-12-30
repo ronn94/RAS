@@ -88,7 +88,7 @@ export function TrainingsPage({ openId, onOpen }: { openId: string | null; onOpe
   return (
     <div className="space-y-4">
       {/* 발행 버튼 세 개 — 서식마다 들어가는 칸이 달라 처음부터 종류를 고르게 한다 */}
-      <PageHead desc="실시한 교육·회의와 평가 결과 공람을 남깁니다. 참석자는 게스트로 들어와 직접 서명합니다.">
+      <PageHead desc="실시한 교육·회의와 평가 결과 공람을 남깁니다. 참석자가 로그인해 직접 서명합니다.">
           {TRAINING_KINDS.map((kind) => (
             <Button
               key={kind}
