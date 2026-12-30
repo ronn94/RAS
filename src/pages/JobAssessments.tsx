@@ -317,7 +317,7 @@ export function JobAssessmentsPage({
             </EmptyState>
           ) : (
             <>
-            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
+            <div className="md:hidden"><MobileList items={sorted.map((v) => { const done = jobFullySigned(v); return { key: v.id, group: signGroupLabel(done, groupCount(done)), groupClass: done ? undefined : SIGN_TODO, groupOpen: fold.isOpen(done), onGroup: () => fold.toggle(done), month: monthGroup(v.date), badge: <SignBadge done={done} left={jobUnsigned(v)} />, chips: [{ label: jraGrade(jraScore(v)) || "JRA", tone: "gray" as const }, ...(bpLinked.has(v.id) ? [{ label: "BP", tone: "bp" as const }] : [])], title: v.content || "(작업내용 없음)", sub: [v.team, v.evaluator].filter(Boolean).join(" · "), right: shortDate(v.date), onClick: () => onOpen(v.id) } })} /></div>
             <div className="hidden md:block">
             <TableWrap>
               <Table className="min-w-[40rem] [&_:is(th,td)]:px-2">

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export type MobileItem = {
   key: string;
-  chips?: { label: string; tone?: "red" | "amber" | "green" | "blue" | "gray" | "violet" }[];
+  chips?: { label: string; tone?: "red" | "amber" | "green" | "blue" | "gray" | "violet" | /** BP 안전포털 작업에 연결됨 */ "bp" }[];
   title: React.ReactNode;
   sub?: React.ReactNode;
   right?: React.ReactNode;
@@ -35,6 +35,7 @@ const TONE: Record<string, string> = {
   blue: "bg-[#e5edff] text-[#1d46b8]",
   violet: "bg-[#e5edff] text-[#1d46b8]",
   gray: "bg-secondary text-foreground",
+  bp: "bg-emerald-600 text-white",
 };
 
 /** 상단 요약 칩 — 누르면 그 상태만 보기(다시 누르면 전체) */
