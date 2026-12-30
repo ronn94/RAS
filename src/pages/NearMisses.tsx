@@ -4,7 +4,7 @@
  * 관리자는 처리 상태(접수/검토중/조치완료)를 바꾸고 삭제할 수 있다.
  */
 import * as React from "react";
-import { ArrowLeft, FileText, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowLeft, FileText, Heart, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import {
   Button,
   Card,
@@ -29,6 +29,7 @@ import { useStore } from "@/store";
 import { FilterButton } from "@/components/filterToggle";
 import { SummaryChips } from "@/components/mobileList";
 import { DoneBack, DoneStamp } from "@/components/doneCard";
+import { HeartButton, useHearts, type HeartState } from "@/components/heart";
 import { sharePdf } from "@/lib/printDoc";
 
 
@@ -43,6 +44,9 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
   const [editId, setEditId] = React.useState<string | null>(null);
   const [showFilter, setShowFilter] = React.useState(false);
   const [fSt, setFSt] = React.useState("");
+  const hearts = useHearts();
+  /** 관리자 — 하트 많은 순(조치할 것 먼저). 처음에는 최신순 */
+  const [byHeart, setByHeart] = React.useState(false);
 
   const load = React.useCallback(() => {
     listNearMisses()
@@ -62,13 +66,16 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
   if (draft) return <NearMissForm value={draft} isNew canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { setDraft(null); if (saved) load(); }} />;
   // 등록된 건은 먼저 완성본(인쇄 서식)으로 보여 준다(2026-12-04) — [편집]을 눌러야 입력 화면
   if (openId && current && editId !== current.id)
-    return <NearMissView value={current} canEdit={canStopWork} onBack={() => onOpen(null)} onEdit={() => setEditId(current.id)} />;
+    return <NearMissView value={current} hearts={hearts} canEdit={canStopWork} onBack={() => onOpen(null)} onEdit={() => setEditId(current.id)} />;
   if (openId && current)
     return <NearMissForm value={current} canEdit={canStopWork} isAdmin={isAdmin} onDone={(saved) => { setEditId(null); if (saved) load(); }} onDelete={async () => { await deleteNearMiss(current.id); onOpen(null); load(); }} />;
 
+  const sortButton = isAdmin && (
+    <Button variant={byHeart ? "default" : "outline"} size="icon-lg" className="w-auto gap-0.5 px-2.5" aria-pressed={byHeart} aria-label="하트 많은 순" onClick={() => setByHeart((x) => !x)}><Heart className="fill-current" /><ArrowDown className="size-4!" /></Button>
+  );
   const query = q.trim().toLowerCase();
   const rows = [...(list ?? [])]
-    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || "", "ko", { numeric: true }))
+    .sort((a, b) => (byHeart ? Number(isDone(a)) - Number(isDone(b)) || hearts.count(b.id) - hearts.count(a.id) : 0) || (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || "", "ko", { numeric: true }))
     .filter((v) => !fSt || (v.status ?? "접수") === fSt)
     .filter((v) => !query || [v.no, v.dept, v.name, v.location, v.situation, ...(v.fields ?? [])].some((t) => (t || "").toLowerCase().includes(query)));
 
@@ -76,13 +83,14 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
     <div className="space-y-4">
       <PageHead desc="사고가 날 뻔한 순간이나 고칠 곳을 알립니다." className="max-md:hidden">
         {showFilter && <Input className="min-w-0 flex-1 md:w-60 md:flex-none" placeholder="검색…" title="접수번호·이름·위치·내용 검색" value={q} onChange={(e) => setQ(e.target.value)} />}
+        {sortButton}
         <FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />
         {canStopWork && <Button onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))}>새 제보</Button>}
       </PageHead>
       {error && <p className="text-sm text-destructive">불러오지 못했습니다: {error}</p>}
       {(list?.length ?? 0) > 0 && (
         <SummaryChips
-          extra={<FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} />}
+          extra={<>{sortButton}<FilterButton open={showFilter} onToggle={() => setShowFilter((v) => !v)} active={!!q} /></>}
           value={fSt}
           onChange={setFSt}
           items={[{ key: "", label: "전체", count: list!.length }, ...(["접수", "검토중", "조치완료"] as const).map((st) => ({ key: st, label: st, count: list!.filter((x) => (x.status ?? "접수") === st).length, tone: ({ 접수: "gray", 검토중: "amber", 조치완료: "green" } as const)[st] }))]}
@@ -96,7 +104,7 @@ export function NearMissesPage({ openId, startNew, onOpen }: { openId: string | 
           {list.length ? "검색 결과가 없습니다." : "아직 제보된 아차사고가 없습니다. 위험했던 순간이나 개선이 필요한 곳을 알려 주세요."}
         </EmptyState>
       ) : (
-        <NearMissWallet rows={rows} onOpen={(id) => onOpen(id)} />
+        <NearMissWallet rows={rows} hearts={hearts} onOpen={(id) => onOpen(id)} />
       )}
       <NewFab label="새 제보" disabled={!canStopWork} onClick={() => setDraft(emptyNearMiss(nextDocNo(list ?? [])))} />
     </div>
@@ -323,7 +331,7 @@ function useIsMobile() {
 }
 
 /** 완성본 보기 — PC는 인쇄 서식 그대로, 휴대폰은 카드(2026-12-04). PDF는 어느 쪽이든 인쇄 서식으로 나간다 */
-function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; canEdit: boolean; onBack: () => void; onEdit: () => void }) {
+function NearMissView({ value, hearts, canEdit, onBack, onEdit }: { value: NearMiss; hearts: HeartState; canEdit: boolean; onBack: () => void; onEdit: () => void }) {
   const mobile = useIsMobile();
   useDetailHead();
   const near = isNearMiss(value), areas = improveAreasOf(value);
@@ -338,6 +346,7 @@ function NearMissView({ value, canEdit, onBack, onEdit }: { value: NearMiss; can
         </Button>
         <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{mobile ? value.no : `아차사고/개선 제보 ${value.no}`}</h2>
         <div className="flex-1" />
+        <HeartButton id={value.id} hearts={hearts} />
         <Button variant="outline" size="icon" className="shrink-0" title="PDF 파일로 받기" aria-label="PDF" onClick={() => sharePdf(value.no || value.date)}>
           <FileText className="size-4" />
         </Button>
@@ -430,7 +439,7 @@ function NearMissHead({ v, compact }: { v: NearMiss; compact?: boolean }) {
         {!stamped && <span className={cn("ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold", stToneOf(st))}>{st}</span>}
       </div>
       <div className="mt-2.5 text-xs opacity-80">위치</div>
-      <div className="truncate text-xl font-bold leading-tight">{v.location || "(위치 없음)"}</div>
+      <div className={cn("truncate text-xl font-bold leading-tight", compact && "pr-18")}>{v.location || "(위치 없음)"}</div>
       <div className="mt-1.5 flex items-center gap-2 text-xs whitespace-nowrap">
         <span className="min-w-0 truncate opacity-90">{v.date} · 접수 {v.no}</span>
         {stamped && hasResult(v) && <b className="inline-flex shrink-0 items-center gap-1"><RefreshCw className="size-3.5" />{donePair(v) ? "전후 보기" : "결과 보기"}</b>}
@@ -439,7 +448,7 @@ function NearMissHead({ v, compact }: { v: NearMiss; compact?: boolean }) {
   );
 }
 
-function NearMissBody({ v, onOpen, onFlip }: { v: NearMiss; onOpen: () => void; /** 조치 결과가 있으면 뒤집기 */ onFlip?: () => void }) {
+function NearMissBody({ v, hearts, onOpen, onFlip }: { v: NearMiss; hearts: HeartState; onOpen: () => void; /** 조치 결과가 있으면 뒤집기 */ onFlip?: () => void }) {
   const near = isNearMiss(v);
   return (
     <div className="divide-y divide-foreground/5 bg-card">
@@ -468,15 +477,16 @@ function NearMissBody({ v, onOpen, onFlip }: { v: NearMiss; onOpen: () => void; 
         </div>
         {v.sign && <PhotoThumb id={v.sign} className="h-10 w-20 rounded-md bg-white object-contain" />}
       </section>
-      <section className="flex gap-2 p-3">
-        {onFlip && <Button className="flex-1" onClick={onFlip}><RefreshCw className="size-4" /> 조치 결과</Button>}
-        <Button className="flex-1" variant="outline" onClick={onOpen}><FileText className="size-4" /> 상세 보기</Button>
+      <section className="flex flex-wrap gap-2 p-3">
+        <HeartButton id={v.id} hearts={hearts} />
+        {onFlip && <Button className="flex-1 px-2" onClick={onFlip}><RefreshCw className="size-4" /> 조치 결과</Button>}
+        <Button className="flex-1 px-2" variant="outline" onClick={onOpen}><FileText className="size-4" /> 상세 보기</Button>
       </section>
     </div>
   );
 }
 
-function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: string) => void }) {
+function NearMissWallet({ rows, hearts, onOpen }: { rows: NearMiss[]; hearts: HeartState; onOpen: (id: string) => void }) {
   const [sel, setSel] = React.useState<string | null>(null);
   /** 펼친 카드가 앞면(처음 상황)인가 — 조치 결과가 있는 카드는 뒷면부터 보여 준다 */
   const [front, setFront] = React.useState(false);
@@ -488,12 +498,13 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
   React.useEffect(() => { const mq = window.matchMedia("(min-width: 1280px)"); const on = () => setCols(mq.matches ? 3 : 2); on(); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
   // 겹친 카드 한 장 — 아래 카드가 위 카드의 아랫부분을 덮는다
   const stackCard = (v: NearMiss, i: number) => (
-    <button key={v.id} type="button" onClick={() => pick(v.id)}
-      className={cn("nm-card relative block w-full overflow-hidden rounded-[22px] text-left shadow-[0_-4px_14px_rgba(0,0,0,.10)] ring-1 ring-black/5 transition-transform active:scale-[.99]", i > 0 && "-mt-9")}
-      style={{ zIndex: i + 1 }}>
-      <NearMissHead v={v} compact />
-      {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-2 right-4 w-20" />}
-    </button>
+    <div key={v.id} className={cn("nm-card relative overflow-hidden rounded-[22px] shadow-[0_-4px_14px_rgba(0,0,0,.10)] ring-1 ring-black/5", i > 0 && "-mt-9")} style={{ zIndex: i + 1 }}>
+      <button type="button" onClick={() => pick(v.id)} className="block w-full text-left active:brightness-95">
+        <NearMissHead v={v} compact />
+        {isDone(v) && <DoneStamp v={v} order={i} className="absolute top-2 right-4 w-20" />}
+      </button>
+      <HeartButton id={v.id} hearts={hearts} small className={cn("absolute! top-12", isDone(v) ? "right-27" : "right-4")} />
+    </div>
   );
   if (picked) {
     const peek = rest.slice(0, 6);
@@ -503,15 +514,16 @@ function NearMissWallet({ rows, onOpen }: { rows: NearMiss[]; onOpen: (id: strin
         <article key={`${picked.id}-${front}`} className={cn("nm-open mx-auto max-w-2xl overflow-hidden rounded-[22px] shadow-lg ring-1 ring-black/5", hasResult(picked) && "nm-flip")}>
           {hasResult(picked) && !front ? (
             <DoneBack v={picked} tone={headTone(picked)} onClose={() => pick(null)}>
-              <div className="flex gap-2">
-                <Button className="flex-1" variant="outline" onClick={() => setFront(true)}><RefreshCw className="size-4" /> 처음 상황</Button>
-                <Button className="flex-1" variant="outline" onClick={() => onOpen(picked.id)}><FileText className="size-4" /> 상세 보기</Button>
+              <div className="flex flex-wrap gap-2">
+                <HeartButton id={picked.id} hearts={hearts} />
+                <Button className="flex-1 px-2" variant="outline" onClick={() => setFront(true)}><RefreshCw className="size-4" /> 처음 상황</Button>
+                <Button className="flex-1 px-2" variant="outline" onClick={() => onOpen(picked.id)}><FileText className="size-4" /> 상세 보기</Button>
               </div>
             </DoneBack>
           ) : (
             <>
               <button type="button" className="block w-full text-left" onClick={() => pick(null)} title="접기"><NearMissHead v={picked} /></button>
-              <NearMissBody v={picked} onOpen={() => onOpen(picked.id)} onFlip={hasResult(picked) ? () => setFront(false) : undefined} />
+              <NearMissBody v={picked} hearts={hearts} onOpen={() => onOpen(picked.id)} onFlip={hasResult(picked) ? () => setFront(false) : undefined} />
             </>
           )}
         </article>

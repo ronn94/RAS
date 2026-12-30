@@ -1,6 +1,7 @@
 /** 휴대폰 '제보'(2026-12-24) — 작업중지·아차사고·의견을 한 화면에서 고르고, 최근 들어온 내용을 함께 본다 */
 import * as React from "react";
 import { ChevronRight, MessageSquareText, OctagonAlert, TriangleAlert } from "lucide-react";
+import { HeartButton, useHearts } from "@/components/heart";
 import { FoldHead } from "@/components/signGroup";
 import { Badge } from "@/components/ui";
 import type { ViewKey } from "@/components/shell";
@@ -18,6 +19,7 @@ export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string
   const { surveys, stopWorks, coreLoading: loading, canSurvey, canStopWork } = useStore();
   const [open, setOpen] = React.useState(recentOpen);
   const [near, setNear] = React.useState<NearMiss[]>([]);
+  const hearts = useHearts();
   React.useEffect(() => {
     listNearMisses().then(setNear).catch(() => undefined); // 목록을 못 받아도 제보는 할 수 있다
   }, []);
@@ -46,14 +48,17 @@ export function ReportPage({ onOpen, onNew }: { onOpen: (v: ViewKey, id?: string
       <h2 className="pt-2"><FoldHead label={`최근 들어온 내용${recent.length ? ` ${recent.length}건` : ""}`} open={open} onToggle={() => { recentOpen = !open; setOpen(!open); }} className="min-h-11 rounded-xl text-lg font-extrabold" /></h2>
       {open && recent.length === 0 && <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground border">{loading ? "불러오는 중…" : "아직 들어온 내용이 없습니다."}</p>}
       {open && recent.map((x) => (
-        <button key={x.v + x.id} type="button" onClick={() => onOpen(x.v, x.id)} className="block w-full rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
-          <span className="flex items-center gap-2">
-            <Badge className={x.kc}>{x.kind}</Badge>
-            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{x.sub || x.date}</span>
-            <Badge className={x.sc}>{x.st}</Badge>
-          </span>
-          <b className="mt-1 line-clamp-2 text-[15px] leading-snug break-keep">{x.title || "(내용 없음)"}</b>
-        </button>
+        <div key={x.v + x.id} className="relative">
+          <button type="button" onClick={() => onOpen(x.v, x.id)} className="block w-full rounded-2xl bg-card px-4 py-3 text-left border active:bg-muted">
+            <span className="flex items-center gap-2">
+              <Badge className={x.kc}>{x.kind}</Badge>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{x.sub || x.date}</span>
+              <Badge className={x.sc}>{x.st}</Badge>
+            </span>
+            <span className={x.v === "nearmiss" ? "mt-1.5 flex min-h-10 items-center pr-17" : "mt-1 block"}><b className="line-clamp-2 text-[15px] leading-snug break-keep">{x.title || "(내용 없음)"}</b></span>
+          </button>
+          {x.v === "nearmiss" && <HeartButton id={x.id} hearts={hearts} small className="absolute! right-3 bottom-3" />}
+        </div>
       ))}
       <div className="grid grid-cols-3 gap-2 pt-1">
         {([["stopworks", "작업중지 목록"], ["nearmiss", "아차사고 목록"], ["surveys", "의견 목록"]] as const).map(([v, l]) => (

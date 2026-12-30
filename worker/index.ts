@@ -364,9 +364,38 @@ app.use("/api/nearmisses/*", async (c, next) => {
   nearMissReady ??= c.env.ras_db.batch([
     c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_misses (id TEXT PRIMARY KEY, data TEXT NOT NULL, facility TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)"),
     c.env.ras_db.prepare("CREATE INDEX IF NOT EXISTS idx_near_misses_updated ON near_misses(updated_at DESC)"),
+    // 하트('저도 겪었어요') — 문서와 따로 둔다. 문서 안에 두면 제보를 고쳐 저장할 때 그 사이 눌린 하트가 지워진다
+    c.env.ras_db.prepare("CREATE TABLE IF NOT EXISTS near_miss_hearts (doc_id TEXT NOT NULL, who TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (doc_id, who))"),
   ]).catch((e) => { nearMissReady = null; throw e; });
   await nearMissReady;
   await next();
+});
+/** 하트를 누른 사람 — 로그인한 이름으로 센다. 이름 없는 관리자는 계정 하나로, 이름 없는 게스트는 누를 수 없다 */
+const heartWho = async (c: Context<{ Bindings: Bindings; Variables: Variables }>) => {
+  const s = await readSession(c);
+  return s?.name || (s && s.sub !== "guest" ? `@${s.sub}` : "");
+};
+app.get("/api/nearmisses/hearts", async (c) => {
+  const who = await heartWho(c);
+  const { results } = await c.env.ras_db
+    .prepare("SELECT doc_id AS id, COUNT(*) AS n, MAX(who = ?1) AS mine FROM near_miss_hearts WHERE doc_id IN (SELECT id FROM near_misses) GROUP BY doc_id")
+    .bind(who)
+    .all<{ id: string; n: number; mine: number }>();
+  return c.json({ counts: Object.fromEntries(results.map((r) => [r.id, r.n])), mine: results.filter((r) => r.mine).map((r) => r.id), can: !!who }, 200, { "cache-control": "no-store" });
+});
+app.put("/api/nearmisses/:id/heart", async (c) => {
+  const who = await heartWho(c), id = c.req.param("id"), db = c.env.ras_db;
+  if (!who) return c.json({ error: "이름으로 로그인해야 누를 수 있습니다." }, 403);
+  const { on } = await c.req.json<{ on?: unknown }>().catch(() => ({ on: undefined }));
+  if (typeof on !== "boolean") return c.json({ error: "요청이 올바르지 않습니다." }, 400);
+  if (!(await db.prepare("SELECT 1 FROM near_misses WHERE id = ?1").bind(id).first())) return c.json({ error: "삭제된 제보입니다." }, 404);
+  const [, row] = await db.batch<{ n: number }>([
+    on
+      ? db.prepare("INSERT INTO near_miss_hearts (doc_id, who, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(doc_id, who) DO NOTHING").bind(id, who, Date.now())
+      : db.prepare("DELETE FROM near_miss_hearts WHERE doc_id = ?1 AND who = ?2").bind(id, who),
+    db.prepare("SELECT COUNT(*) AS n FROM near_miss_hearts WHERE doc_id = ?1").bind(id),
+  ]);
+  return c.json({ on, count: row.results[0]?.n ?? 0 });
 });
 app.route(
   "/api/nearmisses",

@@ -105,6 +105,10 @@ export const deleteAnnualPlan = (id: string) => api(`/annualplans/${id}`, { meth
 export const listNearMisses = () => api<NearMiss[]>("/nearmisses");
 export const putNearMiss = (v: NearMiss) => api<NearMiss>(`/nearmisses/${v.id}`, { method: "PUT", body: JSON.stringify(v) });
 export const deleteNearMiss = (id: string) => api(`/nearmisses/${id}`, { method: "DELETE" });
+/** 제보 하트 — 제보별 수, 내가 누른 제보, 누를 수 있는 접속인가(이름으로 로그인) */
+export type Hearts = { counts: Record<string, number>; mine: string[]; can: boolean };
+export const listHearts = () => api<Hearts>("/nearmisses/hearts");
+export const heartNearMiss = (id: string, on: boolean) => api<{ on: boolean; count: number }>(`/nearmisses/${id}/heart`, { method: "PUT", body: JSON.stringify({ on }) });
 export const listCertReviews = () => api<CertReview[]>("/certreviews");
 export const putCertReview = (v: CertReview) =>
   api<CertReview>(`/certreviews/${v.id}`, { method: "PUT", body: JSON.stringify(v) });
