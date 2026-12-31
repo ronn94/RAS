@@ -16,17 +16,11 @@ import { cn } from "@/lib/utils";
  * 역할을 아무도 고르지 않으면 그 역할의 선택 목록에는 직원 전원이 뜬다(supervisorNames·approverNames)
  */
 export type StaffPart = Pick<AppSettings, "staff" | "staffTeams" | "roles">;
-export function StaffEditor({ value, onChange }: { value: StaffPart; onChange: (v: StaffPart) => void }) {
-  const [draft, setDraft] = React.useState("");
+/** 명단 고치기 — PC의 한 줄 편집과 휴대폰의 아래 창(staffPhone.tsx)이 같이 쓴다 */
+export function staffEdit(value: StaffPart, onChange: (v: StaffPart) => void) {
   const { staff, staffTeams, roles } = value;
-  // 쉼표로 여러 명을 한꺼번에 넣을 수 있다
-  const names = [...new Set(draft.split(",").map((n) => n.trim()).filter(Boolean))];
-  const fresh = names.filter((n) => !staff.includes(n));
-  const add = () => {
-    if (!fresh.length) return;
-    onChange({ ...value, staff: [...staff, ...fresh] });
-    setDraft("");
-  };
+  const add = (names: string[], team = "") =>
+    onChange({ ...value, staff: [...staff, ...names], staffTeams: team ? { ...staffTeams, ...Object.fromEntries(names.map((n) => [n, team])) } : staffTeams });
   const remove = (name: string) =>
     // 명단이 정본이다 — 빠진 사람은 소속과 역할에서도 함께 뺀다
     onChange({
@@ -43,6 +37,22 @@ export function StaffEditor({ value, onChange }: { value: StaffPart; onChange: (
   const toggleRole = (k: "supervisors" | "approvers", name: string) =>
     onChange({ ...value, roles: { ...roles, [k]: roles[k].includes(name) ? roles[k].filter((n) => n !== name) : [...roles[k], name] } });
   const none = [!roles.supervisors.length && "관리감독자", !roles.approvers.length && "승인자"].filter(Boolean);
+  /** 고를 수 있는 소속 — 기본 네 팀과, 예전에 적어 둔 다른 이름 */
+  const teams: string[] = [...new Set([...JOB_TEAMS, ...staff.map((n) => staffTeams[n]).filter(Boolean)])];
+  return { add, remove, setTeam, toggleRole, none, teams };
+}
+export function StaffEditor({ value, onChange }: { value: StaffPart; onChange: (v: StaffPart) => void }) {
+  const [draft, setDraft] = React.useState("");
+  const { staff, staffTeams, roles } = value;
+  const ed = staffEdit(value, onChange), { remove, setTeam, toggleRole, none } = ed;
+  // 쉼표로 여러 명을 한꺼번에 넣을 수 있다
+  const names = [...new Set(draft.split(",").map((n) => n.trim()).filter(Boolean))];
+  const fresh = names.filter((n) => !staff.includes(n));
+  const add = () => {
+    if (!fresh.length) return;
+    ed.add(fresh);
+    setDraft("");
+  };
 
   return (
     <div className="space-y-3">

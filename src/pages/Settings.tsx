@@ -10,6 +10,7 @@ import { PageHead, useDetailHead, useMedia } from "@/components/pageHead";
 import {
   EducationTopicEditor, FactorEditor, ListEditor, PushDeviceToggle, ScaleEditor, StaffEditor, StaffLoginCard, SurveyBackfillCard, TbmRiskEditor, ThresholdInput,
 } from "@/components/settingsEditors";
+import { StaffPhone } from "@/components/staffPhone";
 import { SignAlertEditor } from "@/components/signAlert";
 import { DEFAULT_SIGN_TEXT, cleanSignText } from "@/lib/signAlert";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Input, Label, Textarea } from "@/components/ui";
@@ -222,7 +223,9 @@ export function SettingsPage() {
         </Box>
       </>
     ),
-    staff: () => (
+    staff: () => !wide ? (
+      <StaffPhone value={{ staff: settings.staff, staffTeams: settings.staffTeams, roles: settings.roles }} onChange={(v) => void patch(v)} />
+    ) : (
       <Box title={`직원 ${settings.staff.length}명`} desc="월간 게시용 보고서의 열람 명단과 작업평가·TBM·일일교육의 이름 고르기에 쓰입니다. 관리감독자는 TBM 리더로, 승인자는 작업평가 승인과 인쇄물 결재란에 나옵니다.">
         <StaffEditor value={{ staff: settings.staff, staffTeams: settings.staffTeams, roles: settings.roles }} onChange={(v) => void patch(v)} />
       </Box>
