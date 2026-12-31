@@ -23,11 +23,11 @@ export function SignAlertToggle({ card }: { card?: boolean }) {
     : !p.supported ? "이 브라우저에서는 알림을 받을 수 없습니다."
       : p.mine ? `이 기기로 ${p.when}에 알려 드립니다.` : `서명할 문서가 남아 있으면 ${p.when}에 알려 드립니다.`;
   return (
-    <div className={cn("space-y-2", card && "rounded-2xl border bg-card p-4")} data-sign-alert>
+    <div className={card ? "space-y-2 rounded-2xl border bg-card p-4" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 border-t pt-4"} data-sign-alert>
       <h3 className="flex items-center gap-2 text-[15px] font-bold">{card && <Bell className="size-[18px]" />}{card ? "휴대폰으로 서명 알림 받기" : "서명 알림"}</h3>
       <p className="text-sm break-keep text-muted-foreground">{help}</p>
-      {p.error && <p role="alert" className="text-sm font-bold break-keep text-destructive">{p.error}</p>}
-      <div className="flex gap-2">
+      {p.error && <p role="alert" className={cn("text-sm font-bold break-keep text-destructive", !card && "col-span-2")}>{p.error}</p>}
+      <div className={cn("flex gap-2 empty:hidden", !card && "col-start-2 row-span-2 row-start-1")}>
         {p.supported && !ios && <Button size="lg" variant={p.mine ? "outline" : "default"} disabled={p.busy} onClick={() => void p.toggle()}>{p.busy ? "처리 중…" : p.mine ? "알림 끄기" : "알림 받기"}</Button>}
         {card && <Button size="lg" variant="outline" onClick={() => { try { localStorage.setItem(LATER, "1"); } catch { /* 저장이 막힌 브라우저 */ } setHide(true); }}>닫기</Button>}
       </div>

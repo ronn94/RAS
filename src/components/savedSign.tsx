@@ -1,6 +1,6 @@
 import * as React from "react";
 import { SignAlertToggle } from "@/components/signAlert";
-import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
+import { Button, Dialog, DialogHeader, DialogTitle } from "@/components/ui";
 import { InlineSigner } from "@/components/signList";
 import { isPcSign } from "@/components/signature";
 import { isMine, saveMySign, useMySign } from "@/lib/mySign";
@@ -62,13 +62,16 @@ export function MyInfoDialog({ role, onClose }: { role: string; onClose: () => v
                   ? "서명 등록은 휴대폰이나 태블릿에서 할 수 있습니다."
                   : "저장해 두면 내 이름 칸에 서명할 때 '저장된 서명 사용'으로 바로 넣을 수 있습니다. 다른 기기에서도 같은 서명을 씁니다."}
             </p>
+            {/* 버튼은 자기 항목 옆에, 맨 아래에는 닫기만(2026-12-31) */}
+            {(sign || (allowed && !pc)) && (
+              <div className="flex gap-2 pt-1">
+                {allowed && !pc && <Button size="lg" className="flex-1" disabled={busy} onClick={() => setPad(true)}>{sign ? "서명 변경" : "서명 등록"}</Button>}
+                {sign && <Button size="lg" variant="outline" className="flex-1 text-destructive hover:text-destructive" disabled={busy} onClick={() => void remove()}>서명 삭제</Button>}
+              </div>
+            )}
           </div>
           <SignAlertToggle />
-          <DialogFooter>
-            {sign && <Button size="lg" variant="outline" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => void remove()}>서명 삭제</Button>}
-            <Button size="lg" variant="outline" onClick={onClose}>닫기</Button>
-            {allowed && !pc && <Button size="lg" disabled={busy} onClick={() => setPad(true)}>{sign ? "서명 변경" : "서명 등록"}</Button>}
-          </DialogFooter>
+          <Button size="lg" variant="outline" className="w-full" onClick={onClose}>닫기</Button>
         </>
       )}
     </Dialog>
