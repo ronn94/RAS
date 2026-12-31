@@ -2,11 +2,11 @@
  * 내 서명함(2026-12-30) — 문서에 적힌 이름이 로그인한 이름과 같고 아직 비어 있는 서명 칸.
  * target은 store의 sign 함수에 넘기는 값 그대로다(완성본 화면의 서명 칸과 같다).
  */
-import type { JobAssessment } from "@/lib/jobAssessment";
-import { isEducation, type RoutineDoc } from "@/lib/routine";
-import { noSignMap } from "@/lib/noSign";
-import { nameKey } from "@/lib/signRule";
-import type { Training } from "@/lib/types";
+import type { JobAssessment } from "./jobAssessment";
+import { isEducation, type RoutineDoc } from "./routine";
+import { noSignMap } from "./noSign";
+import { nameKey } from "./signRule";
+import type { Training } from "./types";
 
 export type MySlot = { target: string; label: string };
 export type MySign = {

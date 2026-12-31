@@ -23,7 +23,7 @@ export const setOnUnauthorized = (fn: (() => void) | null) => {
   onUnauthorized = fn;
 };
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     credentials: "same-origin",
@@ -151,6 +151,10 @@ export const putPushSubscription = (sub: PushSubscriptionJSON) =>
   api("/push/subscribe", { method: "POST", body: JSON.stringify(sub) });
 export const deletePushSubscription = (endpoint: string) =>
   api("/push/subscribe", { method: "DELETE", body: JSON.stringify({ endpoint }) });
+export const hasPushSubscription = (endpoint: string) => api<{ on: boolean }>(`/push/subscribe?endpoint=${encodeURIComponent(endpoint)}`);
+/** 직원 서명 알림(관리자) — 알림을 켠 직원, 지금 보내기 */
+export const listAlertStaff = () => api<{ names: string[] }>("/push/staff");
+export const sendSignAlertNow = () => api<{ sent: number; left: number }>("/push/staff", { method: "POST" });
 export const sendTestPush = () => api<{ sent: number; removed: number }>("/push/test", { method: "POST" });
 
 /** 비고='설문'인 옛 평가표 행을 설문지로 등록한다 — 몇 번을 눌러도 안전하다(이미 등록된 건 자동 건너뜀) */

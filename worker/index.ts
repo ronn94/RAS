@@ -22,6 +22,7 @@ import { clearRefusal, jobOwner, nameKey, openSlot, routineOwner, signRefusal, t
 import type { Bindings } from "./bindings";
 import { runDailyDigest } from "./digest";
 import { sendPush } from "./push";
+import { myPush, runSignAlert, staffPush } from "./signAlert";
 import { backfillSurveysFromNotes } from "./backfillSurveys";
 import { aiHazard, aiSimilar } from "./ai";
 import { checkRoutes, checkTokenFor, linkRoutes, viewRoutes } from "./link";
@@ -107,6 +108,7 @@ app.post("/api/auth/extend", (c) => extendSession(c));
 app.get("/api/me/sign", (c) => mySign(c));
 app.put("/api/me/sign", (c) => mySign(c));
 app.post("/api/me/sign", (c) => mySign(c));
+app.on(["GET", "PUT", "DELETE"], "/api/me/push", (c) => myPush(c));
 app.put("/api/auth/staff", adminOnly, (c) => setStaffPassword(c));
 
 /**
@@ -743,6 +745,10 @@ app.get("/api/push/vapid-key", adminOnly, async (c) => {
   return c.json({ publicKey: c.env.VAPID_PUBLIC_KEY });
 });
 
+app.get("/api/push/subscribe", adminOnly, async (c) =>
+  c.json({ on: !!(await c.env.ras_db.prepare("SELECT 1 FROM push_subscriptions WHERE endpoint = ?1").bind(c.req.query("endpoint") ?? "").first()) }));
+/** 직원 서명 알림 — 켠 직원 보기, 지금 보내기 */
+app.on(["GET", "POST"], "/api/push/staff", adminOnly, (c) => staffPush(c));
 app.post("/api/push/subscribe", adminOnly, async (c) => {
   const body = await c.req.json<{ endpoint: string; keys: { p256dh: string; auth: string } }>();
   if (!body.endpoint || !body.keys?.p256dh || !body.keys?.auth) {
@@ -968,8 +974,9 @@ app.post("/api/wipe", adminOnly, async (c) => {
 
 export default {
   fetch: app.fetch,
-  /** wrangler.toml의 [triggers] crons가 매일 08:00(KST)에 부른다 */
-  scheduled: async (_event: ScheduledEvent, env: Bindings) => {
-    await runDailyDigest(env);
+  /** wrangler.toml의 [triggers] — 매일 08:00(KST)에는 관리자 요약, 10분마다 직원 서명 알림 */
+  scheduled: async (event: ScheduledEvent, env: Bindings) => {
+    if (event.cron === "*/10 * * * *") await runSignAlert(env, event.scheduledTime);
+    else await runDailyDigest(env);
   },
 };

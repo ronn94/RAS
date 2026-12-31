@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SignAlertToggle } from "@/components/signAlert";
 import { Button, Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
 import { InlineSigner } from "@/components/signList";
 import { isPcSign } from "@/components/signature";
@@ -62,6 +63,7 @@ export function MyInfoDialog({ role, onClose }: { role: string; onClose: () => v
                   : "저장해 두면 내 이름 칸에 서명할 때 '저장된 서명 사용'으로 바로 넣을 수 있습니다. 다른 기기에서도 같은 서명을 씁니다."}
             </p>
           </div>
+          <SignAlertToggle />
           <DialogFooter>
             {sign && <Button size="lg" variant="outline" className="text-destructive hover:text-destructive" disabled={busy} onClick={() => void remove()}>서명 삭제</Button>}
             <Button size="lg" variant="outline" onClick={onClose}>닫기</Button>

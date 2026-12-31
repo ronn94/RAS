@@ -8,7 +8,7 @@ import type { EducationTopic, TbmRisk } from "@/lib/routine";
 import type { HazardFactor } from "@/lib/types";
 import { saveStaffPassword } from "@/lib/auth";
 import { backfillSurveysFromNotes, sendTestPush } from "@/lib/db";
-import { currentSubscription, needsHomeScreenOnIOS, pushSupported, subscribePush, unsubscribePush } from "@/lib/push";
+import { adminPushOn, needsHomeScreenOnIOS, pushSupported, subscribePush, unsubscribePush } from "@/lib/push";
 import { cn } from "@/lib/utils";
 
 /**
@@ -161,7 +161,7 @@ export function PushDeviceToggle() {
       setSubscribed(false);
       return;
     }
-    setSubscribed(!!(await currentSubscription()));
+    setSubscribed(await adminPushOn().catch(() => false));
   }, []);
 
   React.useEffect(() => {

@@ -3,6 +3,7 @@
  * 내 이름 칸이 비어 있는 문서만 모아 보고, 한 번 그린 서명으로 이어서 서명한다.
  */
 import * as React from "react";
+import { SignAlertToggle } from "@/components/signAlert";
 import { Check, Eraser } from "lucide-react";
 import { Button, Card, CardContent, Dialog, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui";
 import { PageHead } from "@/components/pageHead";
@@ -37,6 +38,7 @@ export function MySignsPage({ onOpen }: { onOpen: (x: MySign) => void }) {
   return (
     <div className="space-y-4">
       <PageHead desc={`${identity.name} 님 이름이 적혀 있고 아직 서명하지 않은 문서입니다.`} className="max-md:hidden" />
+      <SignAlertToggle card />
       {!items.length ? (
         loading ? <p className="py-16 text-center text-sm text-muted-foreground">불러오는 중…</p> : (
           <div className="flex min-h-[50svh] flex-col items-center justify-center gap-2 text-center">

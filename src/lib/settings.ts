@@ -2,6 +2,7 @@
  * 앱 설정 — 유지보수를 코드 수정 없이 하기 위한 값들.
  * IndexedDB의 settings 스토어에 단일 레코드로 저장한다.
  */
+import { DEFAULT_SIGN_ALERT, DEFAULT_SIGN_TEXT, cleanSignAlert, cleanSignText, type SignAlert, type SignAlertText } from "./signAlert";
 import { DEFAULT_EDUCATION_TOPICS, DEFAULT_TBM_RISKS, type EducationTopic, type TbmRisk } from "./routine";
 import { HAZARD_FACTORS, STATUSES, type HazardFactor } from "./types";
 
@@ -42,6 +43,9 @@ export type AppSettings = {
     newSurvey: boolean; // 설문지 제출 즉시
     newStopwork: boolean; // 작업중지·우선조치 신규 접수 즉시
   };
+  /** 직원 서명 알림(src/lib/signAlert.ts) — 관리자 알림과 달리 직원이 받는다 */
+  signAlert: SignAlert;
+  signAlertText: SignAlertText;
   /** 목록 */
   processes: string[]; // 공정명
   /**
@@ -109,6 +113,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   // 전부 기본 켜짐 — 관리자가 필요 없는 종류만 끈다
   notifications: { dueDate: true, stopworkStale: true, newSurvey: true, newStopwork: true },
+  signAlert: DEFAULT_SIGN_ALERT,
+  signAlertText: DEFAULT_SIGN_TEXT,
   processes: [],
   hazardFactors: HAZARD_FACTORS.map((f) => ({ ...f, types: f.types.map((t) => ({ ...t })) })),
   statuses: [...STATUSES],
@@ -173,6 +179,8 @@ export function withDefaults(saved: Partial<AppSettings> | undefined | null): Ap
     profile: { ...DEFAULT_SETTINGS.profile, ...saved.profile },
     permissions: { ...DEFAULT_SETTINGS.permissions, ...saved.permissions },
     notifications: { ...DEFAULT_SETTINGS.notifications, ...saved.notifications },
+    signAlert: cleanSignAlert(saved.signAlert),
+    signAlertText: cleanSignText(saved.signAlertText),
     processes: saved.processes ?? [],
     hazardFactors: migrateFactors(saved),
     statuses: saved.statuses?.length ? saved.statuses : DEFAULT_SETTINGS.statuses,

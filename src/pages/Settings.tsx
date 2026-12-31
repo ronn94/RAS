@@ -10,6 +10,8 @@ import { PageHead, useDetailHead, useMedia } from "@/components/pageHead";
 import {
   EducationTopicEditor, FactorEditor, ListEditor, PushDeviceToggle, ScaleEditor, StaffEditor, StaffLoginCard, SurveyBackfillCard, TbmRiskEditor, ThresholdInput,
 } from "@/components/settingsEditors";
+import { SignAlertEditor } from "@/components/signAlert";
+import { DEFAULT_SIGN_TEXT, cleanSignText } from "@/lib/signAlert";
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox, Input, Label, Textarea } from "@/components/ui";
 import { JOB_TEAMS } from "@/lib/jobAssessment";
 import { DEFAULT_SETTINGS, DEFAULT_STOPWORK_TICKER, type AppSettings } from "@/lib/settings";
@@ -20,7 +22,7 @@ import { useStore } from "@/store";
 /** 저장을 눌러야 반영되는 항목 */
 const TYPED = {
   profile: "관리자 이름", loginNotice: "로그인 공지", stopWorkTicker: "전광판 문구", org: "기본값", risk: "위험성 기준",
-  hazardFactors: "유해위험요인 분류표", tbmRisks: "TBM 위험요인", educationTopics: "일일교육 내용", educationDefaults: "일일교육 실시자",
+  hazardFactors: "유해위험요인 분류표", tbmRisks: "TBM 위험요인", educationTopics: "일일교육 내용", educationDefaults: "일일교육 실시자", signAlertText: "서명 알림 문구",
 } as const;
 type TypedKey = keyof typeof TYPED;
 type Edits = Partial<Pick<AppSettings, TypedKey>>;
@@ -31,7 +33,7 @@ const SECTIONS = [
   { key: "notice", label: "공지·전광판", edits: ["loginNotice", "stopWorkTicker"] },
   { key: "staff", label: "직원 명단", edits: [] },
   { key: "perm", label: "직원 권한", edits: [] },
-  { key: "push", label: "알림", edits: [] },
+  { key: "push", label: "알림", edits: ["signAlertText"] },
   { key: "lists", label: "기본값·목록", edits: ["org"] },
   { key: "risk", label: "위험성 기준", edits: ["risk", "hazardFactors"] },
   { key: "routine", label: "TBM·일일교육", edits: ["tbmRisks", "educationTopics", "educationDefaults"] },
@@ -49,6 +51,7 @@ function tidy(e: Edits): Edits {
   if (v.educationTopics) v.educationTopics = v.educationTopics.filter((t) => t.text.trim() || t.note.trim());
   if (v.tbmRisks) v.tbmRisks = v.tbmRisks.filter((r) => r.label.trim() || r.measures.length);
   if (v.hazardFactors) v.hazardFactors = v.hazardFactors.map((f) => ({ ...f, types: f.types.filter((t) => t.label.trim() || t.actions.length) })).filter((f) => f.name.trim() || f.types.length);
+  if (v.signAlertText) v.signAlertText = cleanSignText(v.signAlertText);
   return v;
 }
 
@@ -181,7 +184,7 @@ export function SettingsPage() {
     notice: settings.loginNotice ? "로그인 공지 사용 중" : "로그인 공지 없음",
     staff: `${settings.staff.length}명 · 관리감독자 ${settings.roles.supervisors.length} · 승인자 ${settings.roles.approvers.length}`,
     perm: on(settings.permissions, PERMS),
-    push: on(settings.notifications, ALERTS),
+    push: `관리자 ${on(settings.notifications, ALERTS)} · 직원 서명 알림 ${settings.signAlert.on ? "켜짐" : "꺼짐"}`,
     lists: `공정명 ${settings.processes.length} · 조치상태 ${settings.statuses.length} · 담당자 ${settings.owners.length}`,
     risk: `고위험군 ${settings.risk.threshold}점 이상 · 요인구분 ${settings.hazardFactors.length}`,
     routine: `위험요인 ${settings.tbmRisks.length} · 교육내용 ${settings.educationTopics.length}`,
@@ -224,8 +227,18 @@ export function SettingsPage() {
     ),
     push: () => (
       <>
-        <Box title="이 기기" desc="알림은 관리자만 받습니다. 받을 기기마다 한 번씩 켜야 합니다."><PushDeviceToggle /></Box>
-        <Box title="알림 종류" desc="여기서 끄면 모든 기기에 오지 않습니다."><Checks items={ALERTS} value={settings.notifications} onChange={(notifications) => void patch({ notifications })} /></Box>
+        <Box title="직원 서명 알림" desc="내 서명함에 서명할 문서가 남은 직원의 휴대폰으로 알려 줍니다. 남은 서명이 없는 직원에게는 가지 않습니다.">
+          <SignAlertEditor value={settings.signAlert} text={cleanSignText(draft.signAlertText)} onChange={(signAlert) => void patch({ signAlert })}>
+            <div className="space-y-3">
+              <Label className="block">알림 문구</Label>
+              <Input aria-label="알림 제목" maxLength={40} value={draft.signAlertText.title} placeholder={DEFAULT_SIGN_TEXT.title} onChange={(e) => edit({ signAlertText: { ...draft.signAlertText, title: e.target.value } })} />
+              <Textarea aria-label="알림 내용" rows={2} maxLength={120} value={draft.signAlertText.body} placeholder={DEFAULT_SIGN_TEXT.body} onChange={(e) => edit({ signAlertText: { ...draft.signAlertText, body: e.target.value } })} />
+              <p className="text-[13px] break-keep text-muted-foreground">{"{이름}은 직원 이름으로, {건수}는 남은 문서 수로 바뀝니다. 비우면 기본 문구가 나갑니다."}</p>
+            </div>
+          </SignAlertEditor>
+        </Box>
+        <Box title="관리자 알림 · 이 기기" desc="아래 종류의 알림은 관리자만 받습니다. 받을 기기마다 한 번씩 켜야 합니다."><PushDeviceToggle /></Box>
+        <Box title="관리자 알림 종류" desc="여기서 끄면 모든 기기에 오지 않습니다."><Checks items={ALERTS} value={settings.notifications} onChange={(notifications) => void patch({ notifications })} /></Box>
       </>
     ),
     lists: () => (
