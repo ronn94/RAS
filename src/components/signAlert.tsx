@@ -5,7 +5,7 @@ import { Button, Checkbox, Label, Select } from "@/components/ui";
 import { isPcSign } from "@/components/signature";
 import { listAlertStaff, sendSignAlertNow } from "@/lib/db";
 import { needsHomeScreenOnIOS } from "@/lib/push";
-import { DAY_NAMES, DAY_ORDER, MAX_TIMES, SIGN_KINDS, SIGN_SPANS, fillSignText, whenText, type SignAlert, type SignAlertText } from "@/lib/signAlert";
+import { DAY_NAMES, DAY_ORDER, MAX_TIMES, SIGN_KINDS, SIGN_SPANS, fillSignText, instantText, staffWhen, type SignAlert, type SignAlertText } from "@/lib/signAlert";
 import { useStaffPush } from "@/lib/staffPush";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ export function SignAlertToggle({ card }: { card?: boolean }) {
   const ios = needsHomeScreenOnIOS();
   const help = ios ? "아이폰은 공유 버튼에서 ‘홈 화면에 추가’를 누른 뒤, 그 아이콘으로 열어야 켤 수 있습니다."
     : !p.supported ? "이 브라우저에서는 알림을 받을 수 없습니다."
-      : p.mine ? `이 기기로 ${p.when}에 알려 드립니다.` : `서명할 문서가 남아 있으면 ${p.when}에 알려 드립니다.`;
+      : p.mine ? `이 기기로 ${p.when} 알려 드립니다.` : `서명할 문서가 남아 있으면 ${p.when} 알려 드립니다.`;
   return (
     <div className={card ? "space-y-2 rounded-2xl border bg-card p-4" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1 border-t pt-4"} data-sign-alert>
       <h3 className="flex items-center gap-2 text-[15px] font-bold">{card && <Bell className="size-[18px]" />}{card ? "휴대폰으로 서명 알림 받기" : "서명 알림"}</h3>
@@ -45,7 +45,9 @@ export function SignAlertEditor({ value: v, text, onChange, children }: { value:
   const [msg, setMsg] = React.useState(""), [busy, setBusy] = React.useState(false);
   React.useEffect(() => { listAlertStaff().then((x) => setNames(x.names)).catch(() => undefined); }, []);
   const time = `${h}:${m}`, full = v.times.length >= MAX_TIMES, none = !SIGN_KINDS.some((k) => v.kinds[k.key]);
-  const missing = [!v.days.length && "요일", !v.times.length && "시각", none && "문서"].filter(Boolean).join(", ");
+  // 즉시 알림만 쓰면 요일·시각은 비워 둘 수 있다
+  const only = v.instant && (!v.days.length || !v.times.length);
+  const missing = [!only && !v.days.length && "요일", !only && !v.times.length && "시각", none && "문서"].filter(Boolean).join(", ");
   const now = async () => {
     if (!confirm("서명할 문서가 남은 직원에게 지금 알림을 보낼까요?")) return;
     setBusy(true);
@@ -58,9 +60,13 @@ export function SignAlertEditor({ value: v, text, onChange, children }: { value:
     <div className="space-y-5" data-sign-alert-editor>
       <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-muted/40 px-3.5 py-2">
         <Checkbox checked={v.on} onChange={(e) => onChange({ ...v, on: e.target.checked })} />
-        <span className="min-w-0"><b className="block text-[15px]">서명 알림 보내기</b><span className="block text-[13px] break-keep text-muted-foreground">{!v.on ? "꺼져 있습니다. 아래에서 정해 두고 켜면 됩니다" : missing ? "켜져 있지만 지금은 보내지 않습니다" : `${whenText(v)}에 보냅니다`}</span></span>
+        <span className="min-w-0"><b className="block text-[15px]">서명 알림 보내기</b><span className="block text-[13px] break-keep text-muted-foreground">{!v.on ? "꺼져 있습니다. 아래에서 정해 두고 켜면 됩니다" : missing ? "켜져 있지만 지금은 보내지 않습니다" : `${staffWhen(v)} 보냅니다`}</span></span>
       </label>
       {v.on && missing && <p role="alert" className="text-sm font-bold text-destructive">아직 고르지 않은 것: {missing}</p>}
+      <label className={cn("flex min-h-14 cursor-pointer items-center gap-3 rounded-xl bg-muted/40 px-3.5 py-2", !v.on && "opacity-50")}>
+        <Checkbox checked={v.instant} disabled={!v.on} onChange={(e) => onChange({ ...v, instant: e.target.checked })} />
+        <span className="min-w-0"><b className="block text-[15px]">새 문서 즉시 알림</b><span className="block text-[13px] break-keep text-muted-foreground">문서가 저장되면 새로 서명할 사람에게 바로 보냅니다. 저장한 본인에게는 가지 않습니다</span></span>
+      </label>
       <div className="space-y-2">
         <Label className="block">요일</Label>
         <div className="grid max-w-md grid-cols-7 gap-1.5" role="group" aria-label="보낼 요일">
@@ -93,6 +99,13 @@ export function SignAlertEditor({ value: v, text, onChange, children }: { value:
         <b className="mt-1 block text-[15px] break-words">{fillSignText(text.title, "홍길동", 3)}</b>
         <span className="block text-sm break-words">{fillSignText(text.body, "홍길동", 3)}</span>
       </div>
+      {v.instant && (() => { const t = instantText("홍길동", "작업평가", "배관 용접 작업"); return (
+        <div className="max-w-md rounded-2xl border bg-muted/40 p-3.5" aria-label="즉시 알림 미리보기">
+          <span className="text-xs text-muted-foreground">즉시 알림 미리보기</span>
+          <b className="mt-1 block text-[15px] break-words">{t.title}</b>
+          <span className="block text-sm break-words">{t.body}</span>
+        </div>
+      ); })()}
       <div className="space-y-2 border-t pt-4">
         <p className="text-sm break-keep"><b>알림을 켠 직원 {names ? `${names.length}명` : "확인 중"}</b>{!!names?.length && <span className="text-muted-foreground"> {names.join(", ")}</span>}</p>
         <p className="text-[13px] break-keep text-muted-foreground">위에서 켜면 직원의 내 서명함과 내 정보에 ‘알림 받기’가 나옵니다. 직원이 휴대폰에서 한 번 눌러야 받습니다.</p>

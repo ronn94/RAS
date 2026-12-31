@@ -22,7 +22,7 @@ import { clearRefusal, jobOwner, nameKey, openSlot, routineOwner, signRefusal, t
 import type { Bindings } from "./bindings";
 import { runDailyDigest } from "./digest";
 import { sendPush } from "./push";
-import { myPush, runSignAlert, staffPush } from "./signAlert";
+import { myPush, notifyNewSigners, runSignAlert, staffPush } from "./signAlert";
 import { backfillSurveysFromNotes } from "./backfillSurveys";
 import { aiHazard, aiSimilar } from "./ai";
 import { checkRoutes, checkTokenFor, linkRoutes, viewRoutes } from "./link";
@@ -230,7 +230,7 @@ async function putKeeping(
   body: Record<string, unknown>,
   who: Signer,
   preserve: (incoming: Record<string, unknown>, stored: Record<string, unknown>, who: Signer) => Record<string, unknown>,
-): Promise<Record<string, unknown> | null> {
+): Promise<{ doc: Record<string, unknown>; prev: string | null } | null> {
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     const row = await env.ras_db.prepare(`SELECT data FROM ${table} WHERE id = ?1`).bind(id).first<{ data: string }>();
     const kept = preserve(body, row ? (JSON.parse(row.data) as Record<string, unknown>) : {}, who);
@@ -240,10 +240,18 @@ async function putKeeping(
     const res = row
       ? await env.ras_db.prepare(`UPDATE ${table} SET data = ?2, facility = ?3, process = ?4, updated_at = ?5 WHERE id = ?1 AND data = ?6`).bind(...values, row.data).run()
       : await env.ras_db.prepare(`INSERT INTO ${table} (id, data, facility, process, updated_at) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(id) DO NOTHING`).bind(...values).run();
-    if (res.meta.changes) return doc;
+    if (res.meta.changes) return { doc, prev: row?.data ?? null };
     await pause(attempt);
   }
   return null;
+}
+/** putKeeping으로 저장하고 답한다 — 새로 서명할 사람이 생겼으면 바로 알린다(응답은 기다리게 하지 않는다) */
+async function saveSigned(c: Context<{ Bindings: Bindings; Variables: Variables }>, table: string, id: string, body: Record<string, unknown>, preserve: Parameters<typeof putKeeping>[5]) {
+  const who = await loadSigner(c);
+  const saved = await putKeeping(c.env, table, id, body, who, preserve);
+  if (!saved) return c.json({ error: "다른 사람이 서명하는 중이라 저장하지 못했습니다. 다시 저장해 주세요." }, 409);
+  c.executionCtx.waitUntil(notifyNewSigners(c.env, table, saved.prev, saved.doc, who.me));
+  return c.json(saved.doc);
 }
 
 /* ── 공용: JSON 문서 컬렉션(assessments / hazard_infos) ──────── */
@@ -291,10 +299,7 @@ function collection<T extends { id: string } = Record<string, unknown> & { id: s
       ? !!(await c.env.ras_db.prepare(`SELECT 1 FROM ${table} WHERE id = ?1`).bind(id).first())
       : true;
     const body = await c.req.json<Record<string, unknown>>();
-    if (preserve) {
-      const saved = await putKeeping(c.env, table, id, body, await loadSigner(c), preserve);
-      return saved ? c.json(saved) : c.json({ error: "다른 사람이 서명하는 중이라 저장하지 못했습니다. 다시 저장해 주세요." }, 409);
-    }
+    if (preserve) return saveSigned(c, table, id, body, preserve);
     const updatedAt = Date.now();
     const doc = { ...body, id, updatedAt };
     await c.env.ras_db
@@ -636,8 +641,7 @@ function routineAssessmentsRouter(
     const denied = await checkWrite(c, body.kind);
     if (denied) return denied;
     if (await lockedForGuest(c, id)) return c.json({ error: "잠긴 문서는 수정할 수 없습니다." }, 403);
-    const saved = await putKeeping(c.env, table, id, body, await loadSigner(c), preserve);
-    return saved ? c.json(saved) : c.json({ error: "다른 사람이 서명하는 중이라 저장하지 못했습니다. 다시 저장해 주세요." }, 409);
+    return saveSigned(c, table, id, body, preserve);
   });
 
   r.delete("/:id", async (c) => {

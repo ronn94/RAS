@@ -21,5 +21,5 @@ export function useStaffPush() {
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  return { ready: !!info, on: !!info?.on, mine: !!info?.mine, when: info?.when || "정한 시각", supported: pushSupported(), busy, error, toggle };
+  return { ready: !!info, on: !!info?.on, mine: !!info?.mine, when: info?.when || "정한 시각에", supported: pushSupported(), busy, error, toggle };
 }

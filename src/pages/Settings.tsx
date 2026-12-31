@@ -184,7 +184,7 @@ export function SettingsPage() {
     notice: settings.loginNotice ? "로그인 공지 사용 중" : "로그인 공지 없음",
     staff: `${settings.staff.length}명 · 관리감독자 ${settings.roles.supervisors.length} · 승인자 ${settings.roles.approvers.length}`,
     perm: on(settings.permissions, PERMS),
-    push: `관리자 ${on(settings.notifications, ALERTS)} · 직원 서명 알림 ${settings.signAlert.on ? "켜짐" : "꺼짐"}`,
+    push: `관리자 ${on(settings.notifications, ALERTS)} · 직원 서명 알림 ${settings.signAlert.on ? (settings.signAlert.instant ? "켜짐(즉시 포함)" : "켜짐") : "꺼짐"}`,
     lists: `공정명 ${settings.processes.length} · 조치상태 ${settings.statuses.length} · 담당자 ${settings.owners.length}`,
     risk: `고위험군 ${settings.risk.threshold}점 이상 · 요인구분 ${settings.hazardFactors.length}`,
     routine: `위험요인 ${settings.tbmRisks.length} · 교육내용 ${settings.educationTopics.length}`,
