@@ -465,5 +465,6 @@ export function StopWorksPage({ openId, startNew, onOpen }: { openId: string | n
 function StopWorkTicker() {
   // 설정 › 작업중지권 전광판 문구(비우면 기본 문구)
   const { settings } = useStore();
+  if (!settings.tickers.stopWork) return null;
   return <Ticker text={(settings.stopWorkTicker || "").trim() || DEFAULT_STOPWORK_TICKER} />;
 }

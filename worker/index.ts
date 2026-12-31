@@ -44,7 +44,7 @@ const PUBLIC_PATHS = new Set(["/api/check", "/api/auth/login", "/api/auth/login-
 app.get("/api/auth/notice", async (c) => {
   const row = await c.env.ras_db.prepare("SELECT data FROM settings WHERE id = 'app'").first<{ data: string }>();
   let notice = "";
-  try { const v = row ? JSON.parse(row.data).loginNotice : ""; notice = typeof v === "string" ? v.slice(0, 2000) : ""; } catch { /* 무시 */ }
+  try { const s = row ? JSON.parse(row.data) : {}, v = s.tickers?.login === false ? "" : s.loginNotice; notice = typeof v === "string" ? v.slice(0, 2000) : ""; } catch { /* 무시 */ }
   return c.json({ notice, staff: !!(await staffPassword(c.env.ras_db)) }, 200, { "cache-control": "no-store" });
 });
 

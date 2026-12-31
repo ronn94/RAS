@@ -93,6 +93,10 @@ function Checks<K extends string>({ items, value, onChange }: { items: readonly 
   );
 }
 
+const TICKERS = [
+  { key: "stopWork", label: "작업중지권 전광판", hint: "작업중지권 화면 맨 위" },
+  { key: "login", label: "로그인 공지 전광판", hint: "로그인 화면의 로고 아래" },
+] as const;
 const PERMS = [
   { key: "edit", label: "평가표 편집", hint: "평가표 항목 추가·수정" },
   { key: "delete", label: "삭제", hint: "평가표·행·유해위험정보 삭제" },
@@ -181,7 +185,7 @@ export function SettingsPage() {
   const on = (v: Record<string, boolean>, keys: readonly { key: string }[]) => `${keys.length}가지 중 ${keys.filter((k) => v[k.key]).length}가지 켜짐`;
   const summary: Record<SectionId, string> = {
     login: "직원 비밀번호, 관리자 이름",
-    notice: settings.loginNotice ? "로그인 공지 사용 중" : "로그인 공지 없음",
+    notice: `작업중지권 전광판 ${settings.tickers.stopWork ? "켜짐" : "꺼짐"} · 로그인 공지 ${!settings.loginNotice ? "없음" : settings.tickers.login ? "켜짐" : "꺼짐"}`,
     staff: `${settings.staff.length}명 · 관리감독자 ${settings.roles.supervisors.length} · 승인자 ${settings.roles.approvers.length}`,
     perm: on(settings.permissions, PERMS),
     push: `관리자 ${on(settings.notifications, ALERTS)} · 직원 서명 알림 ${settings.signAlert.on ? (settings.signAlert.instant ? "켜짐(즉시 포함)" : "켜짐") : "꺼짐"}`,
@@ -206,6 +210,9 @@ export function SettingsPage() {
     ),
     notice: () => (
       <>
+        <Box title="전광판 켜기·끄기" desc="꺼도 아래에 적어 둔 문구는 그대로 남습니다. 다시 켜면 그 문구가 나옵니다.">
+          <Checks items={TICKERS} value={settings.tickers} onChange={(tickers) => void patch({ tickers })} />
+        </Box>
         <Box title="로그인 화면 공지사항" desc="로그인 화면의 로고 아래에 보입니다. 비우면 숨겨집니다.">
           <Textarea aria-label="로그인 화면 공지사항" rows={4} maxLength={2000} value={draft.loginNotice} onChange={(e) => edit({ loginNotice: e.target.value })} placeholder="예: 11월 20일 18시~20시 시스템 점검이 있습니다." />
         </Box>
