@@ -201,10 +201,9 @@ export function SettingsPage() {
     login: () => (
       <>
         <StaffLoginCard />
-        <Box title="관리자 이름" desc="관리자로 로그인했을 때 화면에 보이는 이름과 직책입니다. 아차사고를 조치완료로 바꿀 때 조치자 칸에도 채워집니다.">
+        <Box title="관리자 이름" desc="관리자로 로그인했을 때 화면에 보이는 이름입니다. 아차사고를 조치완료로 바꿀 때 조치자 칸에도 채워집니다.">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="이름" value={draft.profile.name} onChange={(name) => edit({ profile: { ...draft.profile, name } })} />
-            <Field label="직책" value={draft.profile.role} onChange={(role) => edit({ profile: { ...draft.profile, role } })} />
           </div>
         </Box>
       </>

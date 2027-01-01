@@ -119,8 +119,9 @@ function Router({ identity }: { identity: Identity }) {
     location.reload();
   };
 
+  // 이름 옆 표기는 BP·PTW와 같이 관리자·구성원 두 가지뿐이다(2027-01-01)
   const displayName = identity.name || (identity.role === "guest" ? "게스트" : settings.profile.name || "관리자");
-  const displayRole = identity.role === "guest" ? (identity.name ? "직원" : "보기 전용") : identity.name ? "관리자" : settings.profile.role;
+  const displayRole = identity.role === "guest" ? "구성원" : "관리자";
 
   return (
     <Shell

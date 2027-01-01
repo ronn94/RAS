@@ -356,7 +356,7 @@ export function Shell({
           <Popup
             label="계정 메뉴"
             triggerClassName="hidden h-10 items-center gap-2 rounded-[10px] border border-field px-3 text-sm font-bold hover:bg-muted md:flex"
-            trigger={<><UserRound className="size-5" />{user.name}<span className="rounded-md bg-accent px-[7px] py-0.5 text-xs text-accent-foreground">{user.role}</span><ChevronDown className="size-4" /></>}
+            trigger={<><UserRound className="size-5" />{user.name}{user.role !== user.name && <span className="rounded-md bg-accent px-[7px] py-0.5 text-xs text-accent-foreground">{user.role}</span>}<ChevronDown className="size-4" /></>}
           >
             {(close) => <><AppSwitch onGo={close} />{accountRows(close)}</>}
           </Popup>
@@ -364,7 +364,7 @@ export function Shell({
             <Popup label="더보기" triggerClassName={ICON_BTN} trigger={<EllipsisVertical />}>
               {(close) => (
                 <>
-                  <div className="px-3 pt-2 pb-1 text-sm text-muted-foreground"><b className="text-foreground">{user.name}</b> · {user.role}</div>
+                  <div className="px-3 pt-2 pb-1 text-sm text-muted-foreground"><b className="text-foreground">{user.name}</b>{user.role !== user.name && ` · ${user.role}`}</div>
                   <SessionTimer session={session} className="h-11 w-full px-3 text-[15px] [&>button]:ml-auto" />
                   <AppSwitch onGo={close} className="mt-1.5 border-t pt-2" />
                   {accountRows(close)}
@@ -420,7 +420,7 @@ function MenuPage({ groups, user, session, onSelect, onQr, rows }: { groups: typ
     <div className="mx-auto w-full max-w-xl space-y-3">
       <div className="flex items-center gap-3 rounded-2xl bg-card px-4 py-2.5 border">
         <span className="grid size-10 shrink-0 place-content-center rounded-full bg-accent text-accent-foreground"><UserRound className="size-5" /></span>
-        <span className="min-w-0 flex-1"><b className="block truncate">{user.name}</b><span className="text-xs text-muted-foreground">{user.role}</span></span>
+        <span className="min-w-0 flex-1"><b className="block truncate">{user.name}</b>{user.role !== user.name && <span className="text-xs text-muted-foreground">{user.role}</span>}</span>
         <SessionTimer session={session} />
       </div>
       {groups.map((g) => (
