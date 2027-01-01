@@ -86,7 +86,7 @@ export async function linkRoutes(c: C) {
   if (parts[0] === "bp-links" && c.req.method === "POST") {
     const body = (await c.req.json().catch(() => null)) as { ids?: unknown } | null;
     const ids = Array.isArray(body?.ids) ? body!.ids.filter((x): x is string => typeof x === "string").slice(0, 5000) : [];
-    await c.env.ras_db.prepare("INSERT INTO settings (id, data, updated_at) VALUES ('bp_links', ?1, ?2) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at")
+    await c.env.ras_db.prepare("INSERT INTO settings (id, data, updated_at) VALUES ('bp_links', ?1, ?2) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at WHERE settings.data <> excluded.data") // 10분마다 같은 목록이 온다 — 달라졌을 때만 쓴다
       .bind(JSON.stringify(ids), Date.now()).run();
     return c.json({ ok: true, count: ids.length });
   }
