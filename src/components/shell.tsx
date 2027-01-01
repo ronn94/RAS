@@ -221,12 +221,12 @@ function SideNav({ groups, counts, view, onSelect, open, onToggle, secondary }: 
 }
 
 /** 누르면 펼쳐지는 작은 메뉴 — 바깥을 누르거나 Esc면 닫힌다 */
-/** 상단바 메뉴의 플랫폼 이동(2027-01-01, 시안 1안) — BP·RAS·작업허가서 세 앱이 같은 모양·같은 자리.
+/** 상단바 메뉴의 플랫폼 이동(2027-01-01, 시안 1안) — BP·RAS·PTW 세 앱이 같은 모양·같은 자리.
  *  쓰던 내용이 사라지지 않게 새 창으로 연다. 아이콘은 설치 아이콘과 같은 그림(public/apps) */
 const APPS = [
   { key: "bp", label: "BP", url: "https://safety-docs.hubfib.workers.dev" },
   { key: "ras", label: "RAS", url: "https://ras.hubfib.workers.dev" },
-  { key: "permit", label: "작업허가서", url: "https://work-permit.hubfib.workers.dev" },
+  { key: "ptw", label: "PTW", url: "https://work-permit.hubfib.workers.dev" },
 ];
 const APP = "grid justify-items-center gap-1.5 rounded-xl pt-2.5 pb-2 text-[13px] leading-4 font-semibold tracking-tight whitespace-nowrap [&>img]:size-10 [&>img]:rounded-[11px]";
 function AppSwitch({ onGo, className }: { onGo: () => void; className?: string }) {
