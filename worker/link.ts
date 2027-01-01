@@ -63,6 +63,21 @@ const summary = async (d: JobAssessment) => ({
   internal: d.participants.filter((p) => !p.external && p.name.trim()).map((p) => ({ name: p.name.trim(), signed: !!p.sign })),
 });
 
+/** BP 내 서명함 '요약'(2027-01-01) — 서명 전에 읽어야 할 위험과 조치만 글로 보낸다. 사람 이름·서명은 넣지 않는다 */
+const brief = (d: JobAssessment) => {
+  const facts: [string, string][] = [["장소", [d.mainCategory, d.subCategory].filter(Boolean).join(" · ")], ["설비", d.detailCategory ?? ""], ["내용", d.content ?? ""]];
+  const groups = d.rows.filter((r) => r.kind !== "finish").map((r, i) => ({
+    title: r.stepName?.trim() || `${i + 1}단계`,
+    items: [
+      r.factor?.trim() ? `위험: ${r.factor.trim()}` : "",
+      [...(r.ppes ?? []), r.ppeEtc ?? ""].filter((x) => x.trim()).length ? `보호구: ${[...(r.ppes ?? []), r.ppeEtc ?? ""].filter((x) => x.trim()).join(", ")}` : "",
+      ...(r.actions ?? []), ...(r.customActions ?? []),
+      r.measure?.trim() ? `감소대책: ${r.measure.trim()}` : "",
+    ].map((x) => x.trim()).filter(Boolean),
+  })).filter((g) => g.items.length);
+  return { facts: facts.filter(([, v]) => v.trim()), groups };
+};
+
 export async function linkRoutes(c: C) {
   const secret = c.env.LINK_SECRET;
   if (!secret || !same(c.req.header("x-link-key") ?? "", secret)) return c.json({ error: "연계 인증 실패" }, 401);
@@ -93,7 +108,7 @@ export async function linkRoutes(c: C) {
   const doc = id ? await loadJob(c, id) : null;
   if (!doc) return c.json({ error: "작업평가를 찾지 못했습니다." }, 404);
   if (!parts[2] && c.req.method === "GET") {
-    return c.json({ ...(await summary(doc)), view_path: `/view/job?vt=${encodeURIComponent(await viewToken(doc.id, secret))}` });
+    return c.json({ ...(await summary(doc)), ...(c.req.query("brief") === "1" ? { brief: brief(doc) } : {}), view_path: `/view/job?vt=${encodeURIComponent(await viewToken(doc.id, secret))}` });
   }
   if (parts[2] === "sign" && c.req.method === "POST") {
     // 승인자 서명 전에 예전 기준으로 저절로 잠긴 문서는 풀어서 본다(2026-11-18 — 승인자까지 서명해야 잠금)
